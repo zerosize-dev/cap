@@ -498,7 +498,8 @@ def build(opt):
     S('dep', 0)
     S('fr', ROOTFR)
     if opt.get('_K') is not None:
-        b.store(1, 1024, opt['_K'])      # number-layout predictor state (research/shapes)
+        for i_ in range(2):
+            b.store(1, 1024 + i_, opt['_K'])      # number-layout predictor state (research/shapes): per integer-digit-count candidate lists
     S('c', b.band(b.load(0, 0), 255))
 
     with b.block('OB'):

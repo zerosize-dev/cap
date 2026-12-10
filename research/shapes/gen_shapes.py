@@ -7,7 +7,9 @@ import gen_core3 as g3
 from gen_core3 import build, build4, build10, replace_func, OPT as OPT3, ESC_SEG, U4_SEG
 
 PRED = 1024
+SS0 = [None]
 LUT_SEG = 5
+ZM_SEG = 6
 BTID = 0
 X30 = 0x3030303030303030
 X76 = 0x7676767676767676
@@ -18,7 +20,7 @@ def make_layouts(opt):
     imax = opt.get('imax', 4)
     nmax = opt.get('nmax', 18)
     fmax = opt.get('fmax', 17)
-    ints = opt.get('ints', 16)
+    ints = opt.get('ints', 0)
     for I in range(1, imax + 1):
         for F in range(1, fmax + 1):
             if I + F <= nmax:
@@ -41,6 +43,8 @@ def build11s(opt, lays):
     the end of the buffer) goes to parse_number (func 8) exactly like the old function."""
     b = B(11, 'n')
     b.declare('pd', 'targ', 'nzl')
+    if lays:
+        b.declare('cs', 'ai', 'rv', 'cur')
     G, S = b.get, b.set
     X30 = 0x3030303030303030
     X76 = 0x7676767676767676
@@ -110,14 +114,21 @@ def build11s(opt, lays):
         return b.bor(endpos, b.shl(tc, 32)) if opt.get('cn', 1) else endpos
 
     def upd(ik, fc, zc):
-        # predictor update (general path only): layout key -> dense id (K = none) -> stack[PRED]
+        # general path decoded a decimal: insert its layout id at the front of the candidate list (restoring a list parked by an int)
         if not lays:
             return
+        NC = opt.get('ncand', 3)
         idx = b.add(b.shl(b.add(b.shl(ik, 5), fc), 3), zc)
         nid = b.cast(b.emit('lid', 'ConstDataLoad', 'u8x1', a=LUT_SEG, b=idx))
-        b.store(1, PRED, nid)
+        with b.if_(b.mnot(b.eq(nid, 0))):
+            cur = b.load(1, PRED)
+            S('cur', cur)
+            with b.if_(b.eq(cur, 0)):
+                S('cur', b.load(1, PRED + 1))
+            b.store(1, PRED, b.bor(b.band(b.shl(G('cur'), 8), (1 << (8 * NC)) - 1), nid))
 
     def store_int(val, endpos, tc, ik=None):
+        s0g = SS0[0]
         if LATE:
             ng, hdr_, t2_ = derive()
         else:
@@ -126,8 +137,10 @@ def build11s(opt, lays):
         pay = b.sub(b.bxor(val, nm), nm)
         b.store(2, t2_, hdr_)
         b.store(2, b.add(t2_, 1), pay)
-        if ik is not None and lays:
-            upd(ik, 0, 0)
+        if lays and opt.get('skip', 1):
+            with b.if_(b.mnot(b.eq(s0g, 0))):
+                b.store(1, PRED + 1, s0g)       # park the candidate list: attempts are skipped while ints stream by
+                b.store(1, PRED, 0)
         b.ret(packed(endpos, tc))
 
     def conv(wv, ntot, fc, pe, tc, ik=None):
@@ -141,7 +154,7 @@ def build11s(opt, lays):
             b.store(2, t2_, b.bor(hdr_, 1 << 49))
             b.store(2, b.add(t2_, 1), fv)
             if doupd and ik is not None and lays:
-                upd(ik, fc, b.emit('mn', 'Min', 'i64x1', a=G('nzl'), b=7) if False else b.band(G('nzl'), 7))
+                upd(ik, fc, b.band(G('nzl'), 7))
             b.ret(packed(pe, tc))
         with b.if_(b.mnot(b.eq(wv, 0))):
             if opt.get('nzl', 1):
@@ -190,29 +203,59 @@ def build11s(opt, lays):
         fin(0, False)
 
     # ======================= layout-specialized fast path =======================
-    def spec_block():
+    def spec_block(s0):
+        """entry-level attempts: candidate layout ids (3 bytes of s0, move-to-front list), first hit returns; a miss falls to the generic code"""
         K = len(lays)
-        sel = b.load(1, PRED)
-        with b.block('MISS'):
-            b.brif(b.mnot(b.lt(b.add(wi, 3), b.rlen(0))), 'MISS')
-            for i in reversed(range(K)):
-                b.emit('blk', 'Block', 'i64x1', a=0, b=0)
-                b.scopes.append(f'B{i}')
-            b.emit('bt', 'BrTable', 'i64x1', a=sel, b=BTID)
-            for i in range(K):
-                b.scopes.pop()
-                b.emit('end', 'End', 'i64x1', a=0, b=0)
-                emit_layout(lays[i])
-        # fell out: miss -> general path
+        NC = opt.get('ncand', 3)
+        smask = (1 << (8 * NC)) - 1
+        with b.if_(b.mnot(b.eq(s0, 0))):
+            with b.block('GEN'):
+                b.brif(b.mnot(b.lt(b.add(wi, 3), b.rlen(0))), 'GEN')
+                S('cs', s0)
+                S('ai', 0)
+                w2_ = b.load(0, b.add(wi, 2))
+                hoist = dict(w=[w0, w1, w2_], u=[u0, win(w1, w2_)])
+                with b.block('HIT'):
+                    with b.loop('ATT', proof=50):
+                        cand = b.band(G('cs'), 255)
+                        with b.block('NEXT'):
+                            for i in reversed(range(K)):
+                                b.emit('blk', 'Block', 'i64x1', a=0, b=0)
+                                b.scopes.append(f'B{i}')
+                            b.emit('bt', 'BrTable', 'i64x1', a=cand, b=BTID)
+                            for i in range(K):
+                                b.scopes.pop()
+                                b.emit('end', 'End', 'i64x1', a=0, b=0)
+                                emit_layout(lays[i], hoist)
+                        cs2 = b.shr(G('cs'), 8)
+                        S('cs', cs2)
+                        S('ai', b.add(G('ai'), 1))
+                        b.brif(b.eq(cs2, 0), 'GEN')
+                        b.br('ATT')
+                # a layout matched: rv holds the packed result; move the candidate to the front of the list
+                ai = G('ai')
+                with b.if_(b.mnot(b.eq(ai, 0))):
+                    for j in range(1, NC):
+                        with b.if_(b.eq(ai, j)):
+                            cj = b.band(b.shr(s0, 8 * j), 255)
+                            low = b.shl(b.band(s0, (1 << (8 * j)) - 1), 8)
+                            hi = b.band(s0, smask & ~((1 << (8 * (j + 1))) - 1))
+                            b.store(1, PRED, b.bor(b.bor(cj, low), hi) if hi != 0 else b.bor(cj, low))
+                b.ret(G('rv'))
 
-    def emit_layout(L):
+    def emit_layout(L, hoist):
         I, F, z = L['I'], L['F'], L['z']
         dec = F > 0
         N = I + F
         Ln = I + (1 if dec else 0) + F          # bytes before the terminator
         nwin = (Ln + 1 + 7) // 8
-        ws_ = [b.load(0, b.add(wi, j) if j else wi) for j in range(nwin + 1)]
-        u = [win(ws_[j], ws_[j + 1]) for j in range(nwin)]
+        ws_ = list(hoist['w'])
+        u = list(hoist['u'])
+        for j in range(len(u), nwin):
+            while len(ws_) <= j + 1:
+                ws_.append(b.load(0, b.add(wi, len(ws_))))
+            u.append(win(ws_[j], ws_[j + 1]))
+        u = u[:max(nwin, 1)] if len(u) > nwin else u
 
         def seg(lo, n):
             j, r = divmod(lo, 8)
@@ -257,10 +300,32 @@ def build11s(opt, lays):
             y5 = b.band(b.shr(b.mul(y3, 6553601), 16), 0x0000ffff0000ffff)
             return b.shr(b.mul(y5, 42949672960001), 32)
 
+        # --- structure checks (cheap, discriminate layouts: dot, terminator, leading zeros) ---
+        tc = bytea(Ln)
+        if dec:
+            if z >= 0:
+                # byte0 '0', '.', z zeros, then a nonzero digit
+                C = 0x30 | (0x2e << 8)
+                for q in range(z):
+                    C |= 0x30 << (8 * (2 + q))
+                nb_ = 2 + z
+                b.brif(b.mnot(b.eq(b.band(b.bxor(u[0], C), lowmask(nb_)), 0)), 'NEXT')
+                b.brif(b.eq(bytea(nb_), 48), 'NEXT')
+            else:
+                b.brif(b.mnot(b.eq(bytea(I), 46)), 'NEXT')
+                b.brif(b.eq(bytea(0), 48), 'NEXT')
+        else:
+            b.brif(b.eq(tc, 46), 'NEXT')
+            if I >= 2:
+                b.brif(b.eq(bytea(0), 48), 'NEXT')
+            else:
+                with b.if_(b.eq(bytea(0), 48)):
+                    b.brif(b.eq(neg, 1), 'NEXT')
+        b.brif(b.ltu(b.sub(tc, 48), 10), 'NEXT')          # terminator must not be a digit
+        # --- digits: head chunk of r digits, then full 8-digit chunks ---
         r = N % 8
         nfull = N // 8
         val = None
-        zhead = None
         if r:
             W = 1 if r == 1 else 2 if r == 2 else 4 if r <= 4 else 8
             raw = raw_stream(0, r)
@@ -271,42 +336,17 @@ def build11s(opt, lays):
             else:
                 zz = b.shl(zz, 8 * (8 - r))
             if W == 1:
-                b.brif(b.mnot(b.ltu(zz, 10)), 'MISS')
+                b.brif(b.mnot(b.ltu(zz, 10)), 'NEXT')
             else:
-                b.brif(b.mnot(b.eq(flags(zz, W), 0)), 'MISS')
+                b.brif(b.mnot(b.eq(flags(zz, W), 0)), 'NEXT')
             val = cas(zz, W)
-            zhead = (zz, W)
         for i in range(nfull):
             a = r + 8 * i
             zz = b.bxor(raw_stream(a, 8), X30)
-            b.brif(b.mnot(b.eq(flags(zz, 8), 0)), 'MISS')
+            b.brif(b.mnot(b.eq(flags(zz, 8), 0)), 'NEXT')
             c = cas(zz, 8)
             val = c if val is None else b.add(b.mul(val, 100000000), c)
         wv = val
-        # --- structure checks ---
-        endq = Ln
-        tc = bytea(endq)
-        b.brif(b.ltu(b.sub(tc, 48), 10), 'MISS')          # terminator must not be a digit
-        if dec:
-            if z >= 0:
-                # byte0 '0', '.', z zeros, then a nonzero digit
-                C = 0x30 | (0x2e << 8)
-                for q in range(z):
-                    C |= 0x30 << (8 * (2 + q))
-                nb_ = 2 + z
-                b.brif(b.mnot(b.eq(b.band(b.bxor(u[0], C), lowmask(nb_)), 0)), 'MISS')
-                b.brif(b.eq(bytea(nb_), 48), 'MISS')
-            else:
-                dj, dr = divmod(I, 8)
-                b.brif(b.mnot(b.eq(bytea(I), 46)), 'MISS')
-                b.brif(b.eq(bytea(0), 48), 'MISS')
-        else:
-            b.brif(b.eq(tc, 46), 'MISS')
-            if I >= 2:
-                b.brif(b.eq(bytea(0), 48), 'MISS')
-            else:
-                with b.if_(b.eq(bytea(0), 48)):
-                    b.brif(b.eq(neg, 1), 'MISS')
         pe = b.add(G('pd'), Ln)
 
         def derive_():
@@ -318,7 +358,8 @@ def build11s(opt, lays):
             pay = b.sub(b.bxor(wv, nm), nm)
             b.store(2, t2_, hdr_)
             b.store(2, b.add(t2_, 1), pay)
-            b.ret(packed(pe, tc))
+            S('rv', packed(pe, tc))
+            b.br('HIT')
             return
 
         def fin(bits):
@@ -326,7 +367,8 @@ def build11s(opt, lays):
             fv = b.bor(bits, b.shl(ng, 63))
             b.store(2, t2_, b.bor(hdr_, 1 << 49))
             b.store(2, b.add(t2_, 1), fv)
-            b.ret(packed(pe, tc))
+            S('rv', packed(pe, tc))
+            b.br('HIT')
 
         nsig = N if z < 0 else F - z
         bm = ((nsig - 1) * 217706) >> 16
@@ -376,11 +418,13 @@ def build11s(opt, lays):
             extract(v1)
         fin(b.call(3, wv, -F))
 
-    if lays:
-        spec_block()
     w0 = b.load(0, wi)
     w1 = b.load(0, b.add(wi, 1))
     u0 = win(w0, w1)
+    if lays:
+        s0 = b.load(1, PRED)
+        SS0[0] = s0
+        spec_block(s0)
     x0 = b.bxor(u0, X30)
     nd0 = nondigit(x0)
     first = b.band(u0, 255)
@@ -396,7 +440,7 @@ def build11s(opt, lays):
                 with b.if_(lz):
                     b.brif(b.mnot(b.eq(k0, 1)), 'SL')
                     b.brif(b.eq(neg, 1), 'SL')
-                store_int(cascade(b.shl(x0, b.shl(b.sub(8, k0), 3))), b.add(pd, k0), c0, k0)
+                store_int(cascade(b.shl(x0, b.shl(b.sub(8, k0), 3))), b.add(pd, k0), c0)
             # ---- decimal: k0 integer digits, '.', fraction digits ----
             with b.if_(lz):
                 b.brif(b.mnot(b.eq(k0, 1)), 'SL')
@@ -445,7 +489,7 @@ def build11s(opt, lays):
         term = byte_k(u1, k1)
         b.brif(b.eq(term, 46), 'SL')
         chkE(term)
-        store_int(b.add(b.mul(cascade(x0), pow10(k1)), tailpart(x1, k1)), b.add(b.add(pd, 8), k1), term, (b.add(k1, 8) if lays else None))
+        store_int(b.add(b.mul(cascade(x0), pow10(k1)), tailpart(x1, k1)), b.add(b.add(pd, 8), k1), term)
     if opt.get('leaf11', 1):
         b.finish(-2)
         return b
@@ -464,10 +508,10 @@ def build11s(opt, lays):
 
 def lut_bytes(lays):
     K = len(lays)
-    t = bytearray([K]) * 5120
+    t = bytearray(5120)
     for i, L in enumerate(lays):
         idx = ((L['I'] * 32 + L['F']) * 8 + (L['z'] + 1))
-        t[idx] = i
+        t[idx] = i + 1
     return bytes(t)
 
 
@@ -484,7 +528,7 @@ if __name__ == '__main__':
         pass
     K = len(lays)
     if lays:
-        opt['_K'] = K
+        opt['_K'] = 0
     base = open('base0.rls').read()
     txt = replace_func(base, 12, build(opt).text(), 'cap::parse(len)')
     tab = bytearray(256)
@@ -501,9 +545,9 @@ if __name__ == '__main__':
     txt = txt[:m.end()] + f'# seg {U4_SEG}: 4-byte UTF-8 validity by (lead-0xF0)*4 + ((b1>>4)&3)\ndata seg {U4_SEG} hex "{t4.hex()}"\n' + txt[m.end():]
     if lays:
         m = re.search(r'^data seg %d hex "[0-9a-f]*"\n' % U4_SEG, txt, re.M)
-        txt = txt[:m.end()] + f'# seg {LUT_SEG}: number layout key ((I*32+F)*8+z+1) -> dense layout id (K = none), see research/shapes\ndata seg {LUT_SEG} hex "{lut_bytes(lays).hex()}"\n' + txt[m.end():]
+        txt = txt[:m.end()] + f'# seg {LUT_SEG}: number layout key ((I*32+F)*8+z+1) -> dense layout id (0 = none), see research/shapes\ndata seg {LUT_SEG} hex "{lut_bytes(lays).hex()}"\n# seg {ZM_SEG}: leading-zero class (stream zeros -> candidate-list class 0..3)\ndata seg {ZM_SEG} hex "000102030303030303"\n' + txt[m.end():]
         m = re.search(r'^proof 51 .*\n', txt, re.M)
-        txt = txt[:m.end()] + 'proof 52 rule=func_region_effect func=11 slot=1 pre=owned post=owned\n' + f'br_table {BTID} default={K} targets=' + ','.join(str(i) for i in range(K)) + '\n' + txt[m.end():]
+        txt = txt[:m.end()] + 'proof 52 rule=func_region_effect func=11 slot=1 pre=owned post=owned\n' + f'br_table {BTID} default={K} targets=' + ','.join(str(i) for i in [K] + list(range(K))) + '\n' + txt[m.end():]
     txt = replace_func(txt, 11, build11s(opt, lays).text(), 'num_fast(pd, t | neg << 62) with layout-predicted specialization')
     if opt.get('utf8', 1):
         txt = replace_func(txt, 4, build4(opt).text(), 'utf8_run(p)')
