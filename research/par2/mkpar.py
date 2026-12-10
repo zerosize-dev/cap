@@ -20,9 +20,10 @@ MAXL = 16777200
 TAG_OBJ_START = 1 << 56
 M48 = (1 << 48) - 1
 
-OPT2 = dict(pop=3, popsrc=1, prof=0, thp=0, thr2=262144, thr3=524288, thr4=1048576,
+OPT2 = dict(popsrc=1, prof=0, thr2=262144, thr3=524288, thr4=1048576,
             f2=128, f3a=85, f3b=170,
-            f4a=70, f4b=135, f4c=198, dbg=1)
+            f4a=70, f4b=135, f4c=198, dbg=1,
+            gate=2, thp=2, pop=0, dyn=1, ovh=60, beta=5, cws=19, cdig=22, cq=52, ccom=156, sshift=11, mg=16384)
 
 
 class B2(B):
@@ -152,13 +153,13 @@ def build_fexport():
 # ---------------------------------------------------------------- func 19 prescan(p0, len)
 def build_prescan():
     b = B2(19, 'pc')
-    b.declare('p0', 'len', 'i', 'ins', 'bound')
+    b.declare('p0', 'len', 'ins0', 'i', 'ins', 'bound')
     G, S = b.get, b.set
     S('bound', b.add(G('p0'), WIN))
     with b.if_(b.lt(G('len'), G('bound'))):
         S('bound', G('len'))
     S('i', G('p0'))
-    S('ins', 0)
+    S('ins', G('ins0'))
     with b.block('PB'):
         with b.loop('PL', proof=51):
             b.brif(b.mnot(b.lt(G('i'), G('bound'))), 'PB')
@@ -252,23 +253,14 @@ def build_worker(w, o={}):
     S('K', b.band(b.shr(packed, 28), 7))
     cs = b.shr(packed, 32)
     S('kcs', b.bor(G('K'), b.shl(cs, 3)))
-    S('Ns', b.callN(21, G('L'), G('kcs'), w))
-    S('Ne', b.callN(21, G('L'), G('kcs'), w + 1))
     S('last', b.cast(b.eq(b.add(w, 1), G('K'))))
-    # copy window
-    eb = b.add(b.add(G('Ne'), WIN), 64)
-    S('Eb', eb)
-    with b.if_(b.mor(b.eq(G('last'), 1), b.lt(G('L'), G('Eb')))):
-        S('Eb', G('L'))
-    aw = b.shr(G('Ns'), 3)
-    cnt = b.sub(b.add(b.shr(G('Eb'), 3), 1), aw)
     nw = b.add(b.shr(G('L'), 3), 2)
     S('nwv', nw)
     if o['thp'] == 1:
         with b.if_(b.lt(G('nwv'), THPW)):
             S('nwv', THPW)
     nwv = G('nwv')
-    tw = b.shl(b.add(b.add(R0, b.sub(G('Eb'), G('Ns'))), 64), 1)
+    tw = b.shl(b.add(b.add(R0, G('L')), 128), 1)
     b.emit('r0', 'RegionNew', 'i64x1', a=0, b=nwv)
     b.emit('r1', 'RegionNew', 'i64x1', a=1, b=b.k(STKW))
     S('twv', tw)
@@ -276,6 +268,8 @@ def build_worker(w, o={}):
         with b.if_(b.lt(G('twv'), THPW)):
             S('twv', THPW)
         S('twv', b.band(b.add(G('twv'), 262143), -262144))
+    with b.if_(b.lt(33554432, G('twv'))):
+        S('twv', 33554432)
     tw = G('twv')
     b.emit('r2', 'RegionNew', 'i64x1', a=2, b=tw)
     if o['thp']:
@@ -291,10 +285,20 @@ def build_worker(w, o={}):
     wexit(1)
     if o['prof']:
         b.store(1, MBL + 327, clk(b))
-    if o.get('gate'):
-        if o.get('gate') == 2:
-            send(b, done, 1)
-        spin_recv(b, ctl)
+    send(b, done, 1)
+    S('i', spin_recv(b, ctl))
+    S('Ns', b.band(G('i'), 0x1ffffff))
+    S('Ne', b.shr(G('i'), 25))
+    with b.if_(b.lt(G('i'), 0)):
+        S('Ns', 0)
+        S('Ne', 4096)
+        S('last', 0)
+    eb = b.add(b.add(G('Ne'), WIN), 64)
+    S('Eb', eb)
+    with b.if_(b.mor(b.eq(G('last'), 1), b.lt(G('L'), G('Eb')))):
+        S('Eb', G('L'))
+    aw = b.shr(G('Ns'), 3)
+    cnt = b.sub(b.add(b.shr(G('Eb'), 3), 1), aw)
     if o['prof']:
         b.store(1, MBL + 328, clk(b))
     if o['popsrc']:
@@ -332,7 +336,9 @@ def build_worker(w, o={}):
     with b.if_(b.eq(G('last'), 0)):
         S('stop', G('Ne'))
     b.emit('ls', 'RegionLease', 'i64x1', a=0, b=0)
-    S('spos', b.callN(19, G('Ns'), G('L')))
+    S('spos', b.callN(19, G('Ns'), G('L'), 0))
+    with b.if_(b.lt(G('spos'), 0)):
+        S('spos', b.callN(19, G('Ns'), G('L'), 1))
     b.emit('el', 'RegionEndLease', 'i64x1', a=0, b=0)
     wexit(3)
     with b.block('WK'):
@@ -364,10 +370,6 @@ def build_worker(w, o={}):
             b.br('WK')
     wexit(5)
     rc = 6 + (w - 1)
-    if o.get('hand'):
-        b.emit('cs0', 'ChanSend', 'i64x1', a=rc, b=0)
-    else:
-        b.emit('d0', 'RegionDrop', 'i64x1', a=0, b=0)
     mb = MBL
     with b.if_(b.mnot(b.eq(G('st'), 0))):
         b.store(1, mb + 7, G('st'))
@@ -379,6 +381,10 @@ def build_worker(w, o={}):
     fb1 = b.emit('fb', 'FfiBuf', 'i64x1', a=1, b='ptr_mut', c=b.k(mb), d=b.k(MSTR))
     b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(b.add(b.shl(G('L'), 1), MSTR * w), 3)), c=fb1, d=b.k(MSTR * 8))
     send(b, done, 1)
+    if o.get('hand') or o.get('hs'):
+        b.emit('cs0', 'ChanSend', 'i64x1', a=rc, b=0)
+    else:
+        b.emit('d0', 'RegionDrop', 'i64x1', a=0, b=0)
     base = spin_recv(b, ctl)
     S('base', base)
     if o['prof']:
@@ -525,10 +531,125 @@ def build_stitch():
     return b
 
 
+
+CUM = 2048           # slot5: cumulative predicted-cost array (one entry per 1<<sshift source bytes)
+BND = 610            # slot5: chunk boundaries B_0..B_K
+
+
+def build_sample(o):
+    # sample(L): sampled cost model.  Every (1<<sshift) bytes, classify the aligned 8-byte word (whitespace / digit / quote / comma)
+    # and accumulate a predicted parse cost (units 1/16 ns).  cum[i] = predicted cost of bytes [0, (i+1)<<sshift).  Returns total.
+    b = B2(28, 'sm')
+    b.declare('L', 'i', 'n', 'acc', 'w', 'x', 'c', 'lo7', 'ws', 'dg', 'q', 'cm')
+    G, S = b.get, b.set
+    MM = M
+    ONES = 0x0101010101010101
+    def cnt(z):
+        return b.shr(b.mul(b.shr(z, 7), ONES), 56)
+    def zmask(x):      # 0x80 in bytes of x that are zero (exact)
+        return b.band(b.bxor(b.bor(b.bor(b.add(b.band(x, MM), MM), x), MM), -1), H)
+    S('n', b.add(b.shr(G('L'), o['sshift']), 1))
+    S('i', 0)
+    S('acc', 0)
+    with b.block('SB'):
+        with b.loop('SL', proof=51):
+            b.brif(b.mnot(b.lt(G('i'), G('n'))), 'SB')
+            S('w', b.load(0, b.shl(G('i'), o['sshift'] - 3)))
+            w = G('w')
+            S('lo7', b.band(w, MM))
+            lo7 = G('lo7')
+            S('cm', cnt(zmask(b.bxor(w, 0x2c2c2c2c2c2c2c2c))))
+            S('q', cnt(zmask(b.bxor(w, 0x2222222222222222))))
+            t = b.add(lo7, 0x5f5f5f5f5f5f5f5f)
+            wsf = b.bxor(b.band(b.bor(t, w), H), H)
+            S('ws', cnt(wsf))
+            g30 = b.add(lo7, 0x5050505050505050)
+            g3a = b.add(lo7, 0x4646464646464646)
+            dgf = b.band(b.band(g30, b.bxor(b.bor(g3a, w), -1)), H)
+            S('dg', cnt(dgf))
+            c = b.add(b.add(b.mul(G('ws'), o['cws']), b.mul(G('dg'), o['cdig'])), b.add(b.mul(G('q'), o['cq']), b.mul(G('cm'), o['ccom'])))
+            S('acc', b.add(G('acc'), b.shl(c, o['sshift'] - 3)))
+            b.store(5, b.add(CUM, G('i')), G('acc'))
+            S('i', b.add(G('i'), 1))
+            b.br('SL')
+    b.finish(G('acc'))
+    return b
+
+
+def build_bounds(o):
+    # bounds(L, K): equalise predicted finish time.  main: C(B1); worker j: C(B_{j+1}) - C(B_j) + beta*bytes + ovh.
+    # Writes B_1..B_{K-1} to slot5[BND+j].  Returns 0 ok, -1 degenerate (caller uses the static split).
+    b = B2(29, 'bd')
+    b.declare('L', 'K', 'n', 'tot', 'T', 'x', 'j', 'lo', 'hi', 'm', 'v', 'prev', 'it', 'b1', 'cx', 'tgt')
+    G, S = b.get, b.set
+    OV = o['ovh'] * 16000
+    BETA = o['beta']
+    sh = o['sshift']
+    S('n', b.add(b.shr(G('L'), sh), 1))
+    S('tot', b.load(5, b.add(CUM, b.sub(G('n'), 1))))
+
+    def bsearch(target, usebeta):
+        # smallest sample index lo with cum'[lo] >= target; cum'[i] = cum[i] + BETA*((i+1)<<sh) if usebeta
+        S('lo', 0)
+        S('hi', G('n'))
+        with b.block('BB'):
+            with b.loop('BL', proof=50):
+                b.brif(b.mnot(b.lt(G('lo'), G('hi'))), 'BB')
+                S('m', b.shr(b.add(G('lo'), G('hi')), 1))
+                S('cx', b.load(5, b.add(CUM, G('m'))))
+                if usebeta:
+                    S('cx', b.add(G('cx'), b.mul(b.shl(b.add(G('m'), 1), sh), BETA)))
+                with b.if_(b.lt(G('cx'), target)):
+                    S('lo', b.add(G('m'), 1))
+                    b.else_()
+                    S('hi', G('m'))
+                b.br('BL')
+
+    # T = (C(L) + beta*(L-B1) + (K-1)*ovh) / K, B1 = C^-1(T): fixed point, 3 rounds starting from B1 = 0
+    S('b1', 0)
+    S('it', 0)
+    S('T', 0); S('lo', 0); S('hi', 0); S('m', 0); S('cx', 0); S('v', 0)
+    with b.block('IB'):
+        with b.loop('IL', proof=50):
+            b.brif(b.mnot(b.lt(G('it'), 3)), 'IB')
+            num = b.add(b.add(G('tot'), b.mul(b.sub(G('L'), G('b1')), BETA)), b.mul(b.sub(G('K'), 1), OV))
+            S('T', b.emit('div', 'Div', 'i64x1', a=num, b=G('K')))
+            bsearch(G('T'), False)
+            S('b1', b.shl(G('lo'), sh))
+            S('it', b.add(G('it'), 1))
+            b.br('IL')
+    with b.if_(b.lt(G('T'), OV + 1000)):
+        b.ret(-1)
+    # worker boundaries on cum'
+    S('prev', 0)
+    S('j', 1)
+    S('x', 0)
+    with b.block('JB'):
+        with b.loop('JL', proof=50):
+            b.brif(b.mnot(b.lt(G('j'), G('K'))), 'JB')
+            with b.if_(b.eq(G('j'), 1)):
+                S('v', G('b1'))
+                S('x', b.add(G('T'), b.mul(G('v'), BETA)))        # C'(B1) = T + beta*B1
+                b.else_()
+                S('x', b.add(G('x'), b.sub(G('T'), OV)))
+                bsearch(G('x'), True)
+                S('v', b.shl(G('lo'), sh))
+            with b.if_(b.lt(G('v'), b.add(G('prev'), o['mg']))):
+                S('v', b.add(G('prev'), o['mg']))
+            with b.if_(b.lt(b.sub(b.sub(G('L'), o['mg']), b.mul(b.sub(G('K'), G('j')), o['mg'])), G('v'))):
+                b.ret(-1)
+            b.store(5, b.add(BND, G('j')), G('v'))
+            S('prev', G('v'))
+            S('j', b.add(G('j'), 1))
+            b.br('JL')
+    b.finish(0)
+    return b
+
+
 # ---------------------------------------------------------------- func 26 entry
 def build_entry(o):
     b = B2(26, 'en')
-    b.declare('lenx', 'srca', 'tapa', 'L', 'cs', 'K', 'kcs', 'h1', 'h2', 'h3', 'r0', 'res', 'w', 'e', 'bw', 'np', 'sg', 'ok')
+    b.declare('lenx', 'srca', 'tapa', 'L', 'cs', 'K', 'kcs', 'h1', 'h2', 'h3', 'r0', 'res', 'w', 'e', 'bw', 'np', 'sg', 'ok', 'sf')
     G, S = b.get, b.set
     for hh in ('h1', 'h2', 'h3', 'res', 'e'):
         S(hh, 0)
@@ -571,7 +692,7 @@ def build_entry(o):
         if o['dbg']:
             b.store(1, 2040, 0)
         b.ret(r)
-    b.emit('rn', 'RegionNew', 'i64x1', a=5, b=b.k(2048))
+    b.emit('rn', 'RegionNew', 'i64x1', a=5, b=b.add(b.shr(L, o['sshift']), 4160))
     if o.get('stage', 99) == 0:
         b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
         b.ret(0)
@@ -580,9 +701,12 @@ def build_entry(o):
         with b.if_(b.lt(w, G('K'))):
             packed = b.bor(b.bor(b.bor(L, w << 24), b.shl(G('K'), 28)), b.shl(G('cs'), 32))
             tp_, sa_ = G('tapa'), G('srca')
-            b.emit('ca', 'CallArg', 'i64x1', a=tp_, b='none')
-            h = b.emit('h', 'TaskSpawn', 'i64x1', a=21 + w, b=sa_, c=packed)
-            S(f'h{w}', h)
+            if o.get('nosp') == w:
+                S(f'h{w}', -11)
+            else:
+                b.emit('ca', 'CallArg', 'i64x1', a=tp_, b='none')
+                h = b.emit('h', 'TaskSpawn', 'i64x1', a=21 + w, b=sa_, c=packed)
+                S(f'h{w}', h)
     def stage(n):
         if o.get('stage', 99) == n:
             for w in (1, 2, 3):
@@ -593,19 +717,62 @@ def build_entry(o):
                     b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
             b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
             b.ret(n)
-    if o.get('gate') == 2:
+    # a failed TaskSpawn (-EAGAIN etc.) must never hang: abort the workers that did start and run the sequential parser
+    S('sf', 0)
+    for w in (1, 2, 3):
+        with b.if_(b.lt(w, G('K'))):
+            with b.if_(b.lt(G(f'h{w}'), 0)):
+                S('sf', 1)
+    with b.if_(b.eq(G('sf'), 1)):
         for w in (1, 2, 3):
             with b.if_(b.lt(w, G('K'))):
-                spin_recv(b, 2 * (w - 1) + 1)
-    if o.get('gate'):
+                with b.if_(b.mnot(b.lt(G(f'h{w}'), 0))):
+                    spin_recv(b, 2 * (w - 1) + 1)
+                    send(b, 2 * (w - 1), -1)
+                    spin_recv(b, 2 * (w - 1) + 1)
+                    send(b, 2 * (w - 1), -1)
+                    if o.get('hs'):
+                        b.emit('cr', 'ChanRecv', 'i64x1', a=6 + (w - 1), b=6)
+                        b.emit('rd6', 'RegionDrop', 'i64x1', a=6, b=0)
         for w in (1, 2, 3):
             with b.if_(b.lt(w, G('K'))):
-                send(b, 2 * (w - 1), 1)
+                with b.if_(b.mnot(b.lt(G(f'h{w}'), 0))):
+                    b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
+        b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
+        if o['dbg']:
+            b.store(1, 2040, 2)
+            b.store(1, 2041, -7)
+        b.ret(b.callN(12, L))
+    if o['prof']:
+        b.store(1, 1897, clk(b))
+    # chunk boundaries B_0..B_K in slot5[BND..]: sampled cost model (default policy) or the static table
+    S('e', -1)
+    if o['dyn']:
+        with b.if_(b.eq(G('cs'), 0)):
+            b.callN(28, L)
+            S('e', b.callN(29, L, G('K')))
+    with b.if_(b.lt(G('e'), 0)):
+        for j in range(0, 5):
+            b.store(5, BND + j, b.callN(21, L, G('kcs'), j))
+        b.else_()
+        b.store(5, BND, 0)
+        b.store(5, BND + 4, b.add(L, 8))
+        with b.if_(b.eq(G('K'), 2)):
+            b.store(5, BND + 2, b.add(L, 8))
+        with b.if_(b.eq(G('K'), 3)):
+            b.store(5, BND + 3, b.add(L, 8))
+    if o['prof']:
+        b.store(1, 1898, clk(b))
+    for w in (1, 2, 3):
+        with b.if_(b.lt(w, G('K'))):
+            spin_recv(b, 2 * (w - 1) + 1)
+    for w in (1, 2, 3):
+        with b.if_(b.lt(w, G('K'))):
+            send(b, 2 * (w - 1), b.bor(b.load(5, BND + w), b.shl(b.load(5, BND + w + 1), 25)))
     if o['prof']:
         b.store(1, 1900, clk(b))
     stage(1)
-    n1 = b.callN(21, L, G('kcs'), 1)
-    S('r0', b.callN(17, L, n1, 0))
+    S('r0', b.callN(17, L, b.load(5, BND + 1), 0))
     stage(2)
     if o['prof']:
         b.store(1, 1901, clk(b))
@@ -629,6 +796,7 @@ def build_entry(o):
     # incremental stitch: fold fragment w as soon as it is exported, release its worker immediately
     S('res', b.callN(25, 0, L))
     S('np', 0)
+    S('bw', 0)
     for w in (1, 2, 3):
         with b.if_(b.lt(w, G('K'))):
             with b.if_(b.lt(G('res'), 0)):
@@ -642,14 +810,28 @@ def build_entry(o):
                     b.else_()
                     send(b, 2 * (w - 1), b.load(5, w))
                     S('np', b.bor(G('np'), 1 << w))
+                if o.get('hs'):
+                    b.emit('cr', 'ChanRecv', 'i64x1', a=6 + (w - 1), b=6)
+                    b.emit('rd6', 'RegionDrop', 'i64x1', a=6, b=0)
+                    S('bw', b.bor(G('bw'), 1 << w))
     with b.if_(b.mnot(b.lt(G('res'), 0))):
         S('res', b.callN(25, 99, L))
     if o['prof']:
         b.store(1, 1903, clk(b))
-    # wait for the copy-out of every released worker
+    if o.get('hs'):
+        for w in (1, 2, 3):
+            with b.if_(b.lt(w, G('K'))):
+                with b.if_(b.eq(b.band(G('bw'), 1 << w), 0)):
+                    b.emit('cr', 'ChanRecv', 'i64x1', a=6 + (w - 1), b=6)
+                    b.emit('rd6', 'RegionDrop', 'i64x1', a=6, b=0)
+    # wait for the copy-out of every released worker; join the finished ones while the later ones are still copying out
     for w in (1, 2, 3):
-        with b.if_(b.mnot(b.eq(b.band(G('np'), 1 << w), 0))):
-            spin_recv(b, 2 * (w - 1) + 1)
+        with b.if_(b.lt(w, G('K'))):
+            with b.if_(b.mnot(b.eq(b.band(G('np'), 1 << w), 0))):
+                spin_recv(b, 2 * (w - 1) + 1)
+            if o.get('pj'):
+                with b.if_(b.lt(w + 1, G('K'))):
+                    b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
     if o['prof']:
         b.store(1, 1904, clk(b))
         for w in (1, 2, 3):
@@ -677,7 +859,11 @@ def build_entry(o):
         b.store(1, 1905, clk(b))
     for w in (1, 2, 3):
         with b.if_(b.lt(w, G('K'))):
-            b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
+            if o.get('pj'):
+                with b.if_(b.eq(w + 1, G('K'))):
+                    b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
+            else:
+                b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
     if o['prof']:
         b.store(1, 1906, clk(b))
         for w in (1, 2, 3):
@@ -732,33 +918,33 @@ def assemble(o):
     out = []
     funcs = [build(dict(OPT, probes=o.get('probes', 0)), frag=True, fid=17, pre='f'), build_fexport(), build_prescan(), build_patch(), build_nb(o)]
     funcs += [build_worker(w, o) for w in (1, 2, 3)]
-    funcs += [build_stitch(), build_entry(o), build_dbg()]
+    funcs += [build_stitch(), build_entry(o), build_dbg(), build_sample(o), build_bounds(o)]
     ftxt = '\n'.join(f.text(f'# func {f.fid}: generated by research/par/mkpar.py') for f in funcs)
-    sigs = {27: 3, 17: 3, 18: 4, 19: 2, 20: 2, 21: 3, 22: 3, 23: 3, 24: 3, 25: 2, 26: 3}
+    sigs = {28: 1, 29: 2, 27: 3, 17: 3, 18: 4, 19: 3, 20: 2, 21: 3, 22: 3, 23: 3, 24: 3, 25: 2, 26: 3}
     pn = 100
     extra = []
     extra.append('ffi 0 lib="libc.so.6" sym="memcpy" params=ptr_mut,i64,i64 ret=i64 worker_safe=true')
     extra.append('ffi 1 lib="libc.so.6" sym="memmove" params=i64,ptr_mut,i64 ret=i64 worker_safe=true')
     extra.append('ffi 2 lib="libc.so.6" sym="madvise" params=ptr_mut,i64,i64 ret=i64 worker_safe=true')
     chans = [f'chan {c} cap=4 kind=i64' for c in range(6)]
-    if o.get('hand'):
+    if o.get('hand') or o.get('hs'):
         chans += [f'chan {6 + c} cap=4 kind=region:i64 max=33554432' for c in range(3)]
     extra.append('export region par.scr 5')
-    if o.get('hand'):
+    if o.get('hand') or o.get('hs'):
         extra.append('export region par.rcv 6')
     extra.append('export func cap::parse_par 26')
     extra.append('c_export 3 func=26 sym="cap_parse_par" params=buf_ro(0),buf_mut(1),buf_mut(2),i64,i64,i64 ret=i64')
     prf = []
     extra.append('c_export 4 func=27 sym="frag_dbg" params=buf_ro(0),buf_mut(1),buf_mut(2),i64,i64,i64 ret=i64')
     prf.append(f'proof {pn} rule=region_decl target=5 lo=0 hi=1048576 witness=i64:plain'); pn += 1
-    if o.get('hand'):
+    if o.get('hand') or o.get('hs'):
         prf.append(f'proof {pn} rule=region_decl target=6 lo=0 hi=33554432 witness=i64:plain'); pn += 1
     for f, n in sigs.items():
         prf.append(f'proof {pn} rule=func_sig target={f} lo={n} hi={",".join(["i64"] * n)} witness=i64'); pn += 1
     eff = {17: [(0, 'leased'), (1, 'owned'), (2, 'owned')], 18: [(1, 'owned'), (2, 'owned')], 19: [(0, 'leased')],
            20: [(2, 'owned')], 21: [], 22: [(0, 'moved'), (1, 'moved'), (2, 'moved')], 23: [(0, 'moved'), (1, 'moved'), (2, 'moved')],
-           24: [(0, 'moved'), (1, 'moved'), (2, 'moved')], 25: [(2, 'owned'), (5, 'owned')],
-           26: [(0, 'leased'), (1, 'owned'), (2, 'owned'), (5, 'moved')] + ([(6, 'moved')] if o.get('hand') else []), 27: [(0, 'leased'), (1, 'owned'), (2, 'owned')]}
+           28: [(0, 'leased'), (5, 'owned')], 29: [(5, 'owned')], 24: [(0, 'moved'), (1, 'moved'), (2, 'moved')], 25: [(2, 'owned'), (5, 'owned')],
+           26: [(0, 'leased'), (1, 'owned'), (2, 'owned'), (5, 'moved')] + ([(6, 'moved')] if (o.get('hand') or o.get('hs')) else []), 27: [(0, 'leased'), (1, 'owned'), (2, 'owned')]}
     for f, lst in eff.items():
         if not lst:
             prf.append(f'proof {pn} rule=func_region_effect func={f} slot=none pre=owned post=owned'); pn += 1
