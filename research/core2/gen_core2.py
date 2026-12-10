@@ -20,7 +20,7 @@ ESC_SEG = 3
 BT_SEG = 4
 BT_PROOF = 53
 
-OPT = dict(unroll=4, wsw=5, lim=900000, wsx=1)
+OPT = dict(unroll=4, wsw=5, lim=900000, wsx=1, leaf11=0)
 assert OPT['unroll'] >= 4
 
 
@@ -110,37 +110,59 @@ def build(opt):
                 with b.if_(b.eq(c, 10)):
                     S('wp', b.add(p0, 1))
                     b.else_()
-                    with b.if_(b.mnot(b.eq(c, 32))):
-                        b.br('W2')
-                    S('wp', p0)
-                # tier 1: spaces for up to wsw aligned words
-                p = G('wp')
-                wi = b.shr(p, 3)
-                w = b.load(0, wi)
-                keep = b.shl(-1, b.shl(b.band(p, 7), 3))
-                for i in range(opt['wsw']):
-                    if i:
-                        wi = b.add(wi, 1)
-                        w = b.load(0, wi)
-                    if opt.get('wsx', 1):
-                        xx = b.bxor(w, S20)
-                        if not i:
-                            xx = b.band(xx, keep)
-                        cond = b.mnot(b.eq(xx, 0))
-                    else:
-                        ns = nonspace(w) if i else b.band(nonspace(w), keep)
-                        cond = b.mnot(b.eq(ns, 0))
-                    with b.if_(cond):
+                    with b.if_(b.eq(c, 32)):
+                        S('wp', p0)
+                        b.else_()
+                        if opt.get('wsnl', 1):
+                            with b.if_(b.mor(b.eq(c, 13), b.eq(c, 9))):
+                                S('wp', b.add(p0, 1))
+                                b.else_()
+                                b.br('W2')
+                        else:
+                            b.br('W2')
+
+                def seg(last):
+                    # tier 1: spaces for up to wsw aligned words; a newline / CR / tab ends the run of spaces and (first
+                    # segment only) restarts the space skipping behind it ("\n    " and ",\r\n    " style indentation)
+                    p = G('wp')
+                    wi = b.shr(p, 3)
+                    w = b.load(0, wi)
+                    keep = b.shl(-1, b.shl(b.band(p, 7), 3))
+                    for i in range(opt['wsw']):
+                        if i:
+                            wi = b.add(wi, 1)
+                            w = b.load(0, wi)
                         if opt.get('wsx', 1):
-                            ns = b.band(b.bor(b.add(b.band(xx, M), M), xx), H)
-                        iso, k = first_k(ns)
-                        pp = b.add(b.shl(wi, 3), k)
-                        cc = b.band(b.shr(w, b.shl(k, 3)), 255)
-                        with b.if_(b.gt(cc, 32)):
-                            S('pos', pp)
-                            S('c', cc)
-                            b.br('WD')
-                        b.br('W2')
+                            xx = b.bxor(w, S20)
+                            if not i:
+                                xx = b.band(xx, keep)
+                            cond = b.mnot(b.eq(xx, 0))
+                        else:
+                            ns = nonspace(w) if i else b.band(nonspace(w), keep)
+                            cond = b.mnot(b.eq(ns, 0))
+                        with b.if_(cond):
+                            if opt.get('wsx', 1):
+                                ns = b.band(b.bor(b.add(b.band(xx, M), M), xx), H)
+                            iso, k = first_k(ns)
+                            pp = b.add(b.shl(wi, 3), k)
+                            cc = b.band(b.shr(w, b.shl(k, 3)), 255)
+                            with b.if_(b.gt(cc, 32)):
+                                S('pos', pp)
+                                S('c', cc)
+                                b.br('WD')
+                            if not last:
+                                with b.if_(b.mor(b.eq(cc, 10), b.mor(b.eq(cc, 13), b.eq(cc, 9)))):
+                                    S('wp', b.add(pp, 1))
+                                    b.br('W3')
+                            b.br('W2')
+                    b.br('W2')
+
+                if opt.get('wsnl', 1):
+                    with b.block('W3'):
+                        seg(False)
+                    seg(True)
+                else:
+                    seg(True)
                 # fell off the unrolled words: tier 2
             # tier 2 (generic exact skipper)
             np_ = b.add(G('pos'), 1) if opt.get('leaf') else b.call(9, G('pos'))
@@ -454,6 +476,17 @@ def build(opt):
                                         number(1)
                                     open_(0)
                                 open_(1)
+                        elif opt.get('numfirst', 0):
+                            with b.if_(b.ltu(b.sub(c, 48), 10)):
+                                number(0)
+                            with b.if_(b.eq(c, 45)):
+                                number(1)
+                            with b.if_(b.eq(c, 34)):
+                                case_string()
+                            with b.if_(b.eq(c, 123)):
+                                open_(0)
+                            with b.if_(b.eq(c, 91)):
+                                open_(1)
                         else:
                             with b.if_(b.eq(c, 34)):
                                 case_string()
@@ -653,19 +686,30 @@ def build11(opt):
     leading zeros, > 7 integer digits in a decimal, > 15 integer digits, > 19 digits, errors, decimals within 3 words of
     the end of the buffer) goes to parse_number (func 8) exactly like the old function."""
     b = B(11, 'n')
-    b.declare('pd', 'targ')
+    b.declare('pd', 'targ', 'nzl')
     G, S = b.get, b.set
     X30 = 0x3030303030303030
     X76 = 0x7676767676767676
     KT = (1 << 62) - 1
     pd = G('pd')
     targ = G('targ')
-    t = b.band(targ, KT)
-    neg = b.shr(targ, 62)
-    p0 = b.sub(pd, neg)
-    hdr = b.bor(7 << 56, p0)
-    t2 = b.shl(t, 1)
-    t21 = b.add(t2, 1)
+    LATE = opt.get('late', 1)
+    if LATE:
+        neg = b.shr(targ, 62)          # needed early only for the '-0' check
+        class _L:
+            pass
+        def derive():
+            tt = b.band(G('targ'), KT)
+            ng = b.shr(G('targ'), 62)
+            h = b.bor(7 << 56, b.sub(G('pd'), ng))
+            return ng, h, b.shl(tt, 1)
+    else:
+        t = b.band(targ, KT)
+        neg = b.shr(targ, 62)
+        p0 = b.sub(pd, neg)
+        hdr = b.bor(7 << 56, p0)
+        t2 = b.shl(t, 1)
+        t21 = b.add(t2, 1)
 
     def cascade(y):
         y1 = b.band(y, 0x0f0f0f0f0f0f0f0f)
@@ -712,21 +756,37 @@ def build11(opt):
         return b.bor(endpos, b.shl(tc, 32)) if opt.get('cn', 1) else endpos
 
     def store_int(val, endpos, tc):
-        nm = b.sub(0, neg)
+        if LATE:
+            ng, hdr_, t2_ = derive()
+        else:
+            ng, hdr_, t2_ = neg, hdr, t2
+        nm = b.sub(0, ng)
         pay = b.sub(b.bxor(val, nm), nm)
-        b.store(2, t2, hdr)
-        b.store(2, t21, pay)
+        b.store(2, t2_, hdr_)
+        b.store(2, b.add(t2_, 1), pay)
         b.ret(packed(endpos, tc))
 
     def conv(wv, ntot, fc, pe, tc):
         """decimal w * 10^-fc (ntot digits incl. leading zeros): writes the f64 record, returns pe"""
         def fin(bits):
-            fv = b.bor(bits, b.shl(neg, 63))
-            b.store(2, t2, b.bor(hdr, 1 << 49))
-            b.store(2, t21, fv)
+            if LATE:
+                ng, hdr_, t2_ = derive()
+            else:
+                ng, hdr_, t2_ = neg, hdr, t2
+            fv = b.bor(bits, b.shl(ng, 63))
+            b.store(2, t2_, b.bor(hdr_, 1 << 49))
+            b.store(2, b.add(t2_, 1), fv)
             b.ret(packed(pe, tc))
         with b.if_(b.mnot(b.eq(wv, 0))):
-            nsig = b.sub(ntot, b.cast(lz))
+            if opt.get('nzl', 1):
+                S('nzl', 0)
+                with b.if_(lz):
+                    # exact number of leading zero digits of the digit stream (first digit is '0': "0.00123")
+                    nzf = b.band(b.bor(b.add(b.band(xm0, M), M), xm0), H)
+                    S('nzl', first_k(nzf))
+                nsig = b.sub(ntot, G('nzl'))
+            else:
+                nsig = b.sub(ntot, b.cast(lz))
             bm = b.shr(b.mul(b.sub(nsig, 1), 217706), 16)
             cm = b.shr(b.mul(fc, 217706 if opt.get('mut') != 1 else 217000), 16)
             Mx = b.add(b.sub(53, bm), cm)
@@ -748,8 +808,8 @@ def build11(opt):
                 if opt.get('dd', 1):
                     with b.if_(b.ltu(wv, 1000000000000000000)):
                         # double-double: x = (wh + wl) / P = q + (wl - rp) / P with q = wh * (1/P), rp = q*P - wh exact
-                        wh = b.fcast(wv)
-                        wl = b.fcast(b.sub(wv, b.icast(wh)))
+                        wh = b.fcast(b.band(wv, -128))          # w < 2^60: the high 53 bits, exact
+                        wl = b.fcast(b.band(wv, 127))
                         ip = b.fop('Div', b.fk(1.0), P)
                         q = b.fop('Mul', wh, ip)
                         rp = b.fop('Fma', q, P, b.fop('Sub', b.fk(0.0), wh))
@@ -834,7 +894,7 @@ def build11(opt):
     if opt.get('leaf11', 1):
         b.finish(-2)
         return b
-    slow = b.call(8, p0, t)
+    slow = b.call(8, b.sub(G('pd'), b.shr(G('targ'), 62)), b.band(G('targ'), KT))
     if opt.get('cn', 1):
         with b.if_(b.lt(slow, 0)):
             b.ret(slow)
