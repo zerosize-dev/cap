@@ -16,8 +16,10 @@ OSH = 28
 CNTM = (1 << 25) - 1
 ROOTFR = 7 << KSH
 MAXLEN = 16777200
+ESC_SEG = 3
 
 OPT = dict(unroll=4, wsw=3, lim=900000)
+assert OPT['unroll'] >= 4
 
 
 def build(opt):
@@ -39,6 +41,46 @@ def build(opt):
 
     def err_at(p, code):
         b.ret(b.neg(b.bor(b.shl(p, 8), code)))
+
+    def rd64(p):
+        wi = b.shr(p, 3)
+        w0 = b.load(0, wi)
+        w1 = b.load(0, b.add(wi, 1))
+        sh = b.shl(b.band(p, 7), 3)
+        return b.bor(b.shr(w0, sh), b.shl(b.shl(w1, b.sub(63, sh)), 1))
+
+    def hex4_ok(v):
+        # bytes 2..5 of v are four hex digits -> mask; returns mask that is 0 iff all four are hex digits
+        x = b.band(b.shr(v, 16), 0xffffffff)
+        hi = b.band(x, 0x80808080)
+        g30 = b.add(x, 0x50505050)
+        g3a = b.add(x, 0x46464646)
+        dig = b.band(g30, b.bxor(g3a, -1))
+        y = b.bor(x, 0x20202020)
+        g61 = b.add(y, 0x1f1f1f1f)
+        g67 = b.add(y, 0x19191919)
+        let = b.band(g61, b.bxor(g67, -1))
+        ok = b.band(b.bor(dig, let), 0x80808080)
+        return b.bor(hi, b.bxor(ok, 0x80808080))
+
+    def esc_inline(pp):
+        # pp: offset of a backslash (guarded by the caller).  Valid escapes (simple or \uXXXX) are consumed here;
+        # anything else falls through to the generic SLOW path (which reports the error).
+        v = rd64(pp)
+        c1 = b.band(b.shr(v, 8), 255)
+        kd = b.cast(b.emit('tab', 'ConstDataLoad', 'u8x1', a=ESC_SEG, b=c1))
+        with b.if_(b.eq(kd, 1)):
+            S('esc', 1)
+            S('sp', b.add(pp, 2))
+            b.br('SL')
+        with b.if_(b.eq(kd, 2)):
+            with b.if_(b.eq(hex4_ok(v), 0)):
+                S('esc', 1)
+                S('sp', b.add(pp, 6))
+                if opt.get('burst', 1):
+                    with b.if_(b.eq(b.shr(v, 48), 0x755c)):
+                        b.br('BURSTB')
+                b.br('SL')
 
     def nonspace(w):
         a = b.band(w, M)
@@ -106,11 +148,14 @@ def build(opt):
         z = b.band(p, b.bxor(w, -1))
         return b.band(b.bxor(z, -1), H)
 
+    GUARD = 900000
+
     def scan():
         S('sp', b.add(G('pos'), 1))
         S('esc', 0)
         with b.block('SD'):
             with b.loop('SL'):
+              with b.block('BURSTB'):
                 with b.block('SLOW'):
                     for i in range(opt['unroll']):
                         wi = b.add(b.shr(G('sp'), 3), i) if i else b.shr(G('sp'), 3)
@@ -127,12 +172,16 @@ def build(opt):
                             cb = b.band(b.shr(w, b.shl(k, 3)), 255)
                             with b.if_(b.eq(cb, 34)):
                                 b.br('SD')
+                            if opt.get('esc', 1):
+                                with b.if_(b.eq(cb, 92)):
+                                    with b.if_(b.lt(b.sub(pp, G('pos')), GUARD)):
+                                        esc_inline(pp)
                             b.br('SLOW')
                     S('sp', b.shl(b.add(b.shr(G('sp'), 3), opt['unroll']), 3))
                     b.br('SL')
                 # ---- slow path: sp = offset of a backslash / control / non-ASCII byte ----
                 pp = G('sp')
-                with b.if_(b.mnot(b.lt(b.sub(pp, G('pos')), opt['lim'] * 2))):
+                with b.if_(b.mnot(b.lt(b.sub(pp, G('pos')), GUARD))):
                     # very long string: hand the remainder to the budgeted scan_string (func 6)
                     r = b.add(pp, 0) if opt.get('leaf') else b.call(6, pp)
                     with b.if_(b.lt(r, 0)):
@@ -157,6 +206,19 @@ def build(opt):
                     err(ERR_UTF8)
                 S('sp', npos)
                 b.br('SL')
+              if opt.get('burst', 1):
+                # consecutive \\uXXXX escapes (sp = offset of the next backslash, esc already set)
+                with b.loop('EL'):
+                    pp = G('sp')
+                    with b.if_(b.mnot(b.lt(b.sub(pp, G('pos')), GUARD))):
+                        b.br('SL')
+                    v = rd64(pp)
+                    with b.if_(b.mnot(b.eq(hex4_ok(v), 0))):
+                        b.br('SL')
+                    S('sp', b.add(pp, 6))
+                    with b.if_(b.eq(b.shr(v, 48), 0x755c)):
+                        b.br('EL')
+                    b.br('SL')
 
     def rec(tag, tvar_hdr, payload):
         t = G('t')
@@ -376,19 +438,94 @@ def build(opt):
     return b
 
 
-def assemble(base_text, fn_text):
+def build4(opt):
+    """func 4: utf8_run(p) -> offset of the first ASCII byte at/after p ([p, result) = well-formed multi-byte
+    sequences) or -1.  Fast steps: 2 x 3-byte sequences (CJK etc.), 4 x 2-byte sequences, else one sequence."""
+    b = B(4, 'u')
+    b.declare('p', 'bud')
+    G, S = b.get, b.set
+    with b.block('OB'):
+        with b.loop('OL', proof=50):
+            S('bud', 0)
+            with b.block('IB'):
+                with b.loop('IL', proof=51):
+                    bud = G('bud')
+                    b.brif(b.mnot(b.lt(bud, 999999)), 'IB')
+                    S('bud', b.add(bud, 1))
+                    p = G('p')
+                    wi = b.shr(p, 3)
+                    w0 = b.load(0, wi)
+                    w1 = b.load(0, b.add(wi, 1))
+                    sh = b.shl(b.band(p, 7), 3)
+                    v = b.bor(b.shr(w0, sh), b.shl(b.shl(w1, b.sub(63, sh)), 1))
+                    if opt.get('u3', 1):
+                        with b.if_(b.eq(b.band(v, 0x0000C0C0F0C0C0F0), 0x00008080E08080E0)):
+                            u = b.band(v, 0x0F00000F)
+                            s1 = b.add(u, 0x0F00000F)
+                            s2 = b.add(b.bxor(u, 0x0D00000D), 0x0F00000F)
+                            fin = b.band(b.band(s1, s2), 0x10000010)
+                            with b.if_(b.eq(fin, 0x10000010)):
+                                S('p', b.add(G('p'), 6))
+                                b.br('IL')
+                    c0 = b.band(v, 255)
+                    with b.if_(b.ltu(c0, 128)):
+                        b.ret(G('p'))
+                    fm = b.band(v, -4548423552103038752)
+                    fc1 = b.eq(fm, -9169187277044154176)
+                    fl = b.band(v, 8444378152304670)
+                    flh = b.band(b.add(fl, 9223231297218904063), -9223231297218904064)
+                    fc2 = b.eq(flh, -9223231297218904064)
+                    with b.if_(b.mand(fc1, fc2)):
+                        S('p', b.add(G('p'), 8))
+                        b.br('IL')
+                    b1 = b.band(b.shr(v, 8), 255)
+                    b2 = b.band(b.shr(v, 16), 255)
+                    b3 = b.band(b.shr(v, 24), 255)
+                    ct1 = b.eq(b.band(b1, 192), 128)
+                    ct2 = b.eq(b.band(b2, 192), 128)
+                    ct3 = b.eq(b.band(b3, 192), 128)
+                    with b.if_(b.ltu(c0, 194)):
+                        b.ret(-1)
+                    with b.if_(b.ltu(c0, 224)):
+                        with b.if_(b.mnot(ct1)):
+                            b.ret(-1)
+                        S('p', b.add(G('p'), 2))
+                        b.br('IL')
+                    with b.if_(b.ltu(c0, 240)):
+                        lo = b.add(128, b.shl(b.cast(b.eq(c0, 224)), 5))
+                        hi = b.sub(191, b.shl(b.cast(b.eq(c0, 237)), 5))
+                        rbad = b.mor(b.ltu(b1, lo), b.ltu(hi, b1))
+                        with b.if_(b.mor(rbad, b.mnot(ct2))):
+                            b.ret(-1)
+                        S('p', b.add(G('p'), 3))
+                        b.br('IL')
+                    with b.if_(b.ltu(c0, 245)):
+                        lo = b.add(128, b.shl(b.cast(b.eq(c0, 240)), 4))
+                        hi = b.sub(191, b.mul(b.cast(b.eq(c0, 244)), 48))
+                        rbad = b.mor(b.ltu(b1, lo), b.ltu(hi, b1))
+                        with b.if_(b.mor(rbad, b.mnot(b.mand(ct2, ct3)))):
+                            b.ret(-1)
+                        S('p', b.add(G('p'), 4))
+                        b.br('IL')
+                    b.ret(-1)
+            b.br('OL')
+    b.finish(-1)
+    return b
+
+
+def replace_func(base_text, n, fn_text, label):
     lines = base_text.split('\n')
-    i12 = next(i for i, l in enumerate(lines) if l.startswith('node $fn_12 = Func'))
-    s = i12
-    while not lines[s].startswith('# func 12'):
+    i0 = next(i for i, l in enumerate(lines) if l.startswith(f'node $fn_{n} = Func'))
+    s = i0
+    while not lines[s].startswith(f'# func {n}:'):
         s -= 1
     s -= 1
-    i13 = next(i for i, l in enumerate(lines) if l.startswith('node $fn_13 = Func'))
-    e = i13
-    while not lines[e].startswith('# func 13'):
+    i1 = next(i for i, l in enumerate(lines) if l.startswith(f'node $fn_{n+1} = Func'))
+    e = i1
+    while not lines[e].startswith(f'# func {n+1}:'):
         e -= 1
     e -= 1
-    new = lines[:s] + ['# ' + '-' * 93, '# func 12: cap::parse(len) -- GENERATED by research/core/gen_core.py (see NOTES.md)'] + fn_text.split('\n') + lines[e:]
+    new = lines[:s] + ['# ' + '-' * 93, f'# func {n}: {label} -- GENERATED by research/core/gen_core.py (see NOTES.md)'] + fn_text.rstrip('\n').split('\n') + [''] + lines[e:]
     return '\n'.join(new)
 
 
@@ -398,7 +535,14 @@ if __name__ == '__main__':
     for a in sys.argv[2:]:
         k, v = a.split('=')
         opt[k] = int(v)
-    b = build(opt)
     base = open('base.rls').read()
-    open(out, 'w').write(assemble(base, b.text()))
-    print('nodes', len(b.body) + len(b.cl))
+    txt = replace_func(base, 12, build(opt).text(), 'cap::parse(len)')
+    tab = bytearray(256)
+    for ch in b'"\\/bfnrt':
+        tab[ch] = 1
+    tab[ord('u')] = 2
+    m = re.search(r'^data seg 2 hex "[0-9a-f]*"\n', txt, re.M)
+    txt = txt[:m.end()] + f'# seg {ESC_SEG}: escape class table (1 simple escape char, 2 = u) for the inline escape check\ndata seg {ESC_SEG} hex "{tab.hex()}"\n' + txt[m.end():]
+    if opt.get('utf8', 1):
+        txt = replace_func(txt, 4, build4(opt).text(), 'utf8_run(p)')
+    open(out, 'w').write(txt)
