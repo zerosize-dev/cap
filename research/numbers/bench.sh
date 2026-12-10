@@ -1,5 +1,4 @@
-#!/bin/sh
-# usage: bench.sh file.rls name [files...]  (builds into out/name, benches 4 number files)
+#!/bin/bash
 f=$1; n=$2; shift 2
 ../tools/build.sh out/$n $n $f >/dev/null || exit 1
-for d in ${@:-canada mesh marine_ik numbers}; do ../tools/rbench out/$n/lib$n.so cap_parse /home/user/cap/bench/data/$d.json 1; done | awk '{printf "%s %s | ", gensub(/.*\//,"","g",$1), $2} END{print ""}'
+for d in ${@:-canada mesh marine_ik numbers}; do ../tools/rbench out/$n/lib$n.so cap_parse /home/user/cap/bench/data/$d.json 1; done | awk '{n=split($1,a,"/"); printf "%s %s | ", a[n], $2} END{print ""}'
