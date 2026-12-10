@@ -27,3 +27,19 @@ def tzstep(f,m):
     idx=f.shr(f.mul(iso,DB),58)
     pos=f.cast_u8(f.cdl(0,idx,"u8x1")) if hasattr(f,'cast_u8') else f.emit("Cast","i64x1",f.cdl(0,idx,"u8x1"),0)
     return pos, f.xor(m,iso)
+
+TAGS={'"':1,'{':2,'[':3,'}':4,']':5,'S':6}
+def tagtab_hex():
+    out=b''
+    for b in range(256):
+        c=chr(b)
+        t=TAGS['S']
+        if c in TAGS: t=TAGS[c]
+        out+=(t<<60).to_bytes(8,'little')
+    return out.hex()
+def cls_hex():
+    # 0 scalar, 1 quote, 2 struct
+    t=bytearray(256)
+    t[0x22]=1
+    for c in b'{[}]': t[c]=2
+    return bytes(t).hex()

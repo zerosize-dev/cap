@@ -264,12 +264,74 @@ def build(opt):
             S('pos', b.add(p2, 1))
         S('c', byte_at(G('pos')))
 
+
+    X30 = 0x3030303030303030
+    X76 = 0x7676767676767676
+
+    def cascade(y):
+        y1 = b.band(y, 0x0f0f0f0f0f0f0f0f)
+        y2 = b.mul(y1, 2561)
+        y3 = b.shr(y2, 8)
+        y4 = b.band(y3, 0x00ff00ff00ff00ff)
+        y5 = b.mul(y4, 6553601)
+        y6 = b.shr(y5, 16)
+        y7 = b.band(y6, 0x0000ffff0000ffff)
+        y8 = b.mul(y7, 42949672960001)
+        return b.shr(y8, 32)
+
+    def nondigit(x):      # flags (bit 7 of each byte) of bytes of x = v ^ 0x30.. that are not digits
+        return b.band(b.bor(b.add(b.band(x, M), X76), x), H)
+
+    def int_inline(neg, pos, pd, t):
+        # short integers handled without a call; anything else falls through to the generic call
+        with b.block('NS'):
+            v = rd64(pd)
+            x = b.bxor(v, X30)
+            nd = nondigit(x)
+            hdr = b.bor(7 << 56, pos)
+            def fin(val, newpos):
+                pay = b.neg(val) if neg else val
+                b.store(2, b.shl(t, 1), hdr)
+                b.store(2, b.add(b.shl(t, 1), 1), pay)
+                S('t', b.add(t, 1))
+                S('pos', newpos)
+                b.br('VD')
+            with b.if_(b.mnot(b.eq(nd, 0))):
+                iso, k = first_k(nd)
+                b.brif(b.eq(k, 0), 'NS')
+                term = b.band(b.shr(v, b.shl(k, 3)), 255)
+                b.brif(b.eq(term, 46), 'NS')
+                b.brif(b.eq(b.bor(term, 32), 101), 'NS')
+                with b.if_(b.eq(b.band(v, 255), 48)):
+                    b.brif(b.mnot(b.eq(k, 1)), 'NS')
+                    if neg:
+                        b.br('NS')
+                y = b.shl(x, b.shl(b.sub(8, k), 3))
+                fin(cascade(y), b.add(pd, k))
+            if opt['ints'] >= 2:
+                pd2 = b.add(pd, 8)
+                v2 = rd64(pd2)
+                x2 = b.bxor(v2, X30)
+                nd2 = nondigit(x2)
+                b.brif(b.eq(nd2, 0), 'NS')
+                b.brif(b.eq(b.band(v, 255), 48), 'NS')
+                iso2, k2 = first_k(nd2)
+                term = b.band(b.shr(v2, b.shl(k2, 3)), 255)
+                b.brif(b.eq(term, 46), 'NS')
+                b.brif(b.eq(b.bor(term, 32), 101), 'NS')
+                y2 = b.shl(b.shl(x2, b.shl(b.sub(7, k2), 3)), 8)
+                pw = b.emit('pw', 'ConstDataLoad', 'i64x1', a=1, b=b.shl(k2, 3))
+                val = b.add(b.mul(cascade(x), pw), cascade(y2))
+                fin(val, b.add(pd2, k2))
+
     # ---------------- value ----------------
     def number(neg):
         pos = G('pos')
         t = G('t')
         pd = b.add(pos, 1) if neg else pos
         ta = b.bor(t, 1 << 62) if neg else t
+        if opt.get('ints'):
+            int_inline(neg, pos, pd, t)
         if opt.get('leaf'):
             S('wp', pd)
             with b.block('NB'):
@@ -520,6 +582,175 @@ def build4(opt):
     return b
 
 
+
+def build11(opt):
+    """func 11: num_fast(pd, t | neg << 62) -> offset after the number (record t written) or -1.
+    Loop-free scanner: the 8-digit windows share one alignment shift and the decimal point is removed from the digit
+    stream by a byte merge, so a number needs at most three SWAR digit cascades.  Whatever it does not accept (exponent,
+    leading zeros, > 7 integer digits in a decimal, > 15 integer digits, > 19 digits, errors, decimals within 3 words of
+    the end of the buffer) goes to parse_number (func 8) exactly like the old function."""
+    b = B(11, 'n')
+    b.declare('pd', 'targ')
+    G, S = b.get, b.set
+    X30 = 0x3030303030303030
+    X76 = 0x7676767676767676
+    KT = (1 << 62) - 1
+    pd = G('pd')
+    targ = G('targ')
+    t = b.band(targ, KT)
+    neg = b.shr(targ, 62)
+    p0 = b.sub(pd, neg)
+    hdr = b.bor(7 << 56, p0)
+    t2 = b.shl(t, 1)
+    t21 = b.add(t2, 1)
+
+    def cascade(y):
+        y1 = b.band(y, 0x0f0f0f0f0f0f0f0f)
+        y2 = b.mul(y1, 2561)
+        y3 = b.shr(y2, 8)
+        y4 = b.band(y3, 0x00ff00ff00ff00ff)
+        y5 = b.mul(y4, 6553601)
+        y6 = b.shr(y5, 16)
+        y7 = b.band(y6, 0x0000ffff0000ffff)
+        y8 = b.mul(y7, 42949672960001)
+        return b.shr(y8, 32)
+
+    def nondigit(x):
+        return b.band(b.bor(b.add(b.band(x, M), X76), x), H)
+
+    def first_k(sp):
+        iso = b.band(sp, b.neg(sp))
+        return b.shr(b.mul(b.shr(iso, 7), IX), 56)
+
+    def pow10(k):
+        return b.emit('pw', 'ConstDataLoad', 'i64x1', a=1, b=b.shl(k, 3))
+
+    def tailpart(x, k):       # value of the k (0..7) digits at the low end of x (x = bytes ^ 0x30)
+        return cascade(b.shl(b.shl(x, b.shl(b.sub(7, k), 3)), 8))
+
+    def isE(c):
+        return b.eq(b.bor(c, 32), 101)
+
+    def byte_k(v, k):
+        return b.band(b.shr(v, b.shl(k, 3)), 255)
+
+    wi = b.shr(pd, 3)
+    sh = b.shl(b.band(pd, 7), 3)
+    rs = b.sub(63, sh)
+
+    def win(wa, wb):
+        return b.bor(b.shr(wa, sh), b.shl(b.shl(wb, rs), 1))
+
+    def store_int(val, endpos):
+        nm = b.sub(0, neg)
+        pay = b.sub(b.bxor(val, nm), nm)
+        b.store(2, t2, hdr)
+        b.store(2, t21, pay)
+        b.ret(endpos)
+
+    def conv(wv, ntot, fc, pe):
+        """decimal w * 10^-fc (ntot digits incl. leading zeros): writes the f64 record, returns pe"""
+        def fin(bits):
+            fv = b.bor(bits, b.shl(neg, 63))
+            b.store(2, t2, b.bor(hdr, 1 << 49))
+            b.store(2, t21, fv)
+            b.ret(pe)
+        with b.if_(b.mnot(b.eq(wv, 0))):
+            with b.if_(b.ltu(wv, 1 << 53)):
+                nsig = b.sub(ntot, b.cast(lz))
+                bm = b.shr(b.mul(b.sub(nsig, 1), 217706), 16)
+                cm = b.shr(b.mul(fc, 217706), 16)
+                Mx = b.add(b.sub(53, bm), cm)
+                with b.if_(b.ltu(Mx, 125)):
+                    df = b.emit('df', 'Cast', 'f64x1', a=wv, b=0)
+                    pf = b.emit('pf', 'Cast', 'f64x1', a=b.emit('pw', 'ConstDataLoad', 'i64x1', a=1, b=b.shl(fc, 3)), b=0)
+                    d = b.emit('d', 'Div', 'f64x1', a=df, b=pf)
+                    af = b.emit('af', 'Cast', 'f64x1', a=b.shl(1, b.shr(Mx, 1)), b=0)
+                    cf = b.emit('cf', 'Cast', 'f64x1', a=b.shl(1, b.band(Mx, 1)), b=0)
+                    y1 = b.emit('y1', 'Mul', 'f64x1', a=d, b=af)
+                    y2 = b.emit('y2', 'Mul', 'f64x1', a=y1, b=af)
+                    y3 = b.emit('y3', 'Mul', 'f64x1', a=y2, b=cf)
+                    sv = b.emit('sv', 'Cast', 'i64x1', a=y3, b=0)
+                    with b.if_(b.mnot(b.ltu(sv, 1 << 52))):
+                        j = b.emit('j', 'ConstDataLoad', 'i64x1', a=2, b=b.shl(b.shr(sv, 53), 3))
+                        mf = b.sub(b.shr(sv, j), 1 << 52)
+                        e1 = b.sub(b.add(1075, j), Mx)
+                        fin(b.bor(b.shl(e1, 52), mf))
+            fin(b.call(3, wv, b.sub(0, fc)))
+        fin(0)
+
+    w0 = b.load(0, wi)
+    w1 = b.load(0, b.add(wi, 1))
+    u0 = win(w0, w1)
+    x0 = b.bxor(u0, X30)
+    nd0 = nondigit(x0)
+    first = b.band(u0, 255)
+    lz = b.eq(first, 48)
+    with b.block('SL'):
+        with b.if_(b.mnot(b.eq(nd0, 0))):
+            k0 = first_k(nd0)
+            b.brif(b.eq(k0, 0), 'SL')
+            c0 = byte_k(u0, k0)
+            with b.if_(b.mnot(b.eq(c0, 46))):
+                # ---- integer of k0 (1..7) digits ----
+                b.brif(isE(c0), 'SL')
+                with b.if_(lz):
+                    b.brif(b.mnot(b.eq(k0, 1)), 'SL')
+                    b.brif(b.eq(neg, 1), 'SL')
+                store_int(cascade(b.shl(x0, b.shl(b.sub(8, k0), 3))), b.add(pd, k0))
+            # ---- decimal: k0 integer digits, '.', fraction digits ----
+            with b.if_(lz):
+                b.brif(b.mnot(b.eq(k0, 1)), 'SL')
+            b.brif(b.mnot(b.lt(b.add(wi, 2), b.rlen(0))), 'SL')
+            w2 = b.load(0, b.add(wi, 2))
+            u1 = win(w1, w2)
+            lowm = b.sub(b.shl(1, b.shl(k0, 3)), 1)
+            m0 = b.bor(b.bor(b.band(u0, lowm), b.band(b.shr(u0, 8), b.bxor(lowm, -1))), b.shl(u1, 56))
+            xm0 = b.bxor(m0, X30)
+            nm0 = nondigit(xm0)
+            if 1:
+                with b.if_(b.mnot(b.eq(nm0, 0))):
+                    n = first_k(nm0)
+                    b.brif(b.mnot(b.lt(k0, n)), 'SL')          # fc = n - k0 >= 1
+                    b.brif(isE(byte_k(m0, n)), 'SL')
+                    conv(cascade(b.shl(xm0, b.shl(b.sub(8, n), 3))), n, b.sub(n, k0), b.add(b.add(pd, n), 1))
+                m1 = b.bor(b.shr(u1, 8), b.shl(b.shr(w2, sh), 56))
+                xm1 = b.bxor(m1, X30)
+                nm1 = nondigit(xm1)
+                with b.if_(b.mnot(b.eq(nm1, 0))):
+                    k1 = first_k(nm1)
+                    b.brif(isE(byte_k(m1, k1)), 'SL')
+                    n = b.add(k1, 8)
+                    conv(b.add(b.mul(cascade(xm0), pow10(k1)), tailpart(xm1, k1)), n, b.sub(n, k0), b.add(b.add(pd, n), 1))
+                # 16..19 digits
+                b.brif(b.mnot(b.lt(b.add(wi, 3), b.rlen(0))), 'SL')
+                w3 = b.load(0, b.add(wi, 3))
+                m2 = b.shr(win(w2, w3), 8)
+                xm2 = b.bxor(m2, X30)
+                nm2 = nondigit(xm2)
+                k2 = first_k(nm2)
+                b.brif(b.gt(k2, 3), 'SL')
+                b.brif(isE(byte_k(m2, k2)), 'SL')
+                n = b.add(k2, 16)
+                w16 = b.add(b.mul(cascade(xm0), 100000000), cascade(xm1))
+                conv(b.add(b.mul(w16, pow10(k2)), tailpart(xm2, k2)), n, b.sub(n, k0), b.add(b.add(pd, n), 1))
+            b.br('SL')
+        # ---- integers of 8..15 digits ----
+        w2 = b.load(0, b.add(wi, 2))
+        u1 = win(w1, w2)
+        x1 = b.bxor(u1, X30)
+        nd1 = nondigit(x1)
+        b.brif(b.eq(nd1, 0), 'SL')
+        b.brif(lz, 'SL')
+        k1 = first_k(nd1)
+        term = byte_k(u1, k1)
+        b.brif(b.eq(term, 46), 'SL')
+        b.brif(isE(term), 'SL')
+        store_int(b.add(b.mul(cascade(x0), pow10(k1)), tailpart(x1, k1)), b.add(b.add(pd, 8), k1))
+    slow = b.call(8, p0, t)
+    b.finish(slow)
+    return b
+
 def replace_func(base_text, n, fn_text, label):
     lines = base_text.split('\n')
     i0 = next(i for i, l in enumerate(lines) if l.startswith(f'node $fn_{n} = Func'))
@@ -550,6 +781,8 @@ if __name__ == '__main__':
     tab[ord('u')] = 2
     m = re.search(r'^data seg 2 hex "[0-9a-f]*"\n', txt, re.M)
     txt = txt[:m.end()] + f'# seg {ESC_SEG}: escape class table (1 simple escape char, 2 = u) for the inline escape check\ndata seg {ESC_SEG} hex "{tab.hex()}"\n' + txt[m.end():]
+    if opt.get('num', 1):
+        txt = replace_func(txt, 11, build11(opt).text(), 'num_fast(pd, t | neg << 62)')
     if opt.get('utf8', 1):
         txt = replace_func(txt, 4, build4(opt).text(), 'utf8_run(p)')
     open(out, 'w').write(txt)
