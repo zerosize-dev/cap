@@ -1,0 +1,5679 @@
+
+out/v1/libv1.so:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000250 <cap_parse-0xa0>:
+     250:	xor    edx,edx
+     252:	mov    rsp,QWORD PTR [r15+0xe08]
+     259:	mov    r12d,edi
+     25c:	mov    r13,rdx
+     25f:	mov    r14,QWORD PTR [r15+0xe20]
+     266:	xor    ebx,ebx
+     268:	bt     r14,rbx
+     26c:	jb     293 <cap_parse-0x5d>
+     272:	mov    rax,rbx
+     275:	shl    rax,0x5
+     279:	add    rax,r15
+     27c:	mov    rsi,QWORD PTR [rax+0x10]
+     280:	test   rsi,rsi
+     283:	je     293 <cap_parse-0x5d>
+     289:	mov    rdi,QWORD PTR [rax]
+     28c:	mov    eax,0xb
+     291:	syscall
+     293:	inc    rbx
+     296:	cmp    rbx,0x40
+     29a:	jb     268 <cap_parse-0x88>
+     2a0:	mov    rdi,QWORD PTR [r15+0xe10]
+     2a7:	test   rdi,rdi
+     2aa:	je     2c1 <cap_parse-0x2f>
+     2b0:	movabs rsi,0x801000
+     2ba:	mov    eax,0xb
+     2bf:	syscall
+     2c1:	mov    rdi,r15
+     2c4:	mov    rsi,QWORD PTR [r15+0xe18]
+     2cb:	mov    eax,0xb
+     2d0:	syscall
+     2d2:	mov    eax,r12d
+     2d5:	mov    rdx,r13
+     2d8:	add    rsp,0xc8
+     2df:	pop    r15
+     2e1:	pop    r14
+     2e3:	pop    r13
+     2e5:	pop    r12
+     2e7:	pop    rbp
+     2e8:	pop    rbx
+     2e9:	ret
+     2ea:	nop
+     2eb:	nop
+     2ec:	nop
+     2ed:	nop
+     2ee:	nop
+     2ef:	nop
+
+00000000000002f0 <cap_parse>:
+     2f0:	push   rbx
+     2f1:	push   rbp
+     2f2:	push   r12
+     2f4:	push   r13
+     2f6:	push   r14
+     2f8:	push   r15
+     2fa:	sub    rsp,0xc8
+     301:	mov    QWORD PTR [rsp+0x20],rdi
+     309:	mov    QWORD PTR [rsp+0x28],rsi
+     311:	mov    QWORD PTR [rsp+0x30],rdx
+     319:	mov    QWORD PTR [rsp+0x0],rcx
+     321:	mov    rax,QWORD PTR [rsp+0x20]
+     329:	test   rax,rax
+     32c:	je     6ea <cap_parse+0x3fa>
+     332:	mov    rcx,QWORD PTR [rax]
+     335:	mov    rdx,QWORD PTR [rax+0x8]
+     339:	mov    QWORD PTR [rsp+0x50],rcx
+     341:	mov    QWORD PTR [rsp+0x80],rdx
+     349:	test   rdx,rdx
+     34c:	je     370 <cap_parse+0x80>
+     352:	test   rcx,rcx
+     355:	je     703 <cap_parse+0x413>
+     35b:	test   cl,0x7
+     35e:	jne    703 <cap_parse+0x413>
+     364:	mov    r8,rcx
+     367:	add    r8,rdx
+     36a:	jb     703 <cap_parse+0x413>
+     370:	test   dl,0x7
+     373:	jne    71c <cap_parse+0x42c>
+     379:	shr    rdx,0x3
+     37d:	movabs r8,0x2000000
+     387:	cmp    rdx,r8
+     38a:	ja     71c <cap_parse+0x42c>
+     390:	mov    rax,QWORD PTR [rsp+0x28]
+     398:	test   rax,rax
+     39b:	je     6ea <cap_parse+0x3fa>
+     3a1:	mov    rcx,QWORD PTR [rax]
+     3a4:	mov    rdx,QWORD PTR [rax+0x8]
+     3a8:	mov    QWORD PTR [rsp+0x58],rcx
+     3b0:	mov    QWORD PTR [rsp+0x88],rdx
+     3b8:	test   rdx,rdx
+     3bb:	je     3df <cap_parse+0xef>
+     3c1:	test   rcx,rcx
+     3c4:	je     703 <cap_parse+0x413>
+     3ca:	test   cl,0x7
+     3cd:	jne    703 <cap_parse+0x413>
+     3d3:	mov    r8,rcx
+     3d6:	add    r8,rdx
+     3d9:	jb     703 <cap_parse+0x413>
+     3df:	test   dl,0x7
+     3e2:	jne    71c <cap_parse+0x42c>
+     3e8:	shr    rdx,0x3
+     3ec:	movabs r8,0x800
+     3f6:	cmp    rdx,r8
+     3f9:	ja     71c <cap_parse+0x42c>
+     3ff:	mov    rax,QWORD PTR [rsp+0x30]
+     407:	test   rax,rax
+     40a:	je     6ea <cap_parse+0x3fa>
+     410:	mov    rcx,QWORD PTR [rax]
+     413:	mov    rdx,QWORD PTR [rax+0x8]
+     417:	mov    QWORD PTR [rsp+0x60],rcx
+     41f:	mov    QWORD PTR [rsp+0x90],rdx
+     427:	test   rdx,rdx
+     42a:	je     44e <cap_parse+0x15e>
+     430:	test   rcx,rcx
+     433:	je     703 <cap_parse+0x413>
+     439:	test   cl,0x7
+     43c:	jne    703 <cap_parse+0x413>
+     442:	mov    r8,rcx
+     445:	add    r8,rdx
+     448:	jb     703 <cap_parse+0x413>
+     44e:	test   dl,0x7
+     451:	jne    71c <cap_parse+0x42c>
+     457:	shr    rdx,0x3
+     45b:	movabs r8,0x2000000
+     465:	cmp    rdx,r8
+     468:	ja     71c <cap_parse+0x42c>
+     46e:	mov    r8,QWORD PTR [rsp+0x80]
+     476:	test   r8,r8
+     479:	je     4c3 <cap_parse+0x1d3>
+     47f:	mov    r9,QWORD PTR [rsp+0x88]
+     487:	test   r9,r9
+     48a:	je     4c3 <cap_parse+0x1d3>
+     490:	mov    rax,QWORD PTR [rsp+0x50]
+     498:	mov    rcx,QWORD PTR [rsp+0x58]
+     4a0:	mov    r10,rax
+     4a3:	add    r10,r8
+     4a6:	mov    r11,rcx
+     4a9:	add    r11,r9
+     4ac:	cmp    rax,r11
+     4af:	jae    4c3 <cap_parse+0x1d3>
+     4b5:	cmp    rcx,r10
+     4b8:	jae    4c3 <cap_parse+0x1d3>
+     4be:	jmp    735 <cap_parse+0x445>
+     4c3:	mov    r8,QWORD PTR [rsp+0x80]
+     4cb:	test   r8,r8
+     4ce:	je     518 <cap_parse+0x228>
+     4d4:	mov    r9,QWORD PTR [rsp+0x90]
+     4dc:	test   r9,r9
+     4df:	je     518 <cap_parse+0x228>
+     4e5:	mov    rax,QWORD PTR [rsp+0x50]
+     4ed:	mov    rcx,QWORD PTR [rsp+0x60]
+     4f5:	mov    r10,rax
+     4f8:	add    r10,r8
+     4fb:	mov    r11,rcx
+     4fe:	add    r11,r9
+     501:	cmp    rax,r11
+     504:	jae    518 <cap_parse+0x228>
+     50a:	cmp    rcx,r10
+     50d:	jae    518 <cap_parse+0x228>
+     513:	jmp    735 <cap_parse+0x445>
+     518:	mov    r8,QWORD PTR [rsp+0x88]
+     520:	test   r8,r8
+     523:	je     56d <cap_parse+0x27d>
+     529:	mov    r9,QWORD PTR [rsp+0x90]
+     531:	test   r9,r9
+     534:	je     56d <cap_parse+0x27d>
+     53a:	mov    rax,QWORD PTR [rsp+0x58]
+     542:	mov    rcx,QWORD PTR [rsp+0x60]
+     54a:	mov    r10,rax
+     54d:	add    r10,r8
+     550:	mov    r11,rcx
+     553:	add    r11,r9
+     556:	cmp    rax,r11
+     559:	jae    56d <cap_parse+0x27d>
+     55f:	cmp    rcx,r10
+     562:	jae    56d <cap_parse+0x27d>
+     568:	jmp    735 <cap_parse+0x445>
+     56d:	mov    esi,0x1000
+     572:	xor    edi,edi
+     574:	mov    edx,0x3
+     579:	mov    r10d,0x22
+     57f:	mov    r8,0xffffffffffffffff
+     586:	xor    r9d,r9d
+     589:	mov    eax,0x9
+     58e:	syscall
+     590:	cmp    rax,0xfffffffffffff001
+     596:	jae    74e <cap_parse+0x45e>
+     59c:	mov    r15,rax
+     59f:	movabs rax,0x1000
+     5a9:	mov    QWORD PTR [r15+0xe18],rax
+     5b0:	mov    rax,rsp
+     5b3:	mov    QWORD PTR [r15+0xe08],rax
+     5ba:	lea    rax,[r15+0xe28]
+     5c1:	mov    QWORD PTR [r15+0x818],rax
+     5c8:	lea    rax,[rip+0xfffffffffffffc81]        # 250 <cap_parse-0xa0>
+     5cf:	mov    QWORD PTR [r15+0xe00],rax
+     5d6:	movabs rax,0x7
+     5e0:	mov    QWORD PTR [r15+0xe20],rax
+     5e7:	movabs rsi,0x801000
+     5f1:	xor    edi,edi
+     5f3:	mov    edx,0x3
+     5f8:	mov    r10d,0x22
+     5fe:	mov    r8,0xffffffffffffffff
+     605:	xor    r9d,r9d
+     608:	mov    eax,0x9
+     60d:	syscall
+     60f:	cmp    rax,0xfffffffffffff001
+     615:	jb     623 <cap_parse+0x333>
+     617:	mov    edi,0x4a
+     61c:	jmp    QWORD PTR [r15+0xe00]
+     623:	mov    QWORD PTR [r15+0xe10],rax
+     62a:	mov    rdi,rax
+     62d:	mov    esi,0x1000
+     632:	xor    edx,edx
+     634:	mov    eax,0xa
+     639:	syscall
+     63b:	cmp    rax,0xfffffffffffff001
+     641:	jb     64f <cap_parse+0x35f>
+     643:	mov    edi,0x4a
+     648:	jmp    QWORD PTR [r15+0xe00]
+     64f:	mov    rax,QWORD PTR [rsp+0x50]
+     657:	mov    QWORD PTR [r15+0x0],rax
+     65b:	mov    rdx,QWORD PTR [rsp+0x80]
+     663:	mov    QWORD PTR [r15+0x10],rdx
+     667:	shr    rdx,0x3
+     66b:	mov    QWORD PTR [r15+0x8],rdx
+     66f:	mov    rax,QWORD PTR [rsp+0x58]
+     677:	mov    QWORD PTR [r15+0x20],rax
+     67b:	mov    rdx,QWORD PTR [rsp+0x88]
+     683:	mov    QWORD PTR [r15+0x30],rdx
+     687:	shr    rdx,0x3
+     68b:	mov    QWORD PTR [r15+0x28],rdx
+     68f:	mov    rax,QWORD PTR [rsp+0x60]
+     697:	mov    QWORD PTR [r15+0x40],rax
+     69b:	mov    rdx,QWORD PTR [rsp+0x90]
+     6a3:	mov    QWORD PTR [r15+0x50],rdx
+     6a7:	shr    rdx,0x3
+     6ab:	mov    QWORD PTR [r15+0x48],rdx
+     6af:	mov    rdi,QWORD PTR [rsp+0x0]
+     6b7:	mov    r12,QWORD PTR [r15+0xe10]
+     6be:	movabs rax,0x801000
+     6c8:	add    r12,rax
+     6cb:	mov    rsp,r12
+     6ce:	mov    rbp,rsp
+     6d1:	movabs r14,0x400100000
+     6db:	call   5390 <cap_find_key+0x47b0>
+     6e0:	mov    rdx,rax
+     6e3:	xor    edi,edi
+     6e5:	jmp    252 <cap_parse-0x9e>
+     6ea:	mov    eax,0xffffffff
+     6ef:	xor    edx,edx
+     6f1:	add    rsp,0xc8
+     6f8:	pop    r15
+     6fa:	pop    r14
+     6fc:	pop    r13
+     6fe:	pop    r12
+     700:	pop    rbp
+     701:	pop    rbx
+     702:	ret
+     703:	mov    eax,0xfffffffe
+     708:	xor    edx,edx
+     70a:	add    rsp,0xc8
+     711:	pop    r15
+     713:	pop    r14
+     715:	pop    r13
+     717:	pop    r12
+     719:	pop    rbp
+     71a:	pop    rbx
+     71b:	ret
+     71c:	mov    eax,0xfffffffd
+     721:	xor    edx,edx
+     723:	add    rsp,0xc8
+     72a:	pop    r15
+     72c:	pop    r14
+     72e:	pop    r13
+     730:	pop    r12
+     732:	pop    rbp
+     733:	pop    rbx
+     734:	ret
+     735:	mov    eax,0xfffffffc
+     73a:	xor    edx,edx
+     73c:	add    rsp,0xc8
+     743:	pop    r15
+     745:	pop    r14
+     747:	pop    r13
+     749:	pop    r12
+     74b:	pop    rbp
+     74c:	pop    rbx
+     74d:	ret
+     74e:	mov    eax,0x4a
+     753:	xor    edx,edx
+     755:	add    rsp,0xc8
+     75c:	pop    r15
+     75e:	pop    r14
+     760:	pop    r13
+     762:	pop    r12
+     764:	pop    rbp
+     765:	pop    rbx
+     766:	ret
+     767:	nop
+     768:	nop
+     769:	nop
+     76a:	nop
+     76b:	nop
+     76c:	nop
+     76d:	nop
+     76e:	nop
+     76f:	nop
+
+0000000000000770 <cap_unescape>:
+     770:	push   rbx
+     771:	push   rbp
+     772:	push   r12
+     774:	push   r13
+     776:	push   r14
+     778:	push   r15
+     77a:	sub    rsp,0xc8
+     781:	mov    QWORD PTR [rsp+0x20],rdi
+     789:	mov    QWORD PTR [rsp+0x28],rsi
+     791:	mov    QWORD PTR [rsp+0x30],rdx
+     799:	mov    QWORD PTR [rsp+0x0],rcx
+     7a1:	mov    rax,QWORD PTR [rsp+0x20]
+     7a9:	test   rax,rax
+     7ac:	je     b59 <cap_unescape+0x3e9>
+     7b2:	mov    rcx,QWORD PTR [rax]
+     7b5:	mov    rdx,QWORD PTR [rax+0x8]
+     7b9:	mov    QWORD PTR [rsp+0x50],rcx
+     7c1:	mov    QWORD PTR [rsp+0x80],rdx
+     7c9:	test   rdx,rdx
+     7cc:	je     7f0 <cap_unescape+0x80>
+     7d2:	test   rcx,rcx
+     7d5:	je     b72 <cap_unescape+0x402>
+     7db:	test   cl,0x7
+     7de:	jne    b72 <cap_unescape+0x402>
+     7e4:	mov    r8,rcx
+     7e7:	add    r8,rdx
+     7ea:	jb     b72 <cap_unescape+0x402>
+     7f0:	test   dl,0x7
+     7f3:	jne    b8b <cap_unescape+0x41b>
+     7f9:	shr    rdx,0x3
+     7fd:	movabs r8,0x2000000
+     807:	cmp    rdx,r8
+     80a:	ja     b8b <cap_unescape+0x41b>
+     810:	mov    rax,QWORD PTR [rsp+0x28]
+     818:	test   rax,rax
+     81b:	je     b59 <cap_unescape+0x3e9>
+     821:	mov    rcx,QWORD PTR [rax]
+     824:	mov    rdx,QWORD PTR [rax+0x8]
+     828:	mov    QWORD PTR [rsp+0x58],rcx
+     830:	mov    QWORD PTR [rsp+0x88],rdx
+     838:	test   rdx,rdx
+     83b:	je     85f <cap_unescape+0xef>
+     841:	test   rcx,rcx
+     844:	je     b72 <cap_unescape+0x402>
+     84a:	test   cl,0x7
+     84d:	jne    b72 <cap_unescape+0x402>
+     853:	mov    r8,rcx
+     856:	add    r8,rdx
+     859:	jb     b72 <cap_unescape+0x402>
+     85f:	test   dl,0x7
+     862:	jne    b8b <cap_unescape+0x41b>
+     868:	shr    rdx,0x3
+     86c:	movabs r8,0x2000000
+     876:	cmp    rdx,r8
+     879:	ja     b8b <cap_unescape+0x41b>
+     87f:	mov    rax,QWORD PTR [rsp+0x30]
+     887:	test   rax,rax
+     88a:	je     b59 <cap_unescape+0x3e9>
+     890:	mov    rcx,QWORD PTR [rax]
+     893:	mov    rdx,QWORD PTR [rax+0x8]
+     897:	mov    QWORD PTR [rsp+0x60],rcx
+     89f:	mov    QWORD PTR [rsp+0x90],rdx
+     8a7:	test   rdx,rdx
+     8aa:	je     8c5 <cap_unescape+0x155>
+     8b0:	test   rcx,rcx
+     8b3:	je     b72 <cap_unescape+0x402>
+     8b9:	mov    r8,rcx
+     8bc:	add    r8,rdx
+     8bf:	jb     b72 <cap_unescape+0x402>
+     8c5:	movabs r8,0x10000000
+     8cf:	cmp    rdx,r8
+     8d2:	ja     b8b <cap_unescape+0x41b>
+     8d8:	mov    r8,QWORD PTR [rsp+0x80]
+     8e0:	test   r8,r8
+     8e3:	je     92d <cap_unescape+0x1bd>
+     8e9:	mov    r9,QWORD PTR [rsp+0x88]
+     8f1:	test   r9,r9
+     8f4:	je     92d <cap_unescape+0x1bd>
+     8fa:	mov    rax,QWORD PTR [rsp+0x50]
+     902:	mov    rcx,QWORD PTR [rsp+0x58]
+     90a:	mov    r10,rax
+     90d:	add    r10,r8
+     910:	mov    r11,rcx
+     913:	add    r11,r9
+     916:	cmp    rax,r11
+     919:	jae    92d <cap_unescape+0x1bd>
+     91f:	cmp    rcx,r10
+     922:	jae    92d <cap_unescape+0x1bd>
+     928:	jmp    ba4 <cap_unescape+0x434>
+     92d:	mov    r8,QWORD PTR [rsp+0x80]
+     935:	test   r8,r8
+     938:	je     982 <cap_unescape+0x212>
+     93e:	mov    r9,QWORD PTR [rsp+0x90]
+     946:	test   r9,r9
+     949:	je     982 <cap_unescape+0x212>
+     94f:	mov    rax,QWORD PTR [rsp+0x50]
+     957:	mov    rcx,QWORD PTR [rsp+0x60]
+     95f:	mov    r10,rax
+     962:	add    r10,r8
+     965:	mov    r11,rcx
+     968:	add    r11,r9
+     96b:	cmp    rax,r11
+     96e:	jae    982 <cap_unescape+0x212>
+     974:	cmp    rcx,r10
+     977:	jae    982 <cap_unescape+0x212>
+     97d:	jmp    ba4 <cap_unescape+0x434>
+     982:	mov    r8,QWORD PTR [rsp+0x88]
+     98a:	test   r8,r8
+     98d:	je     9d7 <cap_unescape+0x267>
+     993:	mov    r9,QWORD PTR [rsp+0x90]
+     99b:	test   r9,r9
+     99e:	je     9d7 <cap_unescape+0x267>
+     9a4:	mov    rax,QWORD PTR [rsp+0x58]
+     9ac:	mov    rcx,QWORD PTR [rsp+0x60]
+     9b4:	mov    r10,rax
+     9b7:	add    r10,r8
+     9ba:	mov    r11,rcx
+     9bd:	add    r11,r9
+     9c0:	cmp    rax,r11
+     9c3:	jae    9d7 <cap_unescape+0x267>
+     9c9:	cmp    rcx,r10
+     9cc:	jae    9d7 <cap_unescape+0x267>
+     9d2:	jmp    ba4 <cap_unescape+0x434>
+     9d7:	mov    esi,0x1000
+     9dc:	xor    edi,edi
+     9de:	mov    edx,0x3
+     9e3:	mov    r10d,0x22
+     9e9:	mov    r8,0xffffffffffffffff
+     9f0:	xor    r9d,r9d
+     9f3:	mov    eax,0x9
+     9f8:	syscall
+     9fa:	cmp    rax,0xfffffffffffff001
+     a00:	jae    bbd <cap_unescape+0x44d>
+     a06:	mov    r15,rax
+     a09:	movabs rax,0x1000
+     a13:	mov    QWORD PTR [r15+0xe18],rax
+     a1a:	mov    rax,rsp
+     a1d:	mov    QWORD PTR [r15+0xe08],rax
+     a24:	lea    rax,[r15+0xe28]
+     a2b:	mov    QWORD PTR [r15+0x818],rax
+     a32:	lea    rax,[rip+0xfffffffffffff817]        # 250 <cap_parse-0xa0>
+     a39:	mov    QWORD PTR [r15+0xe00],rax
+     a40:	movabs rax,0x15
+     a4a:	mov    QWORD PTR [r15+0xe20],rax
+     a51:	movabs rsi,0x801000
+     a5b:	xor    edi,edi
+     a5d:	mov    edx,0x3
+     a62:	mov    r10d,0x22
+     a68:	mov    r8,0xffffffffffffffff
+     a6f:	xor    r9d,r9d
+     a72:	mov    eax,0x9
+     a77:	syscall
+     a79:	cmp    rax,0xfffffffffffff001
+     a7f:	jb     a8d <cap_unescape+0x31d>
+     a81:	mov    edi,0x4a
+     a86:	jmp    QWORD PTR [r15+0xe00]
+     a8d:	mov    QWORD PTR [r15+0xe10],rax
+     a94:	mov    rdi,rax
+     a97:	mov    esi,0x1000
+     a9c:	xor    edx,edx
+     a9e:	mov    eax,0xa
+     aa3:	syscall
+     aa5:	cmp    rax,0xfffffffffffff001
+     aab:	jb     ab9 <cap_unescape+0x349>
+     aad:	mov    edi,0x4a
+     ab2:	jmp    QWORD PTR [r15+0xe00]
+     ab9:	mov    rax,QWORD PTR [rsp+0x50]
+     ac1:	mov    QWORD PTR [r15+0x0],rax
+     ac5:	mov    rdx,QWORD PTR [rsp+0x80]
+     acd:	mov    QWORD PTR [r15+0x10],rdx
+     ad1:	shr    rdx,0x3
+     ad5:	mov    QWORD PTR [r15+0x8],rdx
+     ad9:	mov    rax,QWORD PTR [rsp+0x58]
+     ae1:	mov    QWORD PTR [r15+0x40],rax
+     ae5:	mov    rdx,QWORD PTR [rsp+0x88]
+     aed:	mov    QWORD PTR [r15+0x50],rdx
+     af1:	shr    rdx,0x3
+     af5:	mov    QWORD PTR [r15+0x48],rdx
+     af9:	mov    rax,QWORD PTR [rsp+0x60]
+     b01:	mov    QWORD PTR [r15+0x80],rax
+     b08:	mov    rdx,QWORD PTR [rsp+0x90]
+     b10:	mov    QWORD PTR [r15+0x90],rdx
+     b17:	mov    QWORD PTR [r15+0x88],rdx
+     b1e:	mov    rdi,QWORD PTR [rsp+0x0]
+     b26:	mov    r12,QWORD PTR [r15+0xe10]
+     b2d:	movabs rax,0x801000
+     b37:	add    r12,rax
+     b3a:	mov    rsp,r12
+     b3d:	mov    rbp,rsp
+     b40:	movabs r14,0x400100000
+     b4a:	call   4c10 <cap_find_key+0x4030>
+     b4f:	mov    rdx,rax
+     b52:	xor    edi,edi
+     b54:	jmp    252 <cap_parse-0x9e>
+     b59:	mov    eax,0xffffffff
+     b5e:	xor    edx,edx
+     b60:	add    rsp,0xc8
+     b67:	pop    r15
+     b69:	pop    r14
+     b6b:	pop    r13
+     b6d:	pop    r12
+     b6f:	pop    rbp
+     b70:	pop    rbx
+     b71:	ret
+     b72:	mov    eax,0xfffffffe
+     b77:	xor    edx,edx
+     b79:	add    rsp,0xc8
+     b80:	pop    r15
+     b82:	pop    r14
+     b84:	pop    r13
+     b86:	pop    r12
+     b88:	pop    rbp
+     b89:	pop    rbx
+     b8a:	ret
+     b8b:	mov    eax,0xfffffffd
+     b90:	xor    edx,edx
+     b92:	add    rsp,0xc8
+     b99:	pop    r15
+     b9b:	pop    r14
+     b9d:	pop    r13
+     b9f:	pop    r12
+     ba1:	pop    rbp
+     ba2:	pop    rbx
+     ba3:	ret
+     ba4:	mov    eax,0xfffffffc
+     ba9:	xor    edx,edx
+     bab:	add    rsp,0xc8
+     bb2:	pop    r15
+     bb4:	pop    r14
+     bb6:	pop    r13
+     bb8:	pop    r12
+     bba:	pop    rbp
+     bbb:	pop    rbx
+     bbc:	ret
+     bbd:	mov    eax,0x4a
+     bc2:	xor    edx,edx
+     bc4:	add    rsp,0xc8
+     bcb:	pop    r15
+     bcd:	pop    r14
+     bcf:	pop    r13
+     bd1:	pop    r12
+     bd3:	pop    rbp
+     bd4:	pop    rbx
+     bd5:	ret
+     bd6:	nop
+     bd7:	nop
+     bd8:	nop
+     bd9:	nop
+     bda:	nop
+     bdb:	nop
+     bdc:	nop
+     bdd:	nop
+     bde:	nop
+     bdf:	nop
+
+0000000000000be0 <cap_find_key>:
+     be0:	push   rbx
+     be1:	push   rbp
+     be2:	push   r12
+     be4:	push   r13
+     be6:	push   r14
+     be8:	push   r15
+     bea:	sub    rsp,0xc8
+     bf1:	mov    QWORD PTR [rsp+0x20],rdi
+     bf9:	mov    QWORD PTR [rsp+0x28],rsi
+     c01:	mov    QWORD PTR [rsp+0x30],rdx
+     c09:	mov    QWORD PTR [rsp+0x0],rcx
+     c11:	mov    QWORD PTR [rsp+0x8],r8
+     c19:	mov    rax,QWORD PTR [rsp+0x20]
+     c21:	test   rax,rax
+     c24:	je     fd0 <cap_find_key+0x3f0>
+     c2a:	mov    rcx,QWORD PTR [rax]
+     c2d:	mov    rdx,QWORD PTR [rax+0x8]
+     c31:	mov    QWORD PTR [rsp+0x50],rcx
+     c39:	mov    QWORD PTR [rsp+0x80],rdx
+     c41:	test   rdx,rdx
+     c44:	je     c68 <cap_find_key+0x88>
+     c4a:	test   rcx,rcx
+     c4d:	je     fe9 <cap_find_key+0x409>
+     c53:	test   cl,0x7
+     c56:	jne    fe9 <cap_find_key+0x409>
+     c5c:	mov    r8,rcx
+     c5f:	add    r8,rdx
+     c62:	jb     fe9 <cap_find_key+0x409>
+     c68:	test   dl,0x7
+     c6b:	jne    1002 <cap_find_key+0x422>
+     c71:	shr    rdx,0x3
+     c75:	movabs r8,0x2000000
+     c7f:	cmp    rdx,r8
+     c82:	ja     1002 <cap_find_key+0x422>
+     c88:	mov    rax,QWORD PTR [rsp+0x28]
+     c90:	test   rax,rax
+     c93:	je     fd0 <cap_find_key+0x3f0>
+     c99:	mov    rcx,QWORD PTR [rax]
+     c9c:	mov    rdx,QWORD PTR [rax+0x8]
+     ca0:	mov    QWORD PTR [rsp+0x58],rcx
+     ca8:	mov    QWORD PTR [rsp+0x88],rdx
+     cb0:	test   rdx,rdx
+     cb3:	je     cd7 <cap_find_key+0xf7>
+     cb9:	test   rcx,rcx
+     cbc:	je     fe9 <cap_find_key+0x409>
+     cc2:	test   cl,0x7
+     cc5:	jne    fe9 <cap_find_key+0x409>
+     ccb:	mov    r8,rcx
+     cce:	add    r8,rdx
+     cd1:	jb     fe9 <cap_find_key+0x409>
+     cd7:	test   dl,0x7
+     cda:	jne    1002 <cap_find_key+0x422>
+     ce0:	shr    rdx,0x3
+     ce4:	movabs r8,0x2000000
+     cee:	cmp    rdx,r8
+     cf1:	ja     1002 <cap_find_key+0x422>
+     cf7:	mov    rax,QWORD PTR [rsp+0x30]
+     cff:	test   rax,rax
+     d02:	je     fd0 <cap_find_key+0x3f0>
+     d08:	mov    rcx,QWORD PTR [rax]
+     d0b:	mov    rdx,QWORD PTR [rax+0x8]
+     d0f:	mov    QWORD PTR [rsp+0x60],rcx
+     d17:	mov    QWORD PTR [rsp+0x90],rdx
+     d1f:	test   rdx,rdx
+     d22:	je     d3d <cap_find_key+0x15d>
+     d28:	test   rcx,rcx
+     d2b:	je     fe9 <cap_find_key+0x409>
+     d31:	mov    r8,rcx
+     d34:	add    r8,rdx
+     d37:	jb     fe9 <cap_find_key+0x409>
+     d3d:	movabs r8,0x100000
+     d47:	cmp    rdx,r8
+     d4a:	ja     1002 <cap_find_key+0x422>
+     d50:	mov    r8,QWORD PTR [rsp+0x80]
+     d58:	test   r8,r8
+     d5b:	je     da5 <cap_find_key+0x1c5>
+     d61:	mov    r9,QWORD PTR [rsp+0x88]
+     d69:	test   r9,r9
+     d6c:	je     da5 <cap_find_key+0x1c5>
+     d72:	mov    rax,QWORD PTR [rsp+0x50]
+     d7a:	mov    rcx,QWORD PTR [rsp+0x58]
+     d82:	mov    r10,rax
+     d85:	add    r10,r8
+     d88:	mov    r11,rcx
+     d8b:	add    r11,r9
+     d8e:	cmp    rax,r11
+     d91:	jae    da5 <cap_find_key+0x1c5>
+     d97:	cmp    rcx,r10
+     d9a:	jae    da5 <cap_find_key+0x1c5>
+     da0:	jmp    101b <cap_find_key+0x43b>
+     da5:	mov    r8,QWORD PTR [rsp+0x80]
+     dad:	test   r8,r8
+     db0:	je     dfa <cap_find_key+0x21a>
+     db6:	mov    r9,QWORD PTR [rsp+0x90]
+     dbe:	test   r9,r9
+     dc1:	je     dfa <cap_find_key+0x21a>
+     dc7:	mov    rax,QWORD PTR [rsp+0x50]
+     dcf:	mov    rcx,QWORD PTR [rsp+0x60]
+     dd7:	mov    r10,rax
+     dda:	add    r10,r8
+     ddd:	mov    r11,rcx
+     de0:	add    r11,r9
+     de3:	cmp    rax,r11
+     de6:	jae    dfa <cap_find_key+0x21a>
+     dec:	cmp    rcx,r10
+     def:	jae    dfa <cap_find_key+0x21a>
+     df5:	jmp    101b <cap_find_key+0x43b>
+     dfa:	mov    r8,QWORD PTR [rsp+0x88]
+     e02:	test   r8,r8
+     e05:	je     e4f <cap_find_key+0x26f>
+     e0b:	mov    r9,QWORD PTR [rsp+0x90]
+     e13:	test   r9,r9
+     e16:	je     e4f <cap_find_key+0x26f>
+     e1c:	mov    rax,QWORD PTR [rsp+0x58]
+     e24:	mov    rcx,QWORD PTR [rsp+0x60]
+     e2c:	mov    r10,rax
+     e2f:	add    r10,r8
+     e32:	mov    r11,rcx
+     e35:	add    r11,r9
+     e38:	cmp    rax,r11
+     e3b:	jae    e4f <cap_find_key+0x26f>
+     e41:	cmp    rcx,r10
+     e44:	jae    e4f <cap_find_key+0x26f>
+     e4a:	jmp    101b <cap_find_key+0x43b>
+     e4f:	mov    esi,0x1000
+     e54:	xor    edi,edi
+     e56:	mov    edx,0x3
+     e5b:	mov    r10d,0x22
+     e61:	mov    r8,0xffffffffffffffff
+     e68:	xor    r9d,r9d
+     e6b:	mov    eax,0x9
+     e70:	syscall
+     e72:	cmp    rax,0xfffffffffffff001
+     e78:	jae    1034 <cap_find_key+0x454>
+     e7e:	mov    r15,rax
+     e81:	movabs rax,0x1000
+     e8b:	mov    QWORD PTR [r15+0xe18],rax
+     e92:	mov    rax,rsp
+     e95:	mov    QWORD PTR [r15+0xe08],rax
+     e9c:	lea    rax,[r15+0xe28]
+     ea3:	mov    QWORD PTR [r15+0x818],rax
+     eaa:	lea    rax,[rip+0xfffffffffffff39f]        # 250 <cap_parse-0xa0>
+     eb1:	mov    QWORD PTR [r15+0xe00],rax
+     eb8:	movabs rax,0xd
+     ec2:	mov    QWORD PTR [r15+0xe20],rax
+     ec9:	movabs rsi,0x801000
+     ed3:	xor    edi,edi
+     ed5:	mov    edx,0x3
+     eda:	mov    r10d,0x22
+     ee0:	mov    r8,0xffffffffffffffff
+     ee7:	xor    r9d,r9d
+     eea:	mov    eax,0x9
+     eef:	syscall
+     ef1:	cmp    rax,0xfffffffffffff001
+     ef7:	jb     f05 <cap_find_key+0x325>
+     ef9:	mov    edi,0x4a
+     efe:	jmp    QWORD PTR [r15+0xe00]
+     f05:	mov    QWORD PTR [r15+0xe10],rax
+     f0c:	mov    rdi,rax
+     f0f:	mov    esi,0x1000
+     f14:	xor    edx,edx
+     f16:	mov    eax,0xa
+     f1b:	syscall
+     f1d:	cmp    rax,0xfffffffffffff001
+     f23:	jb     f31 <cap_find_key+0x351>
+     f25:	mov    edi,0x4a
+     f2a:	jmp    QWORD PTR [r15+0xe00]
+     f31:	mov    rax,QWORD PTR [rsp+0x50]
+     f39:	mov    QWORD PTR [r15+0x0],rax
+     f3d:	mov    rdx,QWORD PTR [rsp+0x80]
+     f45:	mov    QWORD PTR [r15+0x10],rdx
+     f49:	shr    rdx,0x3
+     f4d:	mov    QWORD PTR [r15+0x8],rdx
+     f51:	mov    rax,QWORD PTR [rsp+0x58]
+     f59:	mov    QWORD PTR [r15+0x40],rax
+     f5d:	mov    rdx,QWORD PTR [rsp+0x88]
+     f65:	mov    QWORD PTR [r15+0x50],rdx
+     f69:	shr    rdx,0x3
+     f6d:	mov    QWORD PTR [r15+0x48],rdx
+     f71:	mov    rax,QWORD PTR [rsp+0x60]
+     f79:	mov    QWORD PTR [r15+0x60],rax
+     f7d:	mov    rdx,QWORD PTR [rsp+0x90]
+     f85:	mov    QWORD PTR [r15+0x70],rdx
+     f89:	mov    QWORD PTR [r15+0x68],rdx
+     f8d:	mov    rdi,QWORD PTR [rsp+0x0]
+     f95:	mov    rsi,QWORD PTR [rsp+0x8]
+     f9d:	mov    r12,QWORD PTR [r15+0xe10]
+     fa4:	movabs rax,0x801000
+     fae:	add    r12,rax
+     fb1:	mov    rsp,r12
+     fb4:	mov    rbp,rsp
+     fb7:	movabs r14,0x400100000
+     fc1:	call   5130 <cap_find_key+0x4550>
+     fc6:	mov    rdx,rax
+     fc9:	xor    edi,edi
+     fcb:	jmp    252 <cap_parse-0x9e>
+     fd0:	mov    eax,0xffffffff
+     fd5:	xor    edx,edx
+     fd7:	add    rsp,0xc8
+     fde:	pop    r15
+     fe0:	pop    r14
+     fe2:	pop    r13
+     fe4:	pop    r12
+     fe6:	pop    rbp
+     fe7:	pop    rbx
+     fe8:	ret
+     fe9:	mov    eax,0xfffffffe
+     fee:	xor    edx,edx
+     ff0:	add    rsp,0xc8
+     ff7:	pop    r15
+     ff9:	pop    r14
+     ffb:	pop    r13
+     ffd:	pop    r12
+     fff:	pop    rbp
+    1000:	pop    rbx
+    1001:	ret
+    1002:	mov    eax,0xfffffffd
+    1007:	xor    edx,edx
+    1009:	add    rsp,0xc8
+    1010:	pop    r15
+    1012:	pop    r14
+    1014:	pop    r13
+    1016:	pop    r12
+    1018:	pop    rbp
+    1019:	pop    rbx
+    101a:	ret
+    101b:	mov    eax,0xfffffffc
+    1020:	xor    edx,edx
+    1022:	add    rsp,0xc8
+    1029:	pop    r15
+    102b:	pop    r14
+    102d:	pop    r13
+    102f:	pop    r12
+    1031:	pop    rbp
+    1032:	pop    rbx
+    1033:	ret
+    1034:	mov    eax,0x4a
+    1039:	xor    edx,edx
+    103b:	add    rsp,0xc8
+    1042:	pop    r15
+    1044:	pop    r14
+    1046:	pop    r13
+    1048:	pop    r12
+    104a:	pop    rbp
+    104b:	pop    rbx
+    104c:	ret
+    104d:	mov    edi,0x4b
+    1052:	jmp    QWORD PTR [r15+0xe00]
+    1059:	nop
+    105a:	nop
+    105b:	nop
+    105c:	nop
+    105d:	nop
+    105e:	nop
+    105f:	nop
+    1060:	sub    r14,0x40005a
+    1067:	js     104d <cap_find_key+0x46d>
+    106d:	test   r14d,0x200000
+    1074:	jne    104d <cap_find_key+0x46d>
+    107a:	push   rbx
+    107b:	mov    rsi,rdi
+    107e:	shr    rsi,0x3
+    1082:	mov    rdx,rdi
+    1085:	and    rdx,0x7
+    1089:	shl    rdx,0x3
+    108d:	cmp    rsi,QWORD PTR [r15+0x8]
+    1091:	jae    6050 <cap_find_key+0x5470>
+    1097:	mov    r11,QWORD PTR [r15+0x0]
+    109b:	mov    rcx,QWORD PTR [r11+rsi*8]
+    109f:	add    rsi,0x1
+    10a3:	cmp    rsi,QWORD PTR [r15+0x8]
+    10a7:	jae    6050 <cap_find_key+0x5470>
+    10ad:	mov    r11,QWORD PTR [r15+0x0]
+    10b1:	mov    rbx,QWORD PTR [r11+rsi*8]
+    10b5:	mov    rax,rcx
+    10b8:	mov    rcx,rdx
+    10bb:	shr    rax,cl
+    10be:	mov    rcx,rax
+    10c1:	mov    esi,0x3f
+    10c6:	sub    rsi,rdx
+    10c9:	mov    rax,rbx
+    10cc:	push   rcx
+    10cd:	mov    rcx,rsi
+    10d0:	shl    rax,cl
+    10d3:	pop    rcx
+    10d4:	mov    rbx,rax
+    10d7:	shl    rbx,0x1
+    10db:	mov    rax,rcx
+    10de:	or     rax,rbx
+    10e1:	pop    rbx
+    10e2:	add    r14,0x40005a
+    10e9:	ret
+    10ea:	nop
+    10eb:	nop
+    10ec:	nop
+    10ed:	nop
+    10ee:	nop
+    10ef:	nop
+    10f0:	sub    r14,0x400061
+    10f7:	js     104d <cap_find_key+0x46d>
+    10fd:	test   r14d,0x200000
+    1104:	jne    104d <cap_find_key+0x46d>
+    110a:	push   rbx
+    110b:	push   r12
+    110d:	push   r13
+    110f:	push   r8
+    1111:	mov    edx,edi
+    1113:	mov    rcx,rdi
+    1116:	shr    rcx,0x20
+    111a:	mov    ebx,esi
+    111c:	mov    r12,rsi
+    111f:	shr    r12,0x20
+    1123:	mov    r13,rdx
+    1126:	imul   r13,rbx
+    112a:	imul   rdx,r12
+    112e:	imul   rbx,rcx
+    1132:	imul   rcx,r12
+    1136:	shr    r13,0x20
+    113a:	mov    r12d,edx
+    113d:	mov    r8d,ebx
+    1140:	add    r13,r12
+    1143:	add    r13,r8
+    1146:	shr    rdx,0x20
+    114a:	shr    rbx,0x20
+    114e:	shr    r13,0x20
+    1152:	add    rcx,rdx
+    1155:	add    rcx,rbx
+    1158:	lea    rax,[rcx+r13*1]
+    115c:	pop    r8
+    115e:	pop    r13
+    1160:	pop    r12
+    1162:	pop    rbx
+    1163:	add    r14,0x400061
+    116a:	ret
+    116b:	nop
+    116c:	nop
+    116d:	nop
+    116e:	nop
+    116f:	nop
+    1170:	sub    r14,0x400070
+    1177:	js     104d <cap_find_key+0x46d>
+    117d:	test   r14d,0x200000
+    1184:	jne    104d <cap_find_key+0x46d>
+    118a:	mov    rsi,rdi
+    118d:	shr    rsi,0x1
+    1191:	or     rsi,rdi
+    1194:	mov    rdx,rsi
+    1197:	shr    rdx,0x2
+    119b:	or     rsi,rdx
+    119e:	mov    rdx,rsi
+    11a1:	shr    rdx,0x4
+    11a5:	or     rsi,rdx
+    11a8:	mov    rdx,rsi
+    11ab:	shr    rdx,0x8
+    11af:	or     rsi,rdx
+    11b2:	mov    rdx,rsi
+    11b5:	shr    rdx,0x10
+    11b9:	or     rsi,rdx
+    11bc:	mov    rdx,rsi
+    11bf:	shr    rdx,0x20
+    11c3:	or     rsi,rdx
+    11c6:	mov    rdx,rsi
+    11c9:	shr    rdx,0x1
+    11cd:	movabs r11,0x5555555555555555
+    11d7:	and    rdx,r11
+    11da:	sub    rsi,rdx
+    11dd:	mov    rdx,rsi
+    11e0:	movabs r11,0x3333333333333333
+    11ea:	and    rdx,r11
+    11ed:	shr    rsi,0x2
+    11f1:	movabs r11,0x3333333333333333
+    11fb:	and    rsi,r11
+    11fe:	add    rdx,rsi
+    1201:	mov    rsi,rdx
+    1204:	shr    rsi,0x4
+    1208:	add    rdx,rsi
+    120b:	movabs r11,0xf0f0f0f0f0f0f0f
+    1215:	and    rdx,r11
+    1218:	movabs r11,0x101010101010101
+    1222:	imul   rdx,r11
+    1226:	shr    rdx,0x38
+    122a:	mov    eax,0x40
+    122f:	sub    rax,rdx
+    1232:	add    r14,0x400070
+    1239:	ret
+    123a:	nop
+    123b:	nop
+    123c:	nop
+    123d:	nop
+    123e:	nop
+    123f:	nop
+    1240:	sub    r14,0x4000c6
+    1247:	js     104d <cap_find_key+0x46d>
+    124d:	test   r14d,0x200000
+    1254:	jne    104d <cap_find_key+0x46d>
+    125a:	push   rbx
+    125b:	push   r12
+    125d:	push   r13
+    125f:	push   r8
+    1261:	push   r9
+    1263:	push   r10
+    1265:	push   rbp
+    1266:	mov    rbp,rsp
+    1269:	sub    rsp,0x30
+    126d:	mov    QWORD PTR [rbp-0x8],rsi
+    1271:	mov    r9,rdi
+    1274:	mov    r10,QWORD PTR [rbp-0x8]
+    1278:	cmp    r10,0xfffffffffffffeaa
+    127f:	jge    128c <cap_find_key+0x6ac>
+    1285:	xor    eax,eax
+    1287:	jmp    14e4 <cap_find_key+0x904>
+    128c:	cmp    r10,0x134
+    1293:	jle    12a8 <cap_find_key+0x6c8>
+    1299:	movabs rax,0x7ff0000000000000
+    12a3:	jmp    14e4 <cap_find_key+0x904>
+    12a8:	mov    rdi,r9
+    12ab:	call   1170 <cap_find_key+0x590>
+    12b0:	mov    QWORD PTR [rbp-0x10],rax
+    12b4:	mov    rax,r9
+    12b7:	mov    rcx,QWORD PTR [rbp-0x10]
+    12bb:	shl    rax,cl
+    12be:	mov    QWORD PTR [rbp-0x18],rax
+    12c2:	lea    rdi,[r10+0x156]
+    12c9:	shl    rdi,0x4
+    12cd:	cmp    rdi,0x28a8
+    12d4:	ja     6050 <cap_find_key+0x5470>
+    12da:	lea    r11,[rip+0x5d1f]        # 7000 <cap_find_key+0x6420>
+    12e1:	mov    rsi,QWORD PTR [r11+rdi*1]
+    12e5:	add    rdi,0x8
+    12e9:	cmp    rdi,0x28a8
+    12f0:	ja     6050 <cap_find_key+0x5470>
+    12f6:	lea    r11,[rip+0x5d03]        # 7000 <cap_find_key+0x6420>
+    12fd:	mov    rax,QWORD PTR [r11+rdi*1]
+    1301:	mov    QWORD PTR [rbp-0x20],rax
+    1305:	mov    rax,QWORD PTR [rbp-0x18]
+    1309:	imul   rax,rsi
+    130d:	mov    QWORD PTR [rbp-0x28],rax
+    1311:	mov    rdi,QWORD PTR [rbp-0x18]
+    1315:	call   10f0 <cap_find_key+0x510>
+    131a:	mov    QWORD PTR [rbp-0x30],rax
+    131e:	mov    r12,QWORD PTR [rbp-0x28]
+    1322:	mov    r13,QWORD PTR [rbp-0x30]
+    1326:	mov    rdi,QWORD PTR [rbp-0x30]
+    132a:	and    rdi,0x1ff
+    1331:	cmp    rdi,0x1ff
+    1338:	jne    1369 <cap_find_key+0x789>
+    133e:	mov    rdi,QWORD PTR [rbp-0x18]
+    1342:	mov    rsi,QWORD PTR [rbp-0x20]
+    1346:	call   10f0 <cap_find_key+0x510>
+    134b:	mov    rdi,rax
+    134e:	mov    rsi,QWORD PTR [rbp-0x28]
+    1352:	add    rsi,rdi
+    1355:	mov    r12,rsi
+    1358:	cmp    rsi,rdi
+    135b:	jae    1369 <cap_find_key+0x789>
+    1361:	mov    r13,QWORD PTR [rbp-0x30]
+    1365:	add    r13,0x1
+    1369:	mov    rdi,r13
+    136c:	shr    rdi,0x3f
+    1370:	lea    rsi,[rdi+0x9]
+    1374:	mov    rax,r13
+    1377:	mov    rcx,rsi
+    137a:	shr    rax,cl
+    137d:	mov    rdx,rax
+    1380:	imul   rcx,r10,0x3526a
+    1387:	sar    rcx,0x10
+    138b:	add    rcx,0x43e
+    1392:	add    rcx,rdi
+    1395:	sub    rcx,QWORD PTR [rbp-0x10]
+    1399:	mov    rbx,rdx
+    139c:	mov    r8,rcx
+    139f:	cmp    rcx,0x1
+    13a3:	jge    13e9 <cap_find_key+0x809>
+    13a9:	mov    edi,0x1
+    13ae:	sub    rdi,rcx
+    13b1:	cmp    rdi,0x40
+    13b5:	jl     13c2 <cap_find_key+0x7e2>
+    13bb:	xor    eax,eax
+    13bd:	jmp    14e4 <cap_find_key+0x904>
+    13c2:	mov    rax,rdx
+    13c5:	push   rcx
+    13c6:	mov    rcx,rdi
+    13c9:	shr    rax,cl
+    13cc:	pop    rcx
+    13cd:	mov    QWORD PTR [rbp-0x10],rax
+    13d1:	mov    rdi,QWORD PTR [rbp-0x10]
+    13d5:	and    rdi,0x1
+    13d9:	add    rdi,QWORD PTR [rbp-0x10]
+    13dd:	shr    rdi,0x1
+    13e1:	mov    rax,rdi
+    13e4:	jmp    14e4 <cap_find_key+0x904>
+    13e9:	cmp    r12,0x2
+    13ed:	setb   dil
+    13f1:	movzx  edi,dil
+    13f5:	cmp    r10,0xfffffffffffffffc
+    13f9:	rex setl al
+    13fd:	rex movzx eax,al
+    1401:	mov    QWORD PTR [rbp-0x10],rax
+    1405:	mov    rax,QWORD PTR [rbp-0x10]
+    1409:	xor    eax,0x1
+    140c:	mov    QWORD PTR [rbp-0x30],rax
+    1410:	cmp    r10,0x17
+    1414:	rex setg al
+    1418:	rex movzx eax,al
+    141c:	mov    QWORD PTR [rbp-0x10],rax
+    1420:	mov    r10,QWORD PTR [rbp-0x10]
+    1424:	xor    r10d,0x1
+    1428:	mov    rax,rdx
+    142b:	and    rax,0x3
+    142f:	mov    QWORD PTR [rbp-0x10],rax
+    1433:	mov    rax,QWORD PTR [rbp-0x10]
+    1437:	cmp    rax,0x1
+    143b:	rex sete al
+    143f:	rex movzx eax,al
+    1443:	mov    QWORD PTR [rbp-0x28],rax
+    1447:	and    rdi,QWORD PTR [rbp-0x30]
+    144b:	and    r10,QWORD PTR [rbp-0x28]
+    144f:	and    rdi,r10
+    1452:	test   rdi,rdi
+    1455:	je     1479 <cap_find_key+0x899>
+    145b:	mov    rax,rdx
+    145e:	push   rcx
+    145f:	mov    rcx,rsi
+    1462:	shl    rax,cl
+    1465:	pop    rcx
+    1466:	mov    rdi,rax
+    1469:	cmp    rdi,r13
+    146c:	jne    1479 <cap_find_key+0x899>
+    1472:	mov    rbx,rdx
+    1475:	and    rbx,0xfffffffffffffffe
+    1479:	mov    rdi,rbx
+    147c:	and    rdi,0x1
+    1480:	add    rdi,rbx
+    1483:	shr    rdi,0x1
+    1487:	mov    rbx,rdi
+    148a:	movabs r11,0x20000000000000
+    1494:	cmp    rdi,r11
+    1497:	jb     14ab <cap_find_key+0x8cb>
+    149d:	movabs rbx,0x10000000000000
+    14a7:	lea    r8,[rcx+0x1]
+    14ab:	mov    rdi,rbx
+    14ae:	movabs r11,0xfffffffffffff
+    14b8:	and    rdi,r11
+    14bb:	cmp    r8,0x7ff
+    14c2:	jl     14d7 <cap_find_key+0x8f7>
+    14c8:	movabs rax,0x7ff0000000000000
+    14d2:	jmp    14e4 <cap_find_key+0x904>
+    14d7:	mov    rsi,r8
+    14da:	shl    rsi,0x34
+    14de:	mov    rax,rdi
+    14e1:	or     rax,rsi
+    14e4:	mov    rsp,rbp
+    14e7:	pop    rbp
+    14e8:	pop    r10
+    14ea:	pop    r9
+    14ec:	pop    r8
+    14ee:	pop    r13
+    14f0:	pop    r12
+    14f2:	pop    rbx
+    14f3:	add    r14,0x4000c6
+    14fa:	ret
+    14fb:	nop
+    14fc:	nop
+    14fd:	nop
+    14fe:	nop
+    14ff:	nop
+    1500:	sub    r14,0x4000e0
+    1507:	js     104d <cap_find_key+0x46d>
+    150d:	test   r14d,0x200000
+    1514:	jne    104d <cap_find_key+0x46d>
+    151a:	push   rbx
+    151b:	push   r12
+    151d:	push   r13
+    151f:	push   r8
+    1521:	push   r9
+    1523:	push   r10
+    1525:	push   rbp
+    1526:	mov    rbp,rsp
+    1529:	sub    rsp,0x10
+    152d:	mov    edx,0x40
+    1532:	xor    esi,esi
+    1534:	mov    ecx,0xf4240
+    1539:	cmp    rsi,0xf423f
+    1540:	jge    18b9 <cap_find_key+0xcd9>
+    1546:	add    rsi,0x1
+    154a:	mov    rbx,rdi
+    154d:	mov    r12,rbx
+    1550:	shr    r12,0x3
+    1554:	cmp    r12,QWORD PTR [r15+0x8]
+    1558:	jae    6050 <cap_find_key+0x5470>
+    155e:	mov    r11,QWORD PTR [r15+0x0]
+    1562:	mov    r13,QWORD PTR [r11+r12*8]
+    1566:	add    r12,0x1
+    156a:	cmp    r12,QWORD PTR [r15+0x8]
+    156e:	jae    6050 <cap_find_key+0x5470>
+    1574:	mov    r11,QWORD PTR [r15+0x0]
+    1578:	mov    r8,QWORD PTR [r11+r12*8]
+    157c:	mov    r12,rbx
+    157f:	and    r12,0x7
+    1583:	shl    r12,0x3
+    1587:	mov    rax,r13
+    158a:	push   rcx
+    158b:	mov    rcx,r12
+    158e:	shr    rax,cl
+    1591:	pop    rcx
+    1592:	mov    r13,rax
+    1595:	mov    r9d,0x3f
+    159b:	sub    r9,r12
+    159e:	mov    rax,r8
+    15a1:	push   rcx
+    15a2:	mov    rcx,r9
+    15a5:	shl    rax,cl
+    15a8:	pop    rcx
+    15a9:	mov    r8,rax
+    15ac:	shl    r8,0x1
+    15b0:	or     r13,r8
+    15b3:	mov    r12,r13
+    15b6:	and    r12,0xff
+    15bd:	cmp    r12,0x80
+    15c4:	jae    15d2 <cap_find_key+0x9f2>
+    15ca:	mov    rax,rbx
+    15cd:	jmp    18d9 <cap_find_key+0xcf9>
+    15d2:	mov    r12,r13
+    15d5:	movabs r11,0xc0e0c0e0c0e0c0e0
+    15df:	and    r12,r11
+    15e2:	movabs r11,0x80c080c080c080c0
+    15ec:	cmp    r12,r11
+    15ef:	sete   r8b
+    15f3:	movzx  r8d,r8b
+    15f7:	mov    r12,r13
+    15fa:	movabs r11,0x1e001e001e001e
+    1604:	and    r12,r11
+    1607:	movabs r11,0x7fff7fff7fff7fff
+    1611:	add    r12,r11
+    1614:	movabs r11,0x8000800080008000
+    161e:	and    r12,r11
+    1621:	movabs r11,0x8000800080008000
+    162b:	cmp    r12,r11
+    162e:	sete   r9b
+    1632:	movzx  r9d,r9b
+    1636:	and    r8,r9
+    1639:	test   r8,r8
+    163c:	je     165f <cap_find_key+0xa7f>
+    1642:	lea    rdi,[rbx+0x8]
+    1646:	test   rcx,rcx
+    1649:	jne    1657 <cap_find_key+0xa77>
+    164b:	mov    edi,0x46
+    1650:	jmp    QWORD PTR [r15+0xe00]
+    1657:	dec    rcx
+    165a:	jmp    1539 <cap_find_key+0x959>
+    165f:	mov    r12,r13
+    1662:	and    r12,0xff
+    1669:	mov    r8,r13
+    166c:	shr    r8,0x8
+    1670:	and    r8,0xff
+    1677:	mov    r9,r13
+    167a:	shr    r9,0x10
+    167e:	and    r9,0xff
+    1685:	shr    r13,0x18
+    1689:	and    r13,0xff
+    1690:	mov    r10,r8
+    1693:	and    r10,0xc0
+    169a:	cmp    r10,0x80
+    16a1:	rex sete al
+    16a5:	rex movzx eax,al
+    16a9:	mov    QWORD PTR [rbp-0x8],rax
+    16ad:	and    r9,0xc0
+    16b4:	cmp    r9,0x80
+    16bb:	sete   r10b
+    16bf:	movzx  r10d,r10b
+    16c3:	and    r13,0xc0
+    16ca:	cmp    r13,0x80
+    16d1:	sete   r9b
+    16d5:	movzx  r9d,r9b
+    16d9:	cmp    r12,0xc2
+    16e0:	jae    16f2 <cap_find_key+0xb12>
+    16e6:	mov    rax,0xffffffffffffffff
+    16ed:	jmp    18d9 <cap_find_key+0xcf9>
+    16f2:	cmp    r12,0xe0
+    16f9:	jae    1739 <cap_find_key+0xb59>
+    16ff:	mov    r13,QWORD PTR [rbp-0x8]
+    1703:	xor    r13d,0x1
+    1707:	test   r13,r13
+    170a:	je     171c <cap_find_key+0xb3c>
+    1710:	mov    rax,0xffffffffffffffff
+    1717:	jmp    18d9 <cap_find_key+0xcf9>
+    171c:	lea    rdi,[rbx+0x2]
+    1720:	test   rcx,rcx
+    1723:	jne    1731 <cap_find_key+0xb51>
+    1725:	mov    edi,0x46
+    172a:	jmp    QWORD PTR [r15+0xe00]
+    1731:	dec    rcx
+    1734:	jmp    1539 <cap_find_key+0x959>
+    1739:	cmp    r12,0xf0
+    1740:	jae    17fa <cap_find_key+0xc1a>
+    1746:	cmp    r12,0xe0
+    174d:	sete   r13b
+    1751:	movzx  r13d,r13b
+    1755:	cmp    r12,0xed
+    175c:	rex sete al
+    1760:	rex movzx eax,al
+    1764:	mov    QWORD PTR [rbp-0x8],rax
+    1768:	and    r13d,0x1
+    176c:	mov    rax,QWORD PTR [rbp-0x8]
+    1770:	and    eax,0x1
+    1773:	mov    QWORD PTR [rbp-0x10],rax
+    1777:	shl    r13,0x5
+    177b:	add    r13,0x80
+    1782:	mov    rax,QWORD PTR [rbp-0x10]
+    1786:	shl    rax,0x5
+    178a:	mov    QWORD PTR [rbp-0x8],rax
+    178e:	mov    eax,0xbf
+    1793:	sub    rax,QWORD PTR [rbp-0x8]
+    1797:	mov    QWORD PTR [rbp-0x10],rax
+    179b:	cmp    r8,r13
+    179e:	rex setb al
+    17a2:	rex movzx eax,al
+    17a6:	mov    QWORD PTR [rbp-0x8],rax
+    17aa:	mov    rax,QWORD PTR [rbp-0x10]
+    17ae:	cmp    rax,r8
+    17b1:	setb   r13b
+    17b5:	movzx  r13d,r13b
+    17b9:	or     r13,QWORD PTR [rbp-0x8]
+    17bd:	xor    r13d,0x1
+    17c1:	and    r13,r10
+    17c4:	xor    r13d,0x1
+    17c8:	test   r13,r13
+    17cb:	je     17dd <cap_find_key+0xbfd>
+    17d1:	mov    rax,0xffffffffffffffff
+    17d8:	jmp    18d9 <cap_find_key+0xcf9>
+    17dd:	lea    rdi,[rbx+0x3]
+    17e1:	test   rcx,rcx
+    17e4:	jne    17f2 <cap_find_key+0xc12>
+    17e6:	mov    edi,0x46
+    17eb:	jmp    QWORD PTR [r15+0xe00]
+    17f2:	dec    rcx
+    17f5:	jmp    1539 <cap_find_key+0x959>
+    17fa:	cmp    r12,0xf5
+    1801:	jae    18ad <cap_find_key+0xccd>
+    1807:	cmp    r12,0xf0
+    180e:	sete   r13b
+    1812:	movzx  r13d,r13b
+    1816:	cmp    r12,0xf4
+    181d:	rex sete al
+    1821:	rex movzx eax,al
+    1825:	mov    QWORD PTR [rbp-0x8],rax
+    1829:	and    r13d,0x1
+    182d:	mov    r12,QWORD PTR [rbp-0x8]
+    1831:	and    r12d,0x1
+    1835:	shl    r13,0x4
+    1839:	add    r13,0x80
+    1840:	imul   r12,r12,0x30
+    1844:	mov    eax,0xbf
+    1849:	sub    rax,r12
+    184c:	mov    QWORD PTR [rbp-0x8],rax
+    1850:	cmp    r8,r13
+    1853:	setb   r12b
+    1857:	movzx  r12d,r12b
+    185b:	mov    rax,QWORD PTR [rbp-0x8]
+    185f:	cmp    rax,r8
+    1862:	setb   r13b
+    1866:	movzx  r13d,r13b
+    186a:	or     r12,r13
+    186d:	xor    r12d,0x1
+    1871:	and    r10,r9
+    1874:	and    r12,r10
+    1877:	xor    r12d,0x1
+    187b:	test   r12,r12
+    187e:	je     1890 <cap_find_key+0xcb0>
+    1884:	mov    rax,0xffffffffffffffff
+    188b:	jmp    18d9 <cap_find_key+0xcf9>
+    1890:	lea    rdi,[rbx+0x4]
+    1894:	test   rcx,rcx
+    1897:	jne    18a5 <cap_find_key+0xcc5>
+    1899:	mov    edi,0x46
+    189e:	jmp    QWORD PTR [r15+0xe00]
+    18a5:	dec    rcx
+    18a8:	jmp    1539 <cap_find_key+0x959>
+    18ad:	mov    rax,0xffffffffffffffff
+    18b4:	jmp    18d9 <cap_find_key+0xcf9>
+    18b9:	test   rdx,rdx
+    18bc:	jne    18ca <cap_find_key+0xcea>
+    18be:	mov    edi,0x46
+    18c3:	jmp    QWORD PTR [r15+0xe00]
+    18ca:	dec    rdx
+    18cd:	jmp    1532 <cap_find_key+0x952>
+    18d2:	mov    rax,0xffffffffffffffff
+    18d9:	mov    rsp,rbp
+    18dc:	pop    rbp
+    18dd:	pop    r10
+    18df:	pop    r9
+    18e1:	pop    r8
+    18e3:	pop    r13
+    18e5:	pop    r12
+    18e7:	pop    rbx
+    18e8:	add    r14,0x4000e0
+    18ef:	ret
+    18f0:	sub    r14,0x4000a2
+    18f7:	js     104d <cap_find_key+0x46d>
+    18fd:	test   r14d,0x200000
+    1904:	jne    104d <cap_find_key+0x46d>
+    190a:	push   rbx
+    190b:	push   r12
+    190d:	push   r13
+    190f:	push   r8
+    1911:	push   r9
+    1913:	push   r10
+    1915:	mov    rbx,rdi
+    1918:	mov    rdi,rbx
+    191b:	call   1060 <cap_find_key+0x480>
+    1920:	mov    rdi,rax
+    1923:	mov    rsi,rdi
+    1926:	shr    rsi,0x8
+    192a:	and    rsi,0xff
+    1931:	cmp    rsi,0x75
+    1935:	jne    1a37 <cap_find_key+0xe57>
+    193b:	mov    rdx,rdi
+    193e:	shr    rdx,0x10
+    1942:	and    rdx,0xff
+    1949:	lea    rcx,[rdx-0x30]
+    194d:	cmp    rcx,0xa
+    1951:	setb   r12b
+    1955:	movzx  r12d,r12b
+    1959:	or     rdx,0x20
+    195d:	sub    rdx,0x61
+    1961:	cmp    rdx,0x6
+    1965:	rex setb cl
+    1969:	rex movzx ecx,cl
+    196d:	or     r12,rcx
+    1970:	mov    rdx,rdi
+    1973:	shr    rdx,0x18
+    1977:	and    rdx,0xff
+    197e:	lea    rcx,[rdx-0x30]
+    1982:	cmp    rcx,0xa
+    1986:	setb   r13b
+    198a:	movzx  r13d,r13b
+    198e:	or     rdx,0x20
+    1992:	sub    rdx,0x61
+    1996:	cmp    rdx,0x6
+    199a:	rex setb cl
+    199e:	rex movzx ecx,cl
+    19a2:	or     r13,rcx
+    19a5:	mov    rdx,rdi
+    19a8:	shr    rdx,0x20
+    19ac:	and    rdx,0xff
+    19b3:	lea    rcx,[rdx-0x30]
+    19b7:	cmp    rcx,0xa
+    19bb:	setb   r8b
+    19bf:	movzx  r8d,r8b
+    19c3:	or     rdx,0x20
+    19c7:	sub    rdx,0x61
+    19cb:	cmp    rdx,0x6
+    19cf:	rex setb cl
+    19d3:	rex movzx ecx,cl
+    19d7:	or     r8,rcx
+    19da:	shr    rdi,0x28
+    19de:	and    rdi,0xff
+    19e5:	lea    rdx,[rdi-0x30]
+    19e9:	cmp    rdx,0xa
+    19ed:	rex setb cl
+    19f1:	rex movzx ecx,cl
+    19f5:	or     rdi,0x20
+    19f9:	sub    rdi,0x61
+    19fd:	cmp    rdi,0x6
+    1a01:	rex setb dl
+    1a05:	rex movzx edx,dl
+    1a09:	or     rcx,rdx
+    1a0c:	and    r12,r13
+    1a0f:	and    r8,rcx
+    1a12:	and    r12,r8
+    1a15:	xor    r12d,0x1
+    1a19:	test   r12,r12
+    1a1c:	je     1a2e <cap_find_key+0xe4e>
+    1a22:	mov    rax,0xffffffffffffffff
+    1a29:	jmp    1ac5 <cap_find_key+0xee5>
+    1a2e:	lea    rax,[rbx+0x6]
+    1a32:	jmp    1ac5 <cap_find_key+0xee5>
+    1a37:	cmp    rsi,0x22
+    1a3b:	sete   dil
+    1a3f:	movzx  edi,dil
+    1a43:	cmp    rsi,0x5c
+    1a47:	rex sete dl
+    1a4b:	rex movzx edx,dl
+    1a4f:	cmp    rsi,0x2f
+    1a53:	rex sete cl
+    1a57:	rex movzx ecx,cl
+    1a5b:	cmp    rsi,0x62
+    1a5f:	sete   r12b
+    1a63:	movzx  r12d,r12b
+    1a67:	cmp    rsi,0x66
+    1a6b:	sete   r13b
+    1a6f:	movzx  r13d,r13b
+    1a73:	cmp    rsi,0x6e
+    1a77:	sete   r8b
+    1a7b:	movzx  r8d,r8b
+    1a7f:	cmp    rsi,0x72
+    1a83:	sete   r9b
+    1a87:	movzx  r9d,r9b
+    1a8b:	cmp    rsi,0x74
+    1a8f:	sete   r10b
+    1a93:	movzx  r10d,r10b
+    1a97:	or     rdi,rdx
+    1a9a:	or     rcx,r12
+    1a9d:	or     r13,r8
+    1aa0:	or     r9,r10
+    1aa3:	or     rdi,rcx
+    1aa6:	or     r13,r9
+    1aa9:	or     rdi,r13
+    1aac:	test   rdi,rdi
+    1aaf:	je     1abe <cap_find_key+0xede>
+    1ab5:	lea    rax,[rbx+0x2]
+    1ab9:	jmp    1ac5 <cap_find_key+0xee5>
+    1abe:	mov    rax,0xffffffffffffffff
+    1ac5:	pop    r10
+    1ac7:	pop    r9
+    1ac9:	pop    r8
+    1acb:	pop    r13
+    1acd:	pop    r12
+    1acf:	pop    rbx
+    1ad0:	add    r14,0x4000a2
+    1ad7:	ret
+    1ad8:	nop
+    1ad9:	nop
+    1ada:	nop
+    1adb:	nop
+    1adc:	nop
+    1add:	nop
+    1ade:	nop
+    1adf:	nop
+    1ae0:	sub    r14,0x4000b2
+    1ae7:	js     104d <cap_find_key+0x46d>
+    1aed:	test   r14d,0x200000
+    1af4:	jne    104d <cap_find_key+0x46d>
+    1afa:	push   rbx
+    1afb:	push   r12
+    1afd:	push   r13
+    1aff:	push   r8
+    1b01:	push   r9
+    1b03:	push   r10
+    1b05:	push   rbp
+    1b06:	mov    rbp,rsp
+    1b09:	sub    rsp,0x8
+    1b0d:	mov    rbx,rdi
+    1b10:	xor    r13d,r13d
+    1b13:	mov    r8d,0x40
+    1b19:	xor    r12d,r12d
+    1b1c:	mov    r9d,0xf4240
+    1b22:	cmp    r12,0xf423f
+    1b29:	jge    1d39 <cap_find_key+0x1159>
+    1b2f:	add    r12,0x1
+    1b33:	mov    rdi,rbx
+    1b36:	shr    rdi,0x3
+    1b3a:	cmp    rdi,QWORD PTR [r15+0x8]
+    1b3e:	jae    6050 <cap_find_key+0x5470>
+    1b44:	mov    r11,QWORD PTR [r15+0x0]
+    1b48:	mov    rsi,QWORD PTR [r11+rdi*8]
+    1b4c:	mov    rdx,rbx
+    1b4f:	and    rdx,0x7
+    1b53:	shl    rdx,0x3
+    1b57:	mov    rcx,rsi
+    1b5a:	movabs r11,0x2222222222222222
+    1b64:	xor    rcx,r11
+    1b67:	mov    r10,rcx
+    1b6a:	movabs r11,0x7f7f7f7f7f7f7f7f
+    1b74:	and    r10,r11
+    1b77:	movabs r11,0x7f7f7f7f7f7f7f7f
+    1b81:	add    r10,r11
+    1b84:	or     r10,rcx
+    1b87:	mov    rcx,rsi
+    1b8a:	movabs r11,0x5c5c5c5c5c5c5c5c
+    1b94:	xor    rcx,r11
+    1b97:	mov    rax,rcx
+    1b9a:	movabs r11,0x7f7f7f7f7f7f7f7f
+    1ba4:	and    rax,r11
+    1ba7:	movabs r11,0x7f7f7f7f7f7f7f7f
+    1bb1:	add    rax,r11
+    1bb4:	or     rcx,rax
+    1bb7:	mov    rax,rsi
+    1bba:	movabs r11,0x8080808080808080
+    1bc4:	or     rax,r11
+    1bc7:	movabs r11,0x2020202020202020
+    1bd1:	sub    rax,r11
+    1bd4:	mov    QWORD PTR [rbp-0x8],rax
+    1bd8:	and    r10,rcx
+    1bdb:	and    r10,QWORD PTR [rbp-0x8]
+    1bdf:	xor    r10,0xffffffffffffffff
+    1be3:	or     r10,rsi
+    1be6:	movabs r11,0x8080808080808080
+    1bf0:	and    r10,r11
+    1bf3:	mov    rax,0xffffffffffffffff
+    1bfa:	mov    rcx,rdx
+    1bfd:	shl    rax,cl
+    1c00:	mov    rcx,rax
+    1c03:	and    r10,rcx
+    1c06:	cmp    r10,0x0
+    1c0a:	jne    1c34 <cap_find_key+0x1054>
+    1c10:	lea    rdx,[rdi+0x1]
+    1c14:	mov    rbx,rdx
+    1c17:	shl    rbx,0x3
+    1c1b:	test   r9,r9
+    1c1e:	jne    1c2c <cap_find_key+0x104c>
+    1c20:	mov    edi,0x46
+    1c25:	jmp    QWORD PTR [r15+0xe00]
+    1c2c:	dec    r9
+    1c2f:	jmp    1b22 <cap_find_key+0xf42>
+    1c34:	xor    edx,edx
+    1c36:	sub    rdx,r10
+    1c39:	and    r10,rdx
+    1c3c:	shr    r10,0x7
+    1c40:	movabs r11,0x1020304050607
+    1c4a:	imul   r10,r11
+    1c4e:	shr    r10,0x38
+    1c52:	shl    rdi,0x3
+    1c56:	mov    rax,rdi
+    1c59:	add    rax,r10
+    1c5c:	mov    QWORD PTR [rbp-0x8],rax
+    1c60:	shl    r10,0x3
+    1c64:	mov    rax,rsi
+    1c67:	mov    rcx,r10
+    1c6a:	shr    rax,cl
+    1c6d:	mov    rsi,rax
+    1c70:	mov    r10,rsi
+    1c73:	and    r10,0xff
+    1c7a:	cmp    r10,0x22
+    1c7e:	jne    1c97 <cap_find_key+0x10b7>
+    1c84:	mov    rdi,r13
+    1c87:	shl    rdi,0x3e
+    1c8b:	mov    rax,QWORD PTR [rbp-0x8]
+    1c8f:	or     rax,rdi
+    1c92:	jmp    1d59 <cap_find_key+0x1179>
+    1c97:	cmp    r10,0x5c
+    1c9b:	jne    1ce5 <cap_find_key+0x1105>
+    1ca1:	mov    rdi,QWORD PTR [rbp-0x8]
+    1ca5:	call   18f0 <cap_find_key+0xd10>
+    1caa:	mov    rdi,rax
+    1cad:	cmp    rdi,0x0
+    1cb1:	jge    1cc3 <cap_find_key+0x10e3>
+    1cb7:	mov    rax,0xffffffffffffffff
+    1cbe:	jmp    1d59 <cap_find_key+0x1179>
+    1cc3:	mov    r13d,0x1
+    1cc9:	mov    rbx,rdi
+    1ccc:	test   r9,r9
+    1ccf:	jne    1cdd <cap_find_key+0x10fd>
+    1cd1:	mov    edi,0x46
+    1cd6:	jmp    QWORD PTR [r15+0xe00]
+    1cdd:	dec    r9
+    1ce0:	jmp    1b22 <cap_find_key+0xf42>
+    1ce5:	cmp    r10,0x20
+    1ce9:	jge    1cfb <cap_find_key+0x111b>
+    1cef:	mov    rax,0xffffffffffffffff
+    1cf6:	jmp    1d59 <cap_find_key+0x1179>
+    1cfb:	mov    rdi,QWORD PTR [rbp-0x8]
+    1cff:	call   1500 <cap_find_key+0x920>
+    1d04:	mov    rdi,rax
+    1d07:	cmp    rdi,0x0
+    1d0b:	jge    1d1d <cap_find_key+0x113d>
+    1d11:	mov    rax,0xfffffffffffffffe
+    1d18:	jmp    1d59 <cap_find_key+0x1179>
+    1d1d:	mov    rbx,rdi
+    1d20:	test   r9,r9
+    1d23:	jne    1d31 <cap_find_key+0x1151>
+    1d25:	mov    edi,0x46
+    1d2a:	jmp    QWORD PTR [r15+0xe00]
+    1d31:	dec    r9
+    1d34:	jmp    1b22 <cap_find_key+0xf42>
+    1d39:	test   r8,r8
+    1d3c:	jne    1d4a <cap_find_key+0x116a>
+    1d3e:	mov    edi,0x46
+    1d43:	jmp    QWORD PTR [r15+0xe00]
+    1d4a:	dec    r8
+    1d4d:	jmp    1b19 <cap_find_key+0xf39>
+    1d52:	mov    rax,0xffffffffffffffff
+    1d59:	mov    rsp,rbp
+    1d5c:	pop    rbp
+    1d5d:	pop    r10
+    1d5f:	pop    r9
+    1d61:	pop    r8
+    1d63:	pop    r13
+    1d65:	pop    r12
+    1d67:	pop    rbx
+    1d68:	add    r14,0x4000b2
+    1d6f:	ret
+    1d70:	sub    r14,0x400095
+    1d77:	js     104d <cap_find_key+0x46d>
+    1d7d:	test   r14d,0x200000
+    1d84:	jne    104d <cap_find_key+0x46d>
+    1d8a:	push   rbx
+    1d8b:	push   r12
+    1d8d:	push   r13
+    1d8f:	mov    r13,rdi
+    1d92:	mov    rdi,r13
+    1d95:	call   1060 <cap_find_key+0x480>
+    1d9a:	mov    rdi,rax
+    1d9d:	movabs r11,0x3030303030303030
+    1da7:	xor    rdi,r11
+    1daa:	mov    rsi,rdi
+    1dad:	movabs r11,0x7f7f7f7f7f7f7f7f
+    1db7:	and    rsi,r11
+    1dba:	movabs r11,0x7676767676767676
+    1dc4:	add    rsi,r11
+    1dc7:	or     rsi,rdi
+    1dca:	movabs r11,0x8080808080808080
+    1dd4:	and    rsi,r11
+    1dd7:	mov    ebx,0x8
+    1ddc:	cmp    rsi,0x0
+    1de0:	je     1e07 <cap_find_key+0x1227>
+    1de6:	xor    edx,edx
+    1de8:	sub    rdx,rsi
+    1deb:	and    rsi,rdx
+    1dee:	shr    rsi,0x7
+    1df2:	movabs r11,0x1020304050607
+    1dfc:	imul   rsi,r11
+    1e00:	mov    rbx,rsi
+    1e03:	shr    rbx,0x38
+    1e07:	cmp    rbx,0x0
+    1e0b:	jne    1e18 <cap_find_key+0x1238>
+    1e11:	xor    eax,eax
+    1e13:	jmp    1ef7 <cap_find_key+0x1317>
+    1e18:	mov    esi,0x8
+    1e1d:	sub    rsi,rbx
+    1e20:	mov    rdx,rsi
+    1e23:	shl    rdx,0x3
+    1e27:	mov    rax,rdi
+    1e2a:	mov    rcx,rdx
+    1e2d:	shl    rax,cl
+    1e30:	mov    rdi,rax
+    1e33:	mov    rdx,rdi
+    1e36:	movabs r11,0xf0f0f0f0f0f0f0f
+    1e40:	and    rdx,r11
+    1e43:	imul   rdx,rdx,0xa01
+    1e4a:	shr    rdx,0x8
+    1e4e:	movabs r11,0xff00ff00ff00ff
+    1e58:	and    rdx,r11
+    1e5b:	imul   rdx,rdx,0x640001
+    1e62:	shr    rdx,0x10
+    1e66:	movabs r11,0xffff0000ffff
+    1e70:	and    rdx,r11
+    1e73:	movabs r11,0x271000000001
+    1e7d:	imul   rdx,r11
+    1e81:	shr    rdx,0x20
+    1e85:	mov    rcx,rdi
+    1e88:	movabs r11,0x7f7f7f7f7f7f7f7f
+    1e92:	and    rcx,r11
+    1e95:	movabs r11,0x7f7f7f7f7f7f7f7f
+    1e9f:	add    rcx,r11
+    1ea2:	or     rcx,rdi
+    1ea5:	movabs r11,0x8080808080808080
+    1eaf:	and    rcx,r11
+    1eb2:	mov    r12,rbx
+    1eb5:	cmp    rcx,0x0
+    1eb9:	je     1ee3 <cap_find_key+0x1303>
+    1ebf:	xor    edi,edi
+    1ec1:	sub    rdi,rcx
+    1ec4:	and    rcx,rdi
+    1ec7:	shr    rcx,0x7
+    1ecb:	movabs r11,0x1020304050607
+    1ed5:	imul   rcx,r11
+    1ed9:	shr    rcx,0x38
+    1edd:	mov    r12,rcx
+    1ee0:	sub    r12,rsi
+    1ee3:	mov    rdi,r12
+    1ee6:	shl    rdi,0x4
+    1eea:	shl    rdx,0x8
+    1eee:	or     rdi,rbx
+    1ef1:	mov    rax,rdi
+    1ef4:	or     rax,rdx
+    1ef7:	pop    r13
+    1ef9:	pop    r12
+    1efb:	pop    rbx
+    1efc:	add    r14,0x400095
+    1f03:	ret
+    1f04:	nop
+    1f05:	nop
+    1f06:	nop
+    1f07:	nop
+    1f08:	nop
+    1f09:	nop
+    1f0a:	nop
+    1f0b:	nop
+    1f0c:	nop
+    1f0d:	nop
+    1f0e:	nop
+    1f0f:	nop
+    1f10:	sub    r14,0x400209
+    1f17:	js     104d <cap_find_key+0x46d>
+    1f1d:	test   r14d,0x200000
+    1f24:	jne    104d <cap_find_key+0x46d>
+    1f2a:	push   rbx
+    1f2b:	push   r12
+    1f2d:	push   r13
+    1f2f:	push   r8
+    1f31:	push   r9
+    1f33:	push   r10
+    1f35:	push   rbp
+    1f36:	mov    rbp,rsp
+    1f39:	sub    rsp,0x90
+    1f40:	mov    QWORD PTR [rbp-0x8],rdi
+    1f44:	mov    QWORD PTR [rbp-0x10],rsi
+    1f48:	mov    r10,QWORD PTR [rbp-0x8]
+    1f4c:	mov    rax,QWORD PTR [rbp-0x10]
+    1f50:	mov    QWORD PTR [rbp-0x70],rax
+    1f54:	mov    rdi,r10
+    1f57:	shr    rdi,0x3
+    1f5b:	cmp    rdi,QWORD PTR [r15+0x8]
+    1f5f:	jae    6050 <cap_find_key+0x5470>
+    1f65:	mov    r11,QWORD PTR [r15+0x0]
+    1f69:	mov    rsi,QWORD PTR [r11+rdi*8]
+    1f6d:	mov    rdi,r10
+    1f70:	and    rdi,0x7
+    1f74:	shl    rdi,0x3
+    1f78:	mov    rax,rsi
+    1f7b:	mov    rcx,rdi
+    1f7e:	shr    rax,cl
+    1f81:	mov    rsi,rax
+    1f84:	and    rsi,0xff
+    1f8b:	cmp    rsi,0x2d
+    1f8f:	sete   dil
+    1f93:	movzx  edi,dil
+    1f97:	and    edi,0x1
+    1f9a:	mov    QWORD PTR [rbp-0x30],rdi
+    1f9e:	mov    rax,r10
+    1fa1:	add    rax,rdi
+    1fa4:	mov    QWORD PTR [rbp-0x78],rax
+    1fa8:	mov    r12,QWORD PTR [rbp-0x78]
+    1fac:	xor    r8d,r8d
+    1faf:	xor    r9d,r9d
+    1fb2:	xor    eax,eax
+    1fb4:	mov    QWORD PTR [rbp-0x18],rax
+    1fb8:	xor    eax,eax
+    1fba:	mov    QWORD PTR [rbp-0x20],rax
+    1fbe:	xor    eax,eax
+    1fc0:	mov    QWORD PTR [rbp-0x28],rax
+    1fc4:	xor    eax,eax
+    1fc6:	mov    QWORD PTR [rbp-0x38],rax
+    1fca:	xor    eax,eax
+    1fcc:	mov    QWORD PTR [rbp-0x40],rax
+    1fd0:	xor    eax,eax
+    1fd2:	mov    QWORD PTR [rbp-0x48],rax
+    1fd6:	xor    eax,eax
+    1fd8:	mov    QWORD PTR [rbp-0x50],rax
+    1fdc:	xor    eax,eax
+    1fde:	mov    QWORD PTR [rbp-0x58],rax
+    1fe2:	xor    eax,eax
+    1fe4:	mov    QWORD PTR [rbp-0x60],rax
+    1fe8:	mov    rdi,QWORD PTR [rbp-0x78]
+    1fec:	call   1d70 <cap_find_key+0x1190>
+    1ff1:	mov    rdi,rax
+    1ff4:	mov    rsi,rdi
+    1ff7:	and    rsi,0xf
+    1ffb:	cmp    rsi,0x0
+    1fff:	jne    2011 <cap_find_key+0x1431>
+    2005:	mov    rax,0xffffffffffffffff
+    200c:	jmp    28aa <cap_find_key+0x1cca>
+    2011:	mov    rdx,rdi
+    2014:	shr    rdx,0x4
+    2018:	and    rdx,0xf
+    201c:	shr    rdi,0x8
+    2020:	cmp    rdx,0x0
+    2024:	rex setg cl
+    2028:	rex movzx ecx,cl
+    202c:	cmp    rsi,0x1
+    2030:	rex setg al
+    2034:	rex movzx eax,al
+    2038:	mov    QWORD PTR [rbp-0x80],rax
+    203c:	and    rcx,QWORD PTR [rbp-0x80]
+    2040:	test   rcx,rcx
+    2043:	je     2055 <cap_find_key+0x1475>
+    2049:	mov    rax,0xffffffffffffffff
+    2050:	jmp    28aa <cap_find_key+0x1cca>
+    2055:	mov    r8,rdi
+    2058:	mov    r9,rsi
+    205b:	sub    r9,rdx
+    205e:	mov    QWORD PTR [rbp-0x48],rsi
+    2062:	mov    r12,QWORD PTR [rbp-0x78]
+    2066:	add    r12,rsi
+    2069:	cmp    rsi,0x8
+    206d:	jne    2181 <cap_find_key+0x15a1>
+    2073:	mov    edi,0x40
+    2078:	xor    ebx,ebx
+    207a:	mov    esi,0xf4240
+    207f:	cmp    rbx,0xf423f
+    2086:	jge    2168 <cap_find_key+0x1588>
+    208c:	add    rbx,0x1
+    2090:	mov    rdx,r12
+    2093:	shr    rdx,0x3
+    2097:	cmp    rdx,QWORD PTR [r15+0x8]
+    209b:	jae    6050 <cap_find_key+0x5470>
+    20a1:	mov    r11,QWORD PTR [r15+0x0]
+    20a5:	mov    rcx,QWORD PTR [r11+rdx*8]
+    20a9:	mov    rdx,r12
+    20ac:	and    rdx,0x7
+    20b0:	shl    rdx,0x3
+    20b4:	mov    rax,rcx
+    20b7:	mov    rcx,rdx
+    20ba:	shr    rax,cl
+    20bd:	mov    rcx,rax
+    20c0:	and    rcx,0xff
+    20c7:	sub    rcx,0x30
+    20cb:	cmp    rcx,0xa
+    20cf:	jae    2181 <cap_find_key+0x15a1>
+    20d5:	cmp    r9,0x13
+    20d9:	jge    2100 <cap_find_key+0x1520>
+    20df:	mov    rdx,r8
+    20e2:	or     rdx,rcx
+    20e5:	cmp    rdx,0x0
+    20e9:	je     20fb <cap_find_key+0x151b>
+    20ef:	imul   rdx,r8,0xa
+    20f3:	lea    r8,[rdx+rcx*1]
+    20f7:	add    r9,0x1
+    20fb:	jmp    213f <cap_find_key+0x155f>
+    2100:	mov    rdx,QWORD PTR [rbp-0x18]
+    2104:	cmp    rdx,0x0
+    2108:	jne    2112 <cap_find_key+0x1532>
+    210e:	mov    QWORD PTR [rbp-0x50],rcx
+    2112:	add    rdx,0x1
+    2116:	mov    QWORD PTR [rbp-0x18],rdx
+    211a:	mov    rdx,QWORD PTR [rbp-0x20]
+    211e:	cmp    rcx,0x0
+    2122:	rex sete al
+    2126:	rex movzx eax,al
+    212a:	mov    QWORD PTR [rbp-0x78],rax
+    212e:	mov    rcx,QWORD PTR [rbp-0x78]
+    2132:	xor    ecx,0x1
+    2135:	and    ecx,0x1
+    2138:	or     rdx,rcx
+    213b:	mov    QWORD PTR [rbp-0x20],rdx
+    213f:	mov    rdx,QWORD PTR [rbp-0x48]
+    2143:	add    rdx,0x1
+    2147:	mov    QWORD PTR [rbp-0x48],rdx
+    214b:	add    r12,0x1
+    214f:	test   rsi,rsi
+    2152:	jne    2160 <cap_find_key+0x1580>
+    2154:	mov    edi,0x46
+    2159:	jmp    QWORD PTR [r15+0xe00]
+    2160:	dec    rsi
+    2163:	jmp    207f <cap_find_key+0x149f>
+    2168:	test   rdi,rdi
+    216b:	jne    2179 <cap_find_key+0x1599>
+    216d:	mov    edi,0x46
+    2172:	jmp    QWORD PTR [r15+0xe00]
+    2179:	dec    rdi
+    217c:	jmp    2078 <cap_find_key+0x1498>
+    2181:	mov    rdi,QWORD PTR [rbp-0x48]
+    2185:	cmp    rdi,0x0
+    2189:	jne    219b <cap_find_key+0x15bb>
+    218f:	mov    rax,0xffffffffffffffff
+    2196:	jmp    28aa <cap_find_key+0x1cca>
+    219b:	mov    rdi,r12
+    219e:	shr    rdi,0x3
+    21a2:	cmp    rdi,QWORD PTR [r15+0x8]
+    21a6:	jae    6050 <cap_find_key+0x5470>
+    21ac:	mov    r11,QWORD PTR [r15+0x0]
+    21b0:	mov    rsi,QWORD PTR [r11+rdi*8]
+    21b4:	mov    rdi,r12
+    21b7:	and    rdi,0x7
+    21bb:	shl    rdi,0x3
+    21bf:	mov    rax,rsi
+    21c2:	mov    rcx,rdi
+    21c5:	shr    rax,cl
+    21c8:	mov    rsi,rax
+    21cb:	and    rsi,0xff
+    21d2:	cmp    rsi,0x2e
+    21d6:	jne    242f <cap_find_key+0x184f>
+    21dc:	mov    eax,0x1
+    21e1:	mov    QWORD PTR [rbp-0x28],rax
+    21e5:	add    r12,0x1
+    21e9:	xor    r13d,r13d
+    21ec:	xor    eax,eax
+    21ee:	mov    QWORD PTR [rbp-0x68],rax
+    21f2:	mov    eax,0x40
+    21f7:	mov    QWORD PTR [rbp-0x78],rax
+    21fb:	xor    ebx,ebx
+    21fd:	mov    eax,0xf4240
+    2202:	mov    QWORD PTR [rbp-0x80],rax
+    2206:	cmp    rbx,0xf423f
+    220d:	jge    22f2 <cap_find_key+0x1712>
+    2213:	add    rbx,0x1
+    2217:	mov    rdi,r12
+    221a:	call   1d70 <cap_find_key+0x1190>
+    221f:	mov    rdi,rax
+    2222:	mov    rsi,rdi
+    2225:	and    rsi,0xf
+    2229:	cmp    rsi,0x0
+    222d:	jne    2241 <cap_find_key+0x1661>
+    2233:	mov    eax,0x1
+    2238:	mov    QWORD PTR [rbp-0x68],rax
+    223c:	jmp    2313 <cap_find_key+0x1733>
+    2241:	mov    rdx,rdi
+    2244:	shr    rdx,0x4
+    2248:	and    rdx,0xf
+    224c:	shr    rdi,0x8
+    2250:	cmp    r8,0x0
+    2254:	rex sete cl
+    2258:	rex movzx ecx,cl
+    225c:	and    ecx,0x1
+    225f:	imul   rcx,rdx
+    2263:	mov    rdx,rsi
+    2266:	sub    rdx,rcx
+    2269:	add    rdx,r9
+    226c:	cmp    rdx,0x13
+    2270:	jle    227b <cap_find_key+0x169b>
+    2276:	jmp    2313 <cap_find_key+0x1733>
+    227b:	mov    rcx,rsi
+    227e:	shl    rcx,0x3
+    2282:	cmp    rcx,0x90
+    2289:	ja     6050 <cap_find_key+0x5470>
+    228f:	lea    r11,[rip+0x761a]        # 98b0 <cap_find_key+0x8cd0>
+    2296:	mov    rax,QWORD PTR [r11+rcx*1]
+    229a:	mov    rcx,r8
+    229d:	imul   rcx,rax
+    22a1:	lea    r8,[rcx+rdi*1]
+    22a5:	mov    r9,rdx
+    22a8:	mov    rdi,QWORD PTR [rbp-0x18]
+    22ac:	sub    rdi,rsi
+    22af:	mov    QWORD PTR [rbp-0x18],rdi
+    22b3:	add    r13,rsi
+    22b6:	add    r12,rsi
+    22b9:	cmp    rsi,0x8
+    22bd:	jge    22d1 <cap_find_key+0x16f1>
+    22c3:	mov    eax,0x1
+    22c8:	mov    QWORD PTR [rbp-0x68],rax
+    22cc:	jmp    2313 <cap_find_key+0x1733>
+    22d1:	mov    rax,QWORD PTR [rbp-0x80]
+    22d5:	test   rax,rax
+    22d8:	jne    22e6 <cap_find_key+0x1706>
+    22da:	mov    edi,0x46
+    22df:	jmp    QWORD PTR [r15+0xe00]
+    22e6:	dec    rax
+    22e9:	mov    QWORD PTR [rbp-0x80],rax
+    22ed:	jmp    2206 <cap_find_key+0x1626>
+    22f2:	mov    rax,QWORD PTR [rbp-0x78]
+    22f6:	test   rax,rax
+    22f9:	jne    2307 <cap_find_key+0x1727>
+    22fb:	mov    edi,0x46
+    2300:	jmp    QWORD PTR [r15+0xe00]
+    2307:	dec    rax
+    230a:	mov    QWORD PTR [rbp-0x78],rax
+    230e:	jmp    21fb <cap_find_key+0x161b>
+    2313:	mov    rdi,QWORD PTR [rbp-0x68]
+    2317:	cmp    rdi,0x0
+    231b:	jne    2419 <cap_find_key+0x1839>
+    2321:	mov    edi,0x40
+    2326:	xor    ebx,ebx
+    2328:	mov    esi,0xf4240
+    232d:	cmp    rbx,0xf423f
+    2334:	jge    2400 <cap_find_key+0x1820>
+    233a:	add    rbx,0x1
+    233e:	mov    rdx,r12
+    2341:	shr    rdx,0x3
+    2345:	cmp    rdx,QWORD PTR [r15+0x8]
+    2349:	jae    6050 <cap_find_key+0x5470>
+    234f:	mov    r11,QWORD PTR [r15+0x0]
+    2353:	mov    rcx,QWORD PTR [r11+rdx*8]
+    2357:	mov    rdx,r12
+    235a:	and    rdx,0x7
+    235e:	shl    rdx,0x3
+    2362:	mov    rax,rcx
+    2365:	mov    rcx,rdx
+    2368:	shr    rax,cl
+    236b:	mov    rcx,rax
+    236e:	and    rcx,0xff
+    2375:	sub    rcx,0x30
+    2379:	cmp    rcx,0xa
+    237d:	jae    2419 <cap_find_key+0x1839>
+    2383:	add    r13,0x1
+    2387:	cmp    r9,0x13
+    238b:	jge    23be <cap_find_key+0x17de>
+    2391:	mov    rdx,r8
+    2394:	or     rdx,rcx
+    2397:	cmp    rdx,0x0
+    239b:	je     23ad <cap_find_key+0x17cd>
+    23a1:	imul   rdx,r8,0xa
+    23a5:	lea    r8,[rdx+rcx*1]
+    23a9:	add    r9,0x1
+    23ad:	mov    rdx,QWORD PTR [rbp-0x18]
+    23b1:	sub    rdx,0x1
+    23b5:	mov    QWORD PTR [rbp-0x18],rdx
+    23b9:	jmp    23e3 <cap_find_key+0x1803>
+    23be:	mov    rdx,QWORD PTR [rbp-0x20]
+    23c2:	cmp    rcx,0x0
+    23c6:	rex sete al
+    23ca:	rex movzx eax,al
+    23ce:	mov    QWORD PTR [rbp-0x78],rax
+    23d2:	mov    rcx,QWORD PTR [rbp-0x78]
+    23d6:	xor    ecx,0x1
+    23d9:	and    ecx,0x1
+    23dc:	or     rdx,rcx
+    23df:	mov    QWORD PTR [rbp-0x20],rdx
+    23e3:	add    r12,0x1
+    23e7:	test   rsi,rsi
+    23ea:	jne    23f8 <cap_find_key+0x1818>
+    23ec:	mov    edi,0x46
+    23f1:	jmp    QWORD PTR [r15+0xe00]
+    23f8:	dec    rsi
+    23fb:	jmp    232d <cap_find_key+0x174d>
+    2400:	test   rdi,rdi
+    2403:	jne    2411 <cap_find_key+0x1831>
+    2405:	mov    edi,0x46
+    240a:	jmp    QWORD PTR [r15+0xe00]
+    2411:	dec    rdi
+    2414:	jmp    2326 <cap_find_key+0x1746>
+    2419:	cmp    r13,0x0
+    241d:	jne    242f <cap_find_key+0x184f>
+    2423:	mov    rax,0xffffffffffffffff
+    242a:	jmp    28aa <cap_find_key+0x1cca>
+    242f:	mov    rdi,r12
+    2432:	shr    rdi,0x3
+    2436:	cmp    rdi,QWORD PTR [r15+0x8]
+    243a:	jae    6050 <cap_find_key+0x5470>
+    2440:	mov    r11,QWORD PTR [r15+0x0]
+    2444:	mov    rsi,QWORD PTR [r11+rdi*8]
+    2448:	mov    rdi,r12
+    244b:	and    rdi,0x7
+    244f:	shl    rdi,0x3
+    2453:	mov    rax,rsi
+    2456:	mov    rcx,rdi
+    2459:	shr    rax,cl
+    245c:	mov    rsi,rax
+    245f:	and    rsi,0xff
+    2466:	or     rsi,0x20
+    246a:	cmp    rsi,0x65
+    246e:	jne    259e <cap_find_key+0x19be>
+    2474:	mov    eax,0x1
+    2479:	mov    QWORD PTR [rbp-0x28],rax
+    247d:	mov    rax,r12
+    2480:	add    rax,0x1
+    2484:	mov    QWORD PTR [rbp-0x78],rax
+    2488:	mov    rdi,QWORD PTR [rbp-0x78]
+    248c:	call   1060 <cap_find_key+0x480>
+    2491:	mov    rdi,rax
+    2494:	and    rdi,0xff
+    249b:	cmp    rdi,0x2d
+    249f:	sete   sil
+    24a3:	movzx  esi,sil
+    24a7:	cmp    rdi,0x2b
+    24ab:	rex sete dl
+    24af:	rex movzx edx,dl
+    24b3:	or     rdx,rsi
+    24b6:	and    edx,0x1
+    24b9:	and    esi,0x1
+    24bc:	mov    QWORD PTR [rbp-0x40],rsi
+    24c0:	mov    r12,QWORD PTR [rbp-0x78]
+    24c4:	add    r12,rdx
+    24c7:	xor    r13d,r13d
+    24ca:	mov    edi,0x40
+    24cf:	xor    ebx,ebx
+    24d1:	mov    esi,0xf4240
+    24d6:	cmp    rbx,0xf423f
+    24dd:	jge    256f <cap_find_key+0x198f>
+    24e3:	add    rbx,0x1
+    24e7:	mov    rdx,r12
+    24ea:	shr    rdx,0x3
+    24ee:	cmp    rdx,QWORD PTR [r15+0x8]
+    24f2:	jae    6050 <cap_find_key+0x5470>
+    24f8:	mov    r11,QWORD PTR [r15+0x0]
+    24fc:	mov    rcx,QWORD PTR [r11+rdx*8]
+    2500:	mov    rdx,r12
+    2503:	and    rdx,0x7
+    2507:	shl    rdx,0x3
+    250b:	mov    rax,rcx
+    250e:	mov    rcx,rdx
+    2511:	shr    rax,cl
+    2514:	mov    rcx,rax
+    2517:	and    rcx,0xff
+    251e:	sub    rcx,0x30
+    2522:	cmp    rcx,0xa
+    2526:	jae    2588 <cap_find_key+0x19a8>
+    252c:	mov    rdx,QWORD PTR [rbp-0x38]
+    2530:	movabs r11,0x38d7ea4c68000
+    253a:	cmp    rdx,r11
+    253d:	jge    254e <cap_find_key+0x196e>
+    2543:	imul   rdx,rdx,0xa
+    2547:	add    rdx,rcx
+    254a:	mov    QWORD PTR [rbp-0x38],rdx
+    254e:	add    r13,0x1
+    2552:	add    r12,0x1
+    2556:	test   rsi,rsi
+    2559:	jne    2567 <cap_find_key+0x1987>
+    255b:	mov    edi,0x46
+    2560:	jmp    QWORD PTR [r15+0xe00]
+    2567:	dec    rsi
+    256a:	jmp    24d6 <cap_find_key+0x18f6>
+    256f:	test   rdi,rdi
+    2572:	jne    2580 <cap_find_key+0x19a0>
+    2574:	mov    edi,0x46
+    2579:	jmp    QWORD PTR [r15+0xe00]
+    2580:	dec    rdi
+    2583:	jmp    24cf <cap_find_key+0x18ef>
+    2588:	cmp    r13,0x0
+    258c:	jne    259e <cap_find_key+0x19be>
+    2592:	mov    rax,0xffffffffffffffff
+    2599:	jmp    28aa <cap_find_key+0x1cca>
+    259e:	mov    rdi,QWORD PTR [rbp-0x18]
+    25a2:	mov    rsi,QWORD PTR [rbp-0x28]
+    25a6:	mov    rax,QWORD PTR [rbp-0x30]
+    25aa:	mov    QWORD PTR [rbp-0x78],rax
+    25ae:	mov    rax,QWORD PTR [rbp-0x70]
+    25b2:	shl    rax,0x1
+    25b6:	mov    QWORD PTR [rbp-0x80],rax
+    25ba:	mov    rax,QWORD PTR [rbp-0x80]
+    25be:	add    rax,0x1
+    25c2:	mov    QWORD PTR [rbp-0x70],rax
+    25c6:	movabs r11,0x700000000000000
+    25d0:	or     r10,r11
+    25d3:	mov    rdx,r10
+    25d6:	movabs r11,0x1000000000000
+    25e0:	or     rdx,r11
+    25e3:	cmp    rsi,0x0
+    25e7:	jne    27ad <cap_find_key+0x1bcd>
+    25ed:	cmp    rdi,0x0
+    25f1:	jne    26e8 <cap_find_key+0x1b08>
+    25f7:	mov    rax,QWORD PTR [rbp-0x78]
+    25fb:	cmp    rax,0x1
+    25ff:	jne    2676 <cap_find_key+0x1a96>
+    2605:	cmp    r8,0x0
+    2609:	sete   sil
+    260d:	movzx  esi,sil
+    2611:	xor    esi,0x1
+    2614:	movabs r11,0x8000000000000000
+    261e:	cmp    r8,r11
+    2621:	rex seta cl
+    2625:	rex movzx ecx,cl
+    2629:	xor    ecx,0x1
+    262c:	and    rsi,rcx
+    262f:	test   rsi,rsi
+    2632:	je     2671 <cap_find_key+0x1a91>
+    2638:	xor    esi,esi
+    263a:	sub    rsi,r8
+    263d:	mov    rax,QWORD PTR [rbp-0x80]
+    2641:	cmp    rax,QWORD PTR [r15+0x48]
+    2645:	jae    6050 <cap_find_key+0x5470>
+    264b:	mov    r11,QWORD PTR [r15+0x40]
+    264f:	mov    QWORD PTR [r11+rax*8],r10
+    2653:	mov    rax,QWORD PTR [rbp-0x70]
+    2657:	cmp    rax,QWORD PTR [r15+0x48]
+    265b:	jae    6050 <cap_find_key+0x5470>
+    2661:	mov    r11,QWORD PTR [r15+0x40]
+    2665:	mov    QWORD PTR [r11+rax*8],rsi
+    2669:	mov    rax,r12
+    266c:	jmp    28aa <cap_find_key+0x1cca>
+    2671:	jmp    26e8 <cap_find_key+0x1b08>
+    2676:	cmp    r8,0x0
+    267a:	jge    26b4 <cap_find_key+0x1ad4>
+    2680:	mov    rax,QWORD PTR [rbp-0x80]
+    2684:	cmp    rax,QWORD PTR [r15+0x48]
+    2688:	jae    6050 <cap_find_key+0x5470>
+    268e:	mov    r11,QWORD PTR [r15+0x40]
+    2692:	mov    QWORD PTR [r11+rax*8],rdx
+    2696:	mov    rax,QWORD PTR [rbp-0x70]
+    269a:	cmp    rax,QWORD PTR [r15+0x48]
+    269e:	jae    6050 <cap_find_key+0x5470>
+    26a4:	mov    r11,QWORD PTR [r15+0x40]
+    26a8:	mov    QWORD PTR [r11+rax*8],r8
+    26ac:	mov    rax,r12
+    26af:	jmp    28aa <cap_find_key+0x1cca>
+    26b4:	mov    rax,QWORD PTR [rbp-0x80]
+    26b8:	cmp    rax,QWORD PTR [r15+0x48]
+    26bc:	jae    6050 <cap_find_key+0x5470>
+    26c2:	mov    r11,QWORD PTR [r15+0x40]
+    26c6:	mov    QWORD PTR [r11+rax*8],r10
+    26ca:	mov    rax,QWORD PTR [rbp-0x70]
+    26ce:	cmp    rax,QWORD PTR [r15+0x48]
+    26d2:	jae    6050 <cap_find_key+0x5470>
+    26d8:	mov    r11,QWORD PTR [r15+0x40]
+    26dc:	mov    QWORD PTR [r11+rax*8],r8
+    26e0:	mov    rax,r12
+    26e3:	jmp    28aa <cap_find_key+0x1cca>
+    26e8:	cmp    rdi,0x1
+    26ec:	sete   sil
+    26f0:	movzx  esi,sil
+    26f4:	mov    rax,QWORD PTR [rbp-0x78]
+    26f8:	cmp    rax,0x0
+    26fc:	rex sete cl
+    2700:	rex movzx ecx,cl
+    2704:	and    rsi,rcx
+    2707:	test   rsi,rsi
+    270a:	je     27ad <cap_find_key+0x1bcd>
+    2710:	mov    rsi,QWORD PTR [rbp-0x50]
+    2714:	movabs r11,0x1999999999999999
+    271e:	cmp    r8,r11
+    2721:	rex setb cl
+    2725:	rex movzx ecx,cl
+    2729:	movabs r11,0x1999999999999999
+    2733:	cmp    r8,r11
+    2736:	rex sete al
+    273a:	rex movzx eax,al
+    273e:	mov    QWORD PTR [rbp-0x88],rax
+    2745:	cmp    rsi,0x6
+    2749:	rex setl al
+    274d:	rex movzx eax,al
+    2751:	mov    QWORD PTR [rbp-0x90],rax
+    2758:	mov    rax,QWORD PTR [rbp-0x88]
+    275f:	and    rax,QWORD PTR [rbp-0x90]
+    2766:	or     rcx,rax
+    2769:	test   rcx,rcx
+    276c:	je     27ad <cap_find_key+0x1bcd>
+    2772:	imul   rcx,r8,0xa
+    2776:	add    rcx,rsi
+    2779:	mov    rax,QWORD PTR [rbp-0x80]
+    277d:	cmp    rax,QWORD PTR [r15+0x48]
+    2781:	jae    6050 <cap_find_key+0x5470>
+    2787:	mov    r11,QWORD PTR [r15+0x40]
+    278b:	mov    QWORD PTR [r11+rax*8],rdx
+    278f:	mov    rax,QWORD PTR [rbp-0x70]
+    2793:	cmp    rax,QWORD PTR [r15+0x48]
+    2797:	jae    6050 <cap_find_key+0x5470>
+    279d:	mov    r11,QWORD PTR [r15+0x40]
+    27a1:	mov    QWORD PTR [r11+rax*8],rcx
+    27a5:	mov    rax,r12
+    27a8:	jmp    28aa <cap_find_key+0x1cca>
+    27ad:	mov    eax,0x2
+    27b2:	mov    QWORD PTR [rbp-0x58],rax
+    27b6:	cmp    r8,0x0
+    27ba:	je     2861 <cap_find_key+0x1c81>
+    27c0:	mov    rsi,QWORD PTR [rbp-0x38]
+    27c4:	mov    rdx,QWORD PTR [rbp-0x40]
+    27c8:	xor    ecx,ecx
+    27ca:	sub    rcx,rdx
+    27cd:	xor    rsi,rcx
+    27d0:	add    rsi,rdx
+    27d3:	mov    rax,rdi
+    27d6:	add    rax,rsi
+    27d9:	mov    QWORD PTR [rbp-0x88],rax
+    27e0:	mov    rdi,r8
+    27e3:	mov    rsi,QWORD PTR [rbp-0x88]
+    27ea:	call   1240 <cap_find_key+0x660>
+    27ef:	mov    QWORD PTR [rbp-0x90],rax
+    27f6:	mov    rax,QWORD PTR [rbp-0x90]
+    27fd:	mov    QWORD PTR [rbp-0x60],rax
+    2801:	mov    rdi,QWORD PTR [rbp-0x20]
+    2805:	cmp    rdi,0x0
+    2809:	je     283b <cap_find_key+0x1c5b>
+    280f:	lea    rdi,[r8+0x1]
+    2813:	mov    rsi,QWORD PTR [rbp-0x88]
+    281a:	call   1240 <cap_find_key+0x660>
+    281f:	mov    rdi,rax
+    2822:	mov    rax,QWORD PTR [rbp-0x90]
+    2829:	cmp    rax,rdi
+    282c:	je     283b <cap_find_key+0x1c5b>
+    2832:	mov    eax,0xa
+    2837:	mov    QWORD PTR [rbp-0x58],rax
+    283b:	mov    rax,QWORD PTR [rbp-0x90]
+    2842:	movabs r11,0x7ff0000000000000
+    284c:	cmp    rax,r11
+    284f:	jne    2861 <cap_find_key+0x1c81>
+    2855:	mov    rax,0xffffffffffffffff
+    285c:	jmp    28aa <cap_find_key+0x1cca>
+    2861:	mov    rdi,QWORD PTR [rbp-0x60]
+    2865:	mov    rsi,QWORD PTR [rbp-0x78]
+    2869:	shl    rsi,0x3f
+    286d:	or     rdi,rsi
+    2870:	mov    rsi,QWORD PTR [rbp-0x58]
+    2874:	shl    rsi,0x30
+    2878:	or     r10,rsi
+    287b:	mov    rax,QWORD PTR [rbp-0x80]
+    287f:	cmp    rax,QWORD PTR [r15+0x48]
+    2883:	jae    6050 <cap_find_key+0x5470>
+    2889:	mov    r11,QWORD PTR [r15+0x40]
+    288d:	mov    QWORD PTR [r11+rax*8],r10
+    2891:	mov    rax,QWORD PTR [rbp-0x70]
+    2895:	cmp    rax,QWORD PTR [r15+0x48]
+    2899:	jae    6050 <cap_find_key+0x5470>
+    289f:	mov    r11,QWORD PTR [r15+0x40]
+    28a3:	mov    QWORD PTR [r11+rax*8],rdi
+    28a7:	mov    rax,r12
+    28aa:	mov    rsp,rbp
+    28ad:	pop    rbp
+    28ae:	pop    r10
+    28b0:	pop    r9
+    28b2:	pop    r8
+    28b4:	pop    r13
+    28b6:	pop    r12
+    28b8:	pop    rbx
+    28b9:	add    r14,0x400209
+    28c0:	ret
+    28c1:	nop
+    28c2:	nop
+    28c3:	nop
+    28c4:	nop
+    28c5:	nop
+    28c6:	nop
+    28c7:	nop
+    28c8:	nop
+    28c9:	nop
+    28ca:	nop
+    28cb:	nop
+    28cc:	nop
+    28cd:	nop
+    28ce:	nop
+    28cf:	nop
+    28d0:	sub    r14,0x40008b
+    28d7:	js     104d <cap_find_key+0x46d>
+    28dd:	test   r14d,0x200000
+    28e4:	jne    104d <cap_find_key+0x46d>
+    28ea:	push   rbx
+    28eb:	push   r12
+    28ed:	push   r13
+    28ef:	push   r8
+    28f1:	push   r9
+    28f3:	push   r10
+    28f5:	mov    rbx,rdi
+    28f8:	mov    r13d,0x40
+    28fe:	xor    r12d,r12d
+    2901:	mov    r8d,0xf4240
+    2907:	cmp    r12,0xf423f
+    290e:	jge    2a47 <cap_find_key+0x1e67>
+    2914:	add    r12,0x1
+    2918:	mov    r9,rbx
+    291b:	mov    rdi,r9
+    291e:	call   1060 <cap_find_key+0x480>
+    2923:	mov    rdi,rax
+    2926:	mov    rsi,rdi
+    2929:	movabs r11,0x2020202020202020
+    2933:	xor    rsi,r11
+    2936:	mov    rdx,rsi
+    2939:	movabs r11,0x7f7f7f7f7f7f7f7f
+    2943:	and    rdx,r11
+    2946:	movabs r11,0x7f7f7f7f7f7f7f7f
+    2950:	add    rdx,r11
+    2953:	or     rdx,rsi
+    2956:	mov    rsi,rdi
+    2959:	movabs r11,0xa0a0a0a0a0a0a0a
+    2963:	xor    rsi,r11
+    2966:	mov    rcx,rsi
+    2969:	movabs r11,0x7f7f7f7f7f7f7f7f
+    2973:	and    rcx,r11
+    2976:	movabs r11,0x7f7f7f7f7f7f7f7f
+    2980:	add    rcx,r11
+    2983:	or     rcx,rsi
+    2986:	mov    rsi,rdi
+    2989:	movabs r11,0xd0d0d0d0d0d0d0d
+    2993:	xor    rsi,r11
+    2996:	mov    r10,rsi
+    2999:	movabs r11,0x7f7f7f7f7f7f7f7f
+    29a3:	and    r10,r11
+    29a6:	movabs r11,0x7f7f7f7f7f7f7f7f
+    29b0:	add    r10,r11
+    29b3:	or     r10,rsi
+    29b6:	movabs r11,0x909090909090909
+    29c0:	xor    rdi,r11
+    29c3:	mov    rsi,rdi
+    29c6:	movabs r11,0x7f7f7f7f7f7f7f7f
+    29d0:	and    rsi,r11
+    29d3:	movabs r11,0x7f7f7f7f7f7f7f7f
+    29dd:	add    rsi,r11
+    29e0:	or     rsi,rdi
+    29e3:	and    rdx,rcx
+    29e6:	and    r10,rsi
+    29e9:	and    rdx,r10
+    29ec:	movabs r11,0x8080808080808080
+    29f6:	and    rdx,r11
+    29f9:	cmp    rdx,0x0
+    29fd:	jne    2a20 <cap_find_key+0x1e40>
+    2a03:	lea    rbx,[r9+0x8]
+    2a07:	test   r8,r8
+    2a0a:	jne    2a18 <cap_find_key+0x1e38>
+    2a0c:	mov    edi,0x46
+    2a11:	jmp    QWORD PTR [r15+0xe00]
+    2a18:	dec    r8
+    2a1b:	jmp    2907 <cap_find_key+0x1d27>
+    2a20:	xor    edi,edi
+    2a22:	sub    rdi,rdx
+    2a25:	and    rdx,rdi
+    2a28:	shr    rdx,0x7
+    2a2c:	movabs r11,0x1020304050607
+    2a36:	imul   rdx,r11
+    2a3a:	shr    rdx,0x38
+    2a3e:	lea    rax,[r9+rdx*1]
+    2a42:	jmp    2a63 <cap_find_key+0x1e83>
+    2a47:	test   r13,r13
+    2a4a:	jne    2a58 <cap_find_key+0x1e78>
+    2a4c:	mov    edi,0x46
+    2a51:	jmp    QWORD PTR [r15+0xe00]
+    2a58:	dec    r13
+    2a5b:	jmp    28fe <cap_find_key+0x1d1e>
+    2a60:	mov    rax,rbx
+    2a63:	pop    r10
+    2a65:	pop    r9
+    2a67:	pop    r8
+    2a69:	pop    r13
+    2a6b:	pop    r12
+    2a6d:	pop    rbx
+    2a6e:	add    r14,0x40008b
+    2a75:	ret
+    2a76:	nop
+    2a77:	nop
+    2a78:	nop
+    2a79:	nop
+    2a7a:	nop
+    2a7b:	nop
+    2a7c:	nop
+    2a7d:	nop
+    2a7e:	nop
+    2a7f:	nop
+    2a80:	sub    r14,0x4000b0
+    2a87:	js     104d <cap_find_key+0x46d>
+    2a8d:	test   r14d,0x200000
+    2a94:	jne    104d <cap_find_key+0x46d>
+    2a9a:	push   rbx
+    2a9b:	push   r12
+    2a9d:	push   r13
+    2a9f:	push   r8
+    2aa1:	push   r9
+    2aa3:	mov    r12,rdi
+    2aa6:	mov    r13,rsi
+    2aa9:	mov    rbx,r12
+    2aac:	mov    rdi,r12
+    2aaf:	shr    rdi,0x3
+    2ab3:	cmp    rdi,QWORD PTR [r15+0x8]
+    2ab7:	jae    6050 <cap_find_key+0x5470>
+    2abd:	mov    r11,QWORD PTR [r15+0x0]
+    2ac1:	mov    rsi,QWORD PTR [r11+rdi*8]
+    2ac5:	mov    rdi,r12
+    2ac8:	and    rdi,0x7
+    2acc:	shl    rdi,0x3
+    2ad0:	mov    rax,rsi
+    2ad3:	mov    rcx,rdi
+    2ad6:	shr    rax,cl
+    2ad9:	mov    rsi,rax
+    2adc:	and    rsi,0xff
+    2ae3:	cmp    rsi,0x21
+    2ae7:	jae    2af8 <cap_find_key+0x1f18>
+    2aed:	mov    rdi,r12
+    2af0:	call   28d0 <cap_find_key+0x1cf0>
+    2af5:	mov    rbx,rax
+    2af8:	mov    r8,rbx
+    2afb:	shl    r8,0x8
+    2aff:	mov    rdi,rbx
+    2b02:	shr    rdi,0x3
+    2b06:	cmp    rdi,QWORD PTR [r15+0x8]
+    2b0a:	jae    6050 <cap_find_key+0x5470>
+    2b10:	mov    r11,QWORD PTR [r15+0x0]
+    2b14:	mov    rsi,QWORD PTR [r11+rdi*8]
+    2b18:	mov    rdi,rbx
+    2b1b:	and    rdi,0x7
+    2b1f:	shl    rdi,0x3
+    2b23:	mov    rax,rsi
+    2b26:	mov    rcx,rdi
+    2b29:	shr    rax,cl
+    2b2c:	mov    rsi,rax
+    2b2f:	and    rsi,0xff
+    2b36:	cmp    rsi,0x22
+    2b3a:	je     2b51 <cap_find_key+0x1f71>
+    2b40:	mov    rdi,r8
+    2b43:	or     rdi,0x1
+    2b47:	xor    eax,eax
+    2b49:	sub    rax,rdi
+    2b4c:	jmp    2caf <cap_find_key+0x20cf>
+    2b51:	lea    r9,[rbx+0x1]
+    2b55:	mov    rdi,r9
+    2b58:	call   1ae0 <cap_find_key+0xf00>
+    2b5d:	mov    rdi,rax
+    2b60:	cmp    rdi,0x0
+    2b64:	jge    2b92 <cap_find_key+0x1fb2>
+    2b6a:	cmp    rdi,0xfffffffffffffffe
+    2b6e:	sete   sil
+    2b72:	movzx  esi,sil
+    2b76:	and    esi,0x1
+    2b79:	shl    rsi,0x2
+    2b7d:	mov    edx,0x6
+    2b82:	sub    rdx,rsi
+    2b85:	or     r8,rdx
+    2b88:	xor    eax,eax
+    2b8a:	sub    rax,r8
+    2b8d:	jmp    2caf <cap_find_key+0x20cf>
+    2b92:	mov    rsi,rdi
+    2b95:	movabs r11,0x3fffffffffffffff
+    2b9f:	and    rsi,r11
+    2ba2:	shr    rdi,0x3e
+    2ba6:	shl    rdi,0x30
+    2baa:	movabs r11,0x500000000000000
+    2bb4:	or     rdi,r11
+    2bb7:	or     rdi,r9
+    2bba:	mov    rdx,rsi
+    2bbd:	sub    rdx,r9
+    2bc0:	mov    rcx,r13
+    2bc3:	shl    rcx,0x1
+    2bc7:	lea    r8,[rcx+0x1]
+    2bcb:	cmp    rcx,QWORD PTR [r15+0x48]
+    2bcf:	jae    6050 <cap_find_key+0x5470>
+    2bd5:	mov    r11,QWORD PTR [r15+0x40]
+    2bd9:	mov    QWORD PTR [r11+rcx*8],rdi
+    2bdd:	cmp    r8,QWORD PTR [r15+0x48]
+    2be1:	jae    6050 <cap_find_key+0x5470>
+    2be7:	mov    r11,QWORD PTR [r15+0x40]
+    2beb:	mov    QWORD PTR [r11+r8*8],rdx
+    2bef:	add    rsi,0x1
+    2bf3:	mov    rdi,rsi
+    2bf6:	shr    rdi,0x3
+    2bfa:	cmp    rdi,QWORD PTR [r15+0x8]
+    2bfe:	jae    6050 <cap_find_key+0x5470>
+    2c04:	mov    r11,QWORD PTR [r15+0x0]
+    2c08:	mov    rdx,QWORD PTR [r11+rdi*8]
+    2c0c:	mov    rdi,rsi
+    2c0f:	and    rdi,0x7
+    2c13:	shl    rdi,0x3
+    2c17:	mov    rax,rdx
+    2c1a:	mov    rcx,rdi
+    2c1d:	shr    rax,cl
+    2c20:	mov    rdx,rax
+    2c23:	and    rdx,0xff
+    2c2a:	cmp    rdx,0x3a
+    2c2e:	jne    2c3d <cap_find_key+0x205d>
+    2c34:	lea    rax,[rsi+0x1]
+    2c38:	jmp    2caf <cap_find_key+0x20cf>
+    2c3d:	mov    rbx,rsi
+    2c40:	cmp    rdx,0x21
+    2c44:	jae    2c55 <cap_find_key+0x2075>
+    2c4a:	mov    rdi,rsi
+    2c4d:	call   28d0 <cap_find_key+0x1cf0>
+    2c52:	mov    rbx,rax
+    2c55:	mov    rdi,rbx
+    2c58:	shr    rdi,0x3
+    2c5c:	cmp    rdi,QWORD PTR [r15+0x8]
+    2c60:	jae    6050 <cap_find_key+0x5470>
+    2c66:	mov    r11,QWORD PTR [r15+0x0]
+    2c6a:	mov    rsi,QWORD PTR [r11+rdi*8]
+    2c6e:	mov    rdi,rbx
+    2c71:	and    rdi,0x7
+    2c75:	shl    rdi,0x3
+    2c79:	mov    rax,rsi
+    2c7c:	mov    rcx,rdi
+    2c7f:	shr    rax,cl
+    2c82:	mov    rsi,rax
+    2c85:	and    rsi,0xff
+    2c8c:	cmp    rsi,0x3a
+    2c90:	je     2cab <cap_find_key+0x20cb>
+    2c96:	mov    rdi,rbx
+    2c99:	shl    rdi,0x8
+    2c9d:	or     rdi,0x1
+    2ca1:	xor    eax,eax
+    2ca3:	sub    rax,rdi
+    2ca6:	jmp    2caf <cap_find_key+0x20cf>
+    2cab:	lea    rax,[rbx+0x1]
+    2caf:	pop    r9
+    2cb1:	pop    r8
+    2cb3:	pop    r13
+    2cb5:	pop    r12
+    2cb7:	pop    rbx
+    2cb8:	add    r14,0x4000b0
+    2cbf:	ret
+    2cc0:	sub    r14,0x400188
+    2cc7:	js     104d <cap_find_key+0x46d>
+    2ccd:	test   r14d,0x200000
+    2cd4:	jne    104d <cap_find_key+0x46d>
+    2cda:	push   rbx
+    2cdb:	push   r12
+    2cdd:	push   r13
+    2cdf:	push   r8
+    2ce1:	push   r9
+    2ce3:	push   r10
+    2ce5:	push   rbp
+    2ce6:	mov    rbp,rsp
+    2ce9:	sub    rsp,0x70
+    2ced:	mov    QWORD PTR [rbp-0x8],rdi
+    2cf1:	mov    QWORD PTR [rbp-0x10],rsi
+    2cf5:	mov    rdi,QWORD PTR [rbp-0x8]
+    2cf9:	mov    rsi,QWORD PTR [rbp-0x10]
+    2cfd:	mov    r10,rsi
+    2d00:	movabs r11,0x3fffffffffffffff
+    2d0a:	and    r10,r11
+    2d0d:	mov    rax,rsi
+    2d10:	shr    rax,0x3e
+    2d14:	mov    QWORD PTR [rbp-0x20],rax
+    2d18:	mov    rax,QWORD PTR [rbp-0x20]
+    2d1c:	cmp    rax,0x1
+    2d20:	rex sete al
+    2d24:	rex movzx eax,al
+    2d28:	mov    QWORD PTR [rbp-0x28],rax
+    2d2c:	mov    rax,rdi
+    2d2f:	sub    rax,QWORD PTR [rbp-0x20]
+    2d33:	mov    QWORD PTR [rbp-0x30],rax
+    2d37:	mov    rax,r10
+    2d3a:	shl    rax,0x1
+    2d3e:	mov    QWORD PTR [rbp-0x38],rax
+    2d42:	mov    rax,QWORD PTR [rbp-0x38]
+    2d46:	add    rax,0x1
+    2d4a:	mov    QWORD PTR [rbp-0x40],rax
+    2d4e:	mov    rax,QWORD PTR [rbp-0x30]
+    2d52:	movabs r11,0x700000000000000
+    2d5c:	or     rax,r11
+    2d5f:	mov    QWORD PTR [rbp-0x48],rax
+    2d63:	mov    rsi,rdi
+    2d66:	shr    rsi,0x3
+    2d6a:	cmp    rsi,QWORD PTR [r15+0x8]
+    2d6e:	jae    6050 <cap_find_key+0x5470>
+    2d74:	mov    r11,QWORD PTR [r15+0x0]
+    2d78:	mov    rdx,QWORD PTR [r11+rsi*8]
+    2d7c:	add    rsi,0x1
+    2d80:	cmp    rsi,QWORD PTR [r15+0x8]
+    2d84:	jae    6050 <cap_find_key+0x5470>
+    2d8a:	mov    r11,QWORD PTR [r15+0x0]
+    2d8e:	mov    rcx,QWORD PTR [r11+rsi*8]
+    2d92:	mov    rsi,rdi
+    2d95:	and    rsi,0x7
+    2d99:	shl    rsi,0x3
+    2d9d:	mov    rax,rdx
+    2da0:	push   rcx
+    2da1:	mov    rcx,rsi
+    2da4:	shr    rax,cl
+    2da7:	pop    rcx
+    2da8:	mov    rdx,rax
+    2dab:	mov    eax,0x3f
+    2db0:	sub    rax,rsi
+    2db3:	mov    QWORD PTR [rbp-0x50],rax
+    2db7:	mov    rax,rcx
+    2dba:	mov    rcx,QWORD PTR [rbp-0x50]
+    2dbe:	shl    rax,cl
+    2dc1:	mov    rcx,rax
+    2dc4:	shl    rcx,0x1
+    2dc8:	or     rdx,rcx
+    2dcb:	mov    rsi,rdx
+    2dce:	and    rsi,0xff
+    2dd5:	cmp    rsi,0x30
+    2dd9:	rex sete cl
+    2ddd:	rex movzx ecx,cl
+    2de1:	mov    r9,rdi
+    2de4:	mov    r8,rdi
+    2de7:	xor    r13d,r13d
+    2dea:	xor    ebx,ebx
+    2dec:	xor    r12d,r12d
+    2def:	test   rcx,rcx
+    2df2:	je     2e14 <cap_find_key+0x2234>
+    2df8:	lea    r9,[rdi+0x1]
+    2dfc:	mov    ebx,0x1
+    2e01:	shr    rdx,0x8
+    2e05:	mov    r12,rdx
+    2e08:	and    r12,0xff
+    2e0f:	jmp    2e14 <cap_find_key+0x2234>
+    2e14:	mov    rdi,rcx
+    2e17:	xor    edi,0x1
+    2e1a:	test   rdi,rdi
+    2e1d:	je     3045 <cap_find_key+0x2465>
+    2e23:	mov    edi,0x40
+    2e28:	mov    rsi,r8
+    2e2b:	shr    rsi,0x3
+    2e2f:	cmp    rsi,QWORD PTR [r15+0x8]
+    2e33:	jae    6050 <cap_find_key+0x5470>
+    2e39:	mov    r11,QWORD PTR [r15+0x0]
+    2e3d:	mov    rdx,QWORD PTR [r11+rsi*8]
+    2e41:	add    rsi,0x1
+    2e45:	cmp    rsi,QWORD PTR [r15+0x8]
+    2e49:	jae    6050 <cap_find_key+0x5470>
+    2e4f:	mov    r11,QWORD PTR [r15+0x0]
+    2e53:	mov    rax,QWORD PTR [r11+rsi*8]
+    2e57:	mov    QWORD PTR [rbp-0x50],rax
+    2e5b:	mov    rsi,r8
+    2e5e:	and    rsi,0x7
+    2e62:	shl    rsi,0x3
+    2e66:	mov    rax,rdx
+    2e69:	push   rcx
+    2e6a:	mov    rcx,rsi
+    2e6d:	shr    rax,cl
+    2e70:	pop    rcx
+    2e71:	mov    rdx,rax
+    2e74:	mov    eax,0x3f
+    2e79:	sub    rax,rsi
+    2e7c:	mov    QWORD PTR [rbp-0x58],rax
+    2e80:	mov    rax,QWORD PTR [rbp-0x50]
+    2e84:	push   rcx
+    2e85:	mov    rcx,QWORD PTR [rbp-0x58]
+    2e89:	shl    rax,cl
+    2e8c:	pop    rcx
+    2e8d:	mov    rsi,rax
+    2e90:	shl    rsi,0x1
+    2e94:	or     rdx,rsi
+    2e97:	mov    rsi,rdx
+    2e9a:	movabs r11,0x3030303030303030
+    2ea4:	xor    rsi,r11
+    2ea7:	mov    rax,rsi
+    2eaa:	movabs r11,0x7f7f7f7f7f7f7f7f
+    2eb4:	and    rax,r11
+    2eb7:	movabs r11,0x7676767676767676
+    2ec1:	add    rax,r11
+    2ec4:	or     rax,rsi
+    2ec7:	movabs r11,0x8080808080808080
+    2ed1:	and    rax,r11
+    2ed4:	mov    QWORD PTR [rbp-0x50],rax
+    2ed8:	mov    rax,QWORD PTR [rbp-0x50]
+    2edc:	sub    rax,0x1
+    2ee0:	mov    QWORD PTR [rbp-0x58],rax
+    2ee4:	mov    rax,QWORD PTR [rbp-0x50]
+    2ee8:	xor    rax,0xffffffffffffffff
+    2eec:	and    rax,QWORD PTR [rbp-0x58]
+    2ef0:	mov    QWORD PTR [rbp-0x50],rax
+    2ef4:	mov    rax,QWORD PTR [rbp-0x50]
+    2ef8:	shr    rax,0x7
+    2efc:	movabs r11,0x101010101010101
+    2f06:	and    rax,r11
+    2f09:	movabs r11,0x101010101010101
+    2f13:	imul   rax,r11
+    2f17:	mov    QWORD PTR [rbp-0x50],rax
+    2f1b:	mov    rax,QWORD PTR [rbp-0x50]
+    2f1f:	shr    rax,0x38
+    2f23:	mov    QWORD PTR [rbp-0x58],rax
+    2f27:	mov    r12,rdx
+    2f2a:	and    r12,0xff
+    2f31:	mov    rax,QWORD PTR [rbp-0x58]
+    2f35:	cmp    rax,0x0
+    2f39:	je     3045 <cap_find_key+0x2465>
+    2f3f:	mov    eax,0x8
+    2f44:	sub    rax,QWORD PTR [rbp-0x58]
+    2f48:	mov    QWORD PTR [rbp-0x50],rax
+    2f4c:	mov    rax,QWORD PTR [rbp-0x50]
+    2f50:	shl    rax,0x3
+    2f54:	mov    QWORD PTR [rbp-0x60],rax
+    2f58:	mov    rax,rsi
+    2f5b:	push   rcx
+    2f5c:	mov    rcx,QWORD PTR [rbp-0x60]
+    2f60:	shl    rax,cl
+    2f63:	pop    rcx
+    2f64:	mov    rsi,rax
+    2f67:	movabs r11,0xf0f0f0f0f0f0f0f
+    2f71:	and    rsi,r11
+    2f74:	imul   rsi,rsi,0xa01
+    2f7b:	shr    rsi,0x8
+    2f7f:	movabs r11,0xff00ff00ff00ff
+    2f89:	and    rsi,r11
+    2f8c:	imul   rsi,rsi,0x640001
+    2f93:	shr    rsi,0x10
+    2f97:	movabs r11,0xffff0000ffff
+    2fa1:	and    rsi,r11
+    2fa4:	movabs r11,0x271000000001
+    2fae:	imul   rsi,r11
+    2fb2:	shr    rsi,0x20
+    2fb6:	mov    rax,QWORD PTR [rbp-0x58]
+    2fba:	shl    rax,0x3
+    2fbe:	mov    QWORD PTR [rbp-0x60],rax
+    2fc2:	mov    rax,rdx
+    2fc5:	push   rcx
+    2fc6:	mov    rcx,QWORD PTR [rbp-0x60]
+    2fca:	shr    rax,cl
+    2fcd:	pop    rcx
+    2fce:	mov    rdx,rax
+    2fd1:	mov    r12,rdx
+    2fd4:	and    r12,0xff
+    2fdb:	mov    rax,QWORD PTR [rbp-0x60]
+    2fdf:	cmp    rax,0x90
+    2fe6:	ja     6050 <cap_find_key+0x5470>
+    2fec:	lea    r11,[rip+0x68bd]        # 98b0 <cap_find_key+0x8cd0>
+    2ff3:	mov    rdx,QWORD PTR [r11+rax*1]
+    2ff7:	imul   rdx,r13
+    2ffb:	lea    r13,[rdx+rsi*1]
+    2fff:	mov    rsi,rbx
+    3002:	add    rsi,QWORD PTR [rbp-0x58]
+    3006:	mov    rbx,rsi
+    3009:	mov    r9,r8
+    300c:	add    r9,QWORD PTR [rbp-0x58]
+    3010:	mov    rax,QWORD PTR [rbp-0x58]
+    3014:	cmp    rax,0x8
+    3018:	jl     3045 <cap_find_key+0x2465>
+    301e:	cmp    rsi,0x13
+    3022:	jg     3045 <cap_find_key+0x2465>
+    3028:	add    r8,0x8
+    302c:	test   rdi,rdi
+    302f:	jne    303d <cap_find_key+0x245d>
+    3031:	mov    edi,0x46
+    3036:	jmp    QWORD PTR [r15+0xe00]
+    303d:	dec    rdi
+    3040:	jmp    2e28 <cap_find_key+0x2248>
+    3045:	mov    rdi,rbx
+    3048:	cmp    rdi,0x0
+    304c:	je     3596 <cap_find_key+0x29b6>
+    3052:	cmp    rdi,0x12
+    3056:	jg     3596 <cap_find_key+0x29b6>
+    305c:	mov    QWORD PTR [rbp-0x58],r9
+    3060:	lea    rsi,[r12-0x30]
+    3065:	cmp    rsi,0xa
+    3069:	jb     3596 <cap_find_key+0x29b6>
+    306f:	mov    rsi,r12
+    3072:	or     rsi,0x20
+    3076:	cmp    rsi,0x65
+    307a:	je     3596 <cap_find_key+0x29b6>
+    3080:	cmp    r12,0x2e
+    3084:	jne    3534 <cap_find_key+0x2954>
+    308a:	mov    rsi,QWORD PTR [rbp-0x58]
+    308e:	add    rsi,0x1
+    3092:	mov    r9,rsi
+    3095:	mov    r8,rsi
+    3098:	mov    esi,0x40
+    309d:	mov    rdx,r8
+    30a0:	shr    rdx,0x3
+    30a4:	cmp    rdx,QWORD PTR [r15+0x8]
+    30a8:	jae    6050 <cap_find_key+0x5470>
+    30ae:	mov    r11,QWORD PTR [r15+0x0]
+    30b2:	mov    rax,QWORD PTR [r11+rdx*8]
+    30b6:	mov    QWORD PTR [rbp-0x60],rax
+    30ba:	add    rdx,0x1
+    30be:	cmp    rdx,QWORD PTR [r15+0x8]
+    30c2:	jae    6050 <cap_find_key+0x5470>
+    30c8:	mov    r11,QWORD PTR [r15+0x0]
+    30cc:	mov    rax,QWORD PTR [r11+rdx*8]
+    30d0:	mov    QWORD PTR [rbp-0x50],rax
+    30d4:	mov    rdx,r8
+    30d7:	and    rdx,0x7
+    30db:	shl    rdx,0x3
+    30df:	mov    rax,QWORD PTR [rbp-0x60]
+    30e3:	push   rcx
+    30e4:	mov    rcx,rdx
+    30e7:	shr    rax,cl
+    30ea:	pop    rcx
+    30eb:	mov    QWORD PTR [rbp-0x68],rax
+    30ef:	mov    eax,0x3f
+    30f4:	sub    rax,rdx
+    30f7:	mov    QWORD PTR [rbp-0x60],rax
+    30fb:	mov    rax,QWORD PTR [rbp-0x50]
+    30ff:	push   rcx
+    3100:	mov    rcx,QWORD PTR [rbp-0x60]
+    3104:	shl    rax,cl
+    3107:	pop    rcx
+    3108:	mov    rdx,rax
+    310b:	shl    rdx,0x1
+    310f:	or     rdx,QWORD PTR [rbp-0x68]
+    3113:	mov    rax,rdx
+    3116:	movabs r11,0x3030303030303030
+    3120:	xor    rax,r11
+    3123:	mov    QWORD PTR [rbp-0x68],rax
+    3127:	mov    rax,QWORD PTR [rbp-0x68]
+    312b:	movabs r11,0x7f7f7f7f7f7f7f7f
+    3135:	and    rax,r11
+    3138:	movabs r11,0x7676767676767676
+    3142:	add    rax,r11
+    3145:	or     rax,QWORD PTR [rbp-0x68]
+    3149:	movabs r11,0x8080808080808080
+    3153:	and    rax,r11
+    3156:	mov    QWORD PTR [rbp-0x50],rax
+    315a:	mov    rax,QWORD PTR [rbp-0x50]
+    315e:	sub    rax,0x1
+    3162:	mov    QWORD PTR [rbp-0x60],rax
+    3166:	mov    rax,QWORD PTR [rbp-0x50]
+    316a:	xor    rax,0xffffffffffffffff
+    316e:	and    rax,QWORD PTR [rbp-0x60]
+    3172:	mov    QWORD PTR [rbp-0x50],rax
+    3176:	mov    rax,QWORD PTR [rbp-0x50]
+    317a:	shr    rax,0x7
+    317e:	movabs r11,0x101010101010101
+    3188:	and    rax,r11
+    318b:	movabs r11,0x101010101010101
+    3195:	imul   rax,r11
+    3199:	mov    QWORD PTR [rbp-0x50],rax
+    319d:	mov    rax,QWORD PTR [rbp-0x50]
+    31a1:	shr    rax,0x38
+    31a5:	mov    QWORD PTR [rbp-0x60],rax
+    31a9:	mov    r12,rdx
+    31ac:	and    r12,0xff
+    31b3:	mov    rax,QWORD PTR [rbp-0x60]
+    31b7:	cmp    rax,0x0
+    31bb:	je     32e4 <cap_find_key+0x2704>
+    31c1:	mov    eax,0x8
+    31c6:	sub    rax,QWORD PTR [rbp-0x60]
+    31ca:	mov    QWORD PTR [rbp-0x50],rax
+    31ce:	mov    rax,QWORD PTR [rbp-0x50]
+    31d2:	shl    rax,0x3
+    31d6:	mov    QWORD PTR [rbp-0x70],rax
+    31da:	mov    rax,QWORD PTR [rbp-0x68]
+    31de:	push   rcx
+    31df:	mov    rcx,QWORD PTR [rbp-0x70]
+    31e3:	shl    rax,cl
+    31e6:	pop    rcx
+    31e7:	movabs r11,0xf0f0f0f0f0f0f0f
+    31f1:	and    rax,r11
+    31f4:	imul   rax,rax,0xa01
+    31fb:	mov    QWORD PTR [rbp-0x68],rax
+    31ff:	mov    rax,QWORD PTR [rbp-0x68]
+    3203:	shr    rax,0x8
+    3207:	movabs r11,0xff00ff00ff00ff
+    3211:	and    rax,r11
+    3214:	imul   rax,rax,0x640001
+    321b:	mov    QWORD PTR [rbp-0x68],rax
+    321f:	mov    rax,QWORD PTR [rbp-0x68]
+    3223:	shr    rax,0x10
+    3227:	movabs r11,0xffff0000ffff
+    3231:	and    rax,r11
+    3234:	movabs r11,0x271000000001
+    323e:	imul   rax,r11
+    3242:	mov    QWORD PTR [rbp-0x68],rax
+    3246:	mov    rax,QWORD PTR [rbp-0x68]
+    324a:	shr    rax,0x20
+    324e:	mov    QWORD PTR [rbp-0x70],rax
+    3252:	mov    rax,QWORD PTR [rbp-0x60]
+    3256:	shl    rax,0x3
+    325a:	mov    QWORD PTR [rbp-0x68],rax
+    325e:	mov    rax,rdx
+    3261:	push   rcx
+    3262:	mov    rcx,QWORD PTR [rbp-0x68]
+    3266:	shr    rax,cl
+    3269:	pop    rcx
+    326a:	mov    rdx,rax
+    326d:	mov    r12,rdx
+    3270:	and    r12,0xff
+    3277:	mov    rax,QWORD PTR [rbp-0x68]
+    327b:	cmp    rax,0x90
+    3282:	ja     6050 <cap_find_key+0x5470>
+    3288:	lea    r11,[rip+0x6621]        # 98b0 <cap_find_key+0x8cd0>
+    328f:	mov    rdx,QWORD PTR [r11+rax*1]
+    3293:	imul   rdx,r13
+    3297:	mov    r13,rdx
+    329a:	add    r13,QWORD PTR [rbp-0x70]
+    329e:	mov    rdx,rbx
+    32a1:	add    rdx,QWORD PTR [rbp-0x60]
+    32a5:	mov    rbx,rdx
+    32a8:	mov    r9,r8
+    32ab:	add    r9,QWORD PTR [rbp-0x60]
+    32af:	mov    rax,QWORD PTR [rbp-0x60]
+    32b3:	cmp    rax,0x8
+    32b7:	jl     32e4 <cap_find_key+0x2704>
+    32bd:	cmp    rdx,0x13
+    32c1:	jg     32e4 <cap_find_key+0x2704>
+    32c7:	add    r8,0x8
+    32cb:	test   rsi,rsi
+    32ce:	jne    32dc <cap_find_key+0x26fc>
+    32d0:	mov    edi,0x46
+    32d5:	jmp    QWORD PTR [r15+0xe00]
+    32dc:	dec    rsi
+    32df:	jmp    309d <cap_find_key+0x24bd>
+    32e4:	mov    rsi,rbx
+    32e7:	sub    rsi,rdi
+    32ea:	cmp    rsi,0x0
+    32ee:	je     3596 <cap_find_key+0x29b6>
+    32f4:	cmp    rbx,0x13
+    32f8:	jg     3596 <cap_find_key+0x29b6>
+    32fe:	mov    rdi,r12
+    3301:	or     rdi,0x20
+    3305:	cmp    rdi,0x65
+    3309:	je     3596 <cap_find_key+0x29b6>
+    330f:	xor    eax,eax
+    3311:	mov    QWORD PTR [rbp-0x18],rax
+    3315:	cmp    r13,0x0
+    3319:	je     34e0 <cap_find_key+0x2900>
+    331f:	mov    rax,0xffffffffffffffff
+    3326:	mov    QWORD PTR [rbp-0x18],rax
+    332a:	movabs r11,0x20000000000000
+    3334:	cmp    r13,r11
+    3337:	setb   dil
+    333b:	movzx  edi,dil
+    333f:	cmp    rsi,0x13
+    3343:	rex setl dl
+    3347:	rex movzx edx,dl
+    334b:	and    rdi,rdx
+    334e:	test   rdi,rdi
+    3351:	je     34bb <cap_find_key+0x28db>
+    3357:	and    ecx,0x1
+    335a:	mov    rdi,rbx
+    335d:	sub    rdi,rcx
+    3360:	sub    rdi,0x1
+    3364:	imul   rdi,rdi,0x3526a
+    336b:	shr    rdi,0x10
+    336f:	imul   rdx,rsi,0x3526a
+    3376:	shr    rdx,0x10
+    337a:	mov    ecx,0x35
+    337f:	sub    rcx,rdi
+    3382:	add    rcx,rdx
+    3385:	cmp    rcx,0x7d
+    3389:	jae    34bb <cap_find_key+0x28db>
+    338f:	cvtsi2sd xmm2,r13
+    3394:	mov    rdi,rsi
+    3397:	shl    rdi,0x3
+    339b:	cmp    rdi,0x90
+    33a2:	ja     6050 <cap_find_key+0x5470>
+    33a8:	lea    r11,[rip+0x6501]        # 98b0 <cap_find_key+0x8cd0>
+    33af:	mov    rdx,QWORD PTR [r11+rdi*1]
+    33b3:	cvtsi2sd xmm3,rdx
+    33b8:	divsd  xmm2,xmm3
+    33bc:	mov    rdi,rcx
+    33bf:	shr    rdi,0x1
+    33c3:	mov    rdx,rcx
+    33c6:	and    rdx,0x1
+    33ca:	mov    eax,0x1
+    33cf:	push   rcx
+    33d0:	mov    rcx,rdi
+    33d3:	shl    rax,cl
+    33d6:	pop    rcx
+    33d7:	mov    QWORD PTR [rbp-0x60],rax
+    33db:	mov    eax,0x1
+    33e0:	push   rcx
+    33e1:	mov    rcx,rdx
+    33e4:	shl    rax,cl
+    33e7:	pop    rcx
+    33e8:	mov    rdi,rax
+    33eb:	cvtsi2sd xmm3,QWORD PTR [rbp-0x60]
+    33f1:	cvtsi2sd xmm4,rdi
+    33f6:	mulsd  xmm2,xmm3
+    33fa:	mulsd  xmm2,xmm3
+    33fe:	mulsd  xmm2,xmm4
+    3402:	movaps xmm0,xmm2
+    3405:	movabs rax,0xc3e0000000000000
+    340f:	movq   xmm1,rax
+    3414:	ucomisd xmm0,xmm1
+    3418:	jae    3426 <cap_find_key+0x2846>
+    341a:	mov    edi,0x49
+    341f:	jmp    QWORD PTR [r15+0xe00]
+    3426:	movabs rax,0x43e0000000000000
+    3430:	movq   xmm1,rax
+    3435:	ucomisd xmm1,xmm0
+    3439:	ja     3447 <cap_find_key+0x2867>
+    343b:	mov    edi,0x49
+    3440:	jmp    QWORD PTR [r15+0xe00]
+    3447:	cvttsd2si rdi,xmm0
+    344c:	movabs r11,0x10000000000000
+    3456:	cmp    rdi,r11
+    3459:	jb     34bb <cap_find_key+0x28db>
+    345f:	mov    rdx,rdi
+    3462:	shr    rdx,0x35
+    3466:	shl    rdx,0x3
+    346a:	cmp    rdx,0xf8
+    3471:	ja     6050 <cap_find_key+0x5470>
+    3477:	lea    r11,[rip+0x64ca]        # 9948 <cap_find_key+0x8d68>
+    347e:	mov    rax,QWORD PTR [r11+rdx*1]
+    3482:	mov    QWORD PTR [rbp-0x60],rax
+    3486:	mov    rax,rdi
+    3489:	push   rcx
+    348a:	mov    rcx,QWORD PTR [rbp-0x60]
+    348e:	shr    rax,cl
+    3491:	pop    rcx
+    3492:	mov    rdi,rax
+    3495:	movabs r11,0x10000000000000
+    349f:	sub    rdi,r11
+    34a2:	mov    rdx,QWORD PTR [rbp-0x60]
+    34a6:	add    rdx,0x433
+    34ad:	sub    rdx,rcx
+    34b0:	shl    rdx,0x34
+    34b4:	or     rdx,rdi
+    34b7:	mov    QWORD PTR [rbp-0x18],rdx
+    34bb:	mov    rdi,QWORD PTR [rbp-0x18]
+    34bf:	cmp    rdi,0x0
+    34c3:	jge    34e0 <cap_find_key+0x2900>
+    34c9:	xor    edi,edi
+    34cb:	sub    rdi,rsi
+    34ce:	mov    rsi,rdi
+    34d1:	mov    rdi,r13
+    34d4:	call   1240 <cap_find_key+0x660>
+    34d9:	mov    rdi,rax
+    34dc:	mov    QWORD PTR [rbp-0x18],rdi
+    34e0:	mov    rdi,QWORD PTR [rbp-0x18]
+    34e4:	mov    rsi,QWORD PTR [rbp-0x20]
+    34e8:	shl    rsi,0x3f
+    34ec:	or     rdi,rsi
+    34ef:	mov    rsi,QWORD PTR [rbp-0x48]
+    34f3:	movabs r11,0x2000000000000
+    34fd:	or     rsi,r11
+    3500:	mov    rax,QWORD PTR [rbp-0x38]
+    3504:	cmp    rax,QWORD PTR [r15+0x48]
+    3508:	jae    6050 <cap_find_key+0x5470>
+    350e:	mov    r11,QWORD PTR [r15+0x40]
+    3512:	mov    QWORD PTR [r11+rax*8],rsi
+    3516:	mov    rax,QWORD PTR [rbp-0x40]
+    351a:	cmp    rax,QWORD PTR [r15+0x48]
+    351e:	jae    6050 <cap_find_key+0x5470>
+    3524:	mov    r11,QWORD PTR [r15+0x40]
+    3528:	mov    QWORD PTR [r11+rax*8],rdi
+    352c:	mov    rax,r9
+    352f:	jmp    35a2 <cap_find_key+0x29c2>
+    3534:	cmp    r13,0x0
+    3538:	sete   dil
+    353c:	movzx  edi,dil
+    3540:	and    rdi,QWORD PTR [rbp-0x28]
+    3544:	test   rdi,rdi
+    3547:	jne    3596 <cap_find_key+0x29b6>
+    354d:	xor    edi,edi
+    354f:	sub    rdi,QWORD PTR [rbp-0x20]
+    3553:	xor    rdi,r13
+    3556:	add    rdi,QWORD PTR [rbp-0x20]
+    355a:	mov    rax,QWORD PTR [rbp-0x38]
+    355e:	cmp    rax,QWORD PTR [r15+0x48]
+    3562:	jae    6050 <cap_find_key+0x5470>
+    3568:	mov    r11,QWORD PTR [r15+0x40]
+    356c:	lea    r11,[r11+rax*8]
+    3570:	mov    rax,QWORD PTR [rbp-0x48]
+    3574:	mov    QWORD PTR [r11],rax
+    3577:	mov    rax,QWORD PTR [rbp-0x40]
+    357b:	cmp    rax,QWORD PTR [r15+0x48]
+    357f:	jae    6050 <cap_find_key+0x5470>
+    3585:	mov    r11,QWORD PTR [r15+0x40]
+    3589:	mov    QWORD PTR [r11+rax*8],rdi
+    358d:	mov    rax,QWORD PTR [rbp-0x58]
+    3591:	jmp    35a2 <cap_find_key+0x29c2>
+    3596:	mov    rsi,r10
+    3599:	mov    rdi,QWORD PTR [rbp-0x30]
+    359d:	call   1f10 <cap_find_key+0x1330>
+    35a2:	mov    rsp,rbp
+    35a5:	pop    rbp
+    35a6:	pop    r10
+    35a8:	pop    r9
+    35aa:	pop    r8
+    35ac:	pop    r13
+    35ae:	pop    r12
+    35b0:	pop    rbx
+    35b1:	add    r14,0x400188
+    35b8:	ret
+    35b9:	nop
+    35ba:	nop
+    35bb:	nop
+    35bc:	nop
+    35bd:	nop
+    35be:	nop
+    35bf:	nop
+    35c0:	sub    r14,0x4001b5
+    35c7:	js     104d <cap_find_key+0x46d>
+    35cd:	test   r14d,0x200000
+    35d4:	jne    104d <cap_find_key+0x46d>
+    35da:	push   rbx
+    35db:	push   r12
+    35dd:	push   r13
+    35df:	push   r8
+    35e1:	push   r9
+    35e3:	push   r10
+    35e5:	push   rbp
+    35e6:	mov    rbp,rsp
+    35e9:	sub    rsp,0xa0
+    35f0:	mov    QWORD PTR [rbp-0x8],rdi
+    35f4:	mov    QWORD PTR [rbp-0x10],rsi
+    35f8:	mov    r8,QWORD PTR [rbp-0x8]
+    35fc:	mov    r9,QWORD PTR [rbp-0x10]
+    3600:	mov    r10,r9
+    3603:	movabs r11,0xffffffffffffff
+    360d:	and    r10,r11
+    3610:	mov    rax,r9
+    3613:	shr    rax,0x3e
+    3617:	and    rax,0x1
+    361b:	mov    QWORD PTR [rbp-0x48],rax
+    361f:	shr    r9,0x3d
+    3623:	and    r9,0x1
+    3627:	mov    QWORD PTR [rbp-0x18],r8
+    362b:	mov    rax,QWORD PTR [rbp-0x48]
+    362f:	mov    QWORD PTR [rbp-0x20],rax
+    3633:	mov    rbx,r10
+    3636:	xor    edx,edx
+    3638:	mov    QWORD PTR [rbp-0x28],r9
+    363c:	xor    eax,eax
+    363e:	mov    QWORD PTR [rbp-0x30],rax
+    3642:	mov    r8d,0x40
+    3648:	mov    r9,QWORD PTR [rbp-0x18]
+    364c:	mov    r10,QWORD PTR [rbp-0x20]
+    3650:	mov    rax,r9
+    3653:	shr    rax,0x3
+    3657:	mov    QWORD PTR [rbp-0x48],rax
+    365b:	mov    rax,QWORD PTR [rbp-0x48]
+    365f:	cmp    rax,QWORD PTR [r15+0x8]
+    3663:	jae    6050 <cap_find_key+0x5470>
+    3669:	mov    r11,QWORD PTR [r15+0x0]
+    366d:	mov    rax,QWORD PTR [r11+rax*8]
+    3671:	mov    QWORD PTR [rbp-0x50],rax
+    3675:	mov    rax,QWORD PTR [rbp-0x48]
+    3679:	add    rax,0x1
+    367d:	mov    QWORD PTR [rbp-0x58],rax
+    3681:	mov    rax,QWORD PTR [rbp-0x58]
+    3685:	cmp    rax,QWORD PTR [r15+0x8]
+    3689:	jae    6050 <cap_find_key+0x5470>
+    368f:	mov    r11,QWORD PTR [r15+0x0]
+    3693:	mov    rax,QWORD PTR [r11+rax*8]
+    3697:	mov    QWORD PTR [rbp-0x48],rax
+    369b:	mov    rax,r9
+    369e:	and    rax,0x7
+    36a2:	mov    QWORD PTR [rbp-0x58],rax
+    36a6:	mov    rax,QWORD PTR [rbp-0x58]
+    36aa:	shl    rax,0x3
+    36ae:	mov    QWORD PTR [rbp-0x60],rax
+    36b2:	mov    rax,QWORD PTR [rbp-0x50]
+    36b6:	push   rcx
+    36b7:	mov    rcx,QWORD PTR [rbp-0x60]
+    36bb:	shr    rax,cl
+    36be:	pop    rcx
+    36bf:	mov    QWORD PTR [rbp-0x58],rax
+    36c3:	mov    rax,QWORD PTR [rbp-0x60]
+    36c7:	cmp    rax,0x38
+    36ce:	ja     6050 <cap_find_key+0x5470>
+    36d4:	lea    r11,[rip+0x696d]        # a048 <cap_find_key+0x9468>
+    36db:	mov    rax,QWORD PTR [r11+rax*1]
+    36df:	imul   rax,QWORD PTR [rbp-0x48]
+    36e4:	or     rax,QWORD PTR [rbp-0x58]
+    36e8:	mov    QWORD PTR [rbp-0x48],rax
+    36ec:	mov    rax,QWORD PTR [rbp-0x48]
+    36f0:	movabs r11,0x3030303030303030
+    36fa:	xor    rax,r11
+    36fd:	mov    QWORD PTR [rbp-0x58],rax
+    3701:	mov    rax,QWORD PTR [rbp-0x58]
+    3705:	movabs r11,0x7676767676767676
+    370f:	add    rax,r11
+    3712:	or     rax,QWORD PTR [rbp-0x58]
+    3716:	movabs r11,0x8080808080808080
+    3720:	and    rax,r11
+    3723:	mov    QWORD PTR [rbp-0x60],rax
+    3727:	xor    eax,eax
+    3729:	sub    rax,QWORD PTR [rbp-0x60]
+    372d:	and    rax,QWORD PTR [rbp-0x60]
+    3731:	movabs r11,0x1e2feb89414c343d
+    373b:	imul   rax,r11
+    373f:	mov    QWORD PTR [rbp-0x60],rax
+    3743:	mov    rax,QWORD PTR [rbp-0x60]
+    3747:	shr    rax,0x3a
+    374b:	mov    QWORD PTR [rbp-0x50],rax
+    374f:	mov    rax,QWORD PTR [rbp-0x50]
+    3753:	shl    rax,0x3
+    3757:	mov    QWORD PTR [rbp-0x60],rax
+    375b:	mov    rax,QWORD PTR [rbp-0x60]
+    375f:	cmp    rax,0x1f8
+    3766:	ja     6050 <cap_find_key+0x5470>
+    376c:	lea    r11,[rip+0x66d5]        # 9e48 <cap_find_key+0x9268>
+    3773:	mov    rax,QWORD PTR [r11+rax*1]
+    3777:	mov    QWORD PTR [rbp-0x50],rax
+    377b:	mov    rax,QWORD PTR [rbp-0x50]
+    377f:	sub    rax,0x8
+    3783:	mov    QWORD PTR [rbp-0x68],rax
+    3787:	mov    rax,QWORD PTR [rbp-0x68]
+    378b:	cmp    rax,0x38
+    378f:	jae    44ac <cap_find_key+0x38cc>
+    3795:	mov    rax,QWORD PTR [rbp-0x60]
+    3799:	cmp    rax,0x1f8
+    37a0:	ja     6050 <cap_find_key+0x5470>
+    37a6:	lea    r11,[rip+0x629b]        # 9a48 <cap_find_key+0x8e68>
+    37ad:	mov    rax,QWORD PTR [r11+rax*1]
+    37b1:	imul   rax,QWORD PTR [rbp-0x58]
+    37b6:	imul   rax,rax,0xa01
+    37bd:	mov    QWORD PTR [rbp-0x60],rax
+    37c1:	mov    rax,QWORD PTR [rbp-0x60]
+    37c5:	shr    rax,0x8
+    37c9:	movabs r11,0xff00ff00ff00ff
+    37d3:	and    rax,r11
+    37d6:	imul   rax,rax,0x640001
+    37dd:	mov    QWORD PTR [rbp-0x60],rax
+    37e1:	mov    rax,QWORD PTR [rbp-0x60]
+    37e5:	shr    rax,0x10
+    37e9:	movabs r11,0xffff0000ffff
+    37f3:	and    rax,r11
+    37f6:	movabs r11,0x271000000001
+    3800:	imul   rax,r11
+    3804:	mov    QWORD PTR [rbp-0x60],rax
+    3808:	mov    rax,QWORD PTR [rbp-0x60]
+    380c:	shr    rax,0x20
+    3810:	mov    QWORD PTR [rbp-0x68],rax
+    3814:	mov    rax,QWORD PTR [rbp-0x58]
+    3818:	and    rax,0xff
+    381f:	mov    QWORD PTR [rbp-0x60],rax
+    3823:	mov    rax,QWORD PTR [rbp-0x48]
+    3827:	push   rcx
+    3828:	mov    rcx,QWORD PTR [rbp-0x50]
+    382c:	shr    rax,cl
+    382f:	pop    rcx
+    3830:	and    rax,0xff
+    3837:	mov    QWORD PTR [rbp-0x48],rax
+    383b:	mov    rax,QWORD PTR [rbp-0x60]
+    383f:	cmp    rax,0x0
+    3843:	rex sete al
+    3847:	rex movzx eax,al
+    384b:	mov    QWORD PTR [rbp-0x58],rax
+    384f:	mov    rax,QWORD PTR [rbp-0x50]
+    3853:	cmp    rax,0x8
+    3857:	rex setg al
+    385b:	rex movzx eax,al
+    385f:	mov    QWORD PTR [rbp-0x60],rax
+    3863:	mov    rax,QWORD PTR [rbp-0x58]
+    3867:	and    rax,QWORD PTR [rbp-0x60]
+    386b:	mov    QWORD PTR [rbp-0x70],rax
+    386f:	mov    rax,QWORD PTR [rbp-0x70]
+    3873:	test   rax,rax
+    3876:	jne    44ac <cap_find_key+0x38cc>
+    387c:	mov    rax,QWORD PTR [rbp-0x50]
+    3880:	shr    rax,0x3
+    3884:	mov    QWORD PTR [rbp-0x70],rax
+    3888:	mov    rax,QWORD PTR [rbp-0x48]
+    388c:	cmp    rax,0x2e
+    3890:	rex sete al
+    3894:	rex movzx eax,al
+    3898:	mov    QWORD PTR [rbp-0x50],rax
+    389c:	mov    rax,r9
+    389f:	sub    rax,r10
+    38a2:	movabs r11,0x700000000000000
+    38ac:	or     rax,r11
+    38af:	mov    QWORD PTR [rbp-0x60],rax
+    38b3:	mov    rax,QWORD PTR [rbp-0x50]
+    38b7:	test   rax,rax
+    38ba:	je     4299 <cap_find_key+0x36b9>
+    38c0:	mov    rax,r9
+    38c3:	add    rax,QWORD PTR [rbp-0x70]
+    38c7:	add    rax,0x1
+    38cb:	mov    QWORD PTR [rbp-0x50],rax
+    38cf:	mov    rax,QWORD PTR [rbp-0x50]
+    38d3:	shr    rax,0x3
+    38d7:	mov    QWORD PTR [rbp-0x78],rax
+    38db:	mov    rax,QWORD PTR [rbp-0x78]
+    38df:	cmp    rax,QWORD PTR [r15+0x8]
+    38e3:	jae    6050 <cap_find_key+0x5470>
+    38e9:	mov    r11,QWORD PTR [r15+0x0]
+    38ed:	mov    rax,QWORD PTR [r11+rax*8]
+    38f1:	mov    QWORD PTR [rbp-0x80],rax
+    38f5:	mov    rax,QWORD PTR [rbp-0x78]
+    38f9:	add    rax,0x1
+    38fd:	mov    QWORD PTR [rbp-0x88],rax
+    3904:	mov    rax,QWORD PTR [rbp-0x88]
+    390b:	cmp    rax,QWORD PTR [r15+0x8]
+    390f:	jae    6050 <cap_find_key+0x5470>
+    3915:	mov    r11,QWORD PTR [r15+0x0]
+    3919:	mov    rax,QWORD PTR [r11+rax*8]
+    391d:	mov    QWORD PTR [rbp-0x78],rax
+    3921:	mov    rax,QWORD PTR [rbp-0x50]
+    3925:	and    rax,0x7
+    3929:	mov    QWORD PTR [rbp-0x88],rax
+    3930:	mov    rax,QWORD PTR [rbp-0x88]
+    3937:	shl    rax,0x3
+    393b:	mov    QWORD PTR [rbp-0x90],rax
+    3942:	mov    rax,QWORD PTR [rbp-0x80]
+    3946:	push   rcx
+    3947:	mov    rcx,QWORD PTR [rbp-0x90]
+    394e:	shr    rax,cl
+    3951:	pop    rcx
+    3952:	mov    QWORD PTR [rbp-0x88],rax
+    3959:	mov    rax,QWORD PTR [rbp-0x90]
+    3960:	cmp    rax,0x38
+    3967:	ja     6050 <cap_find_key+0x5470>
+    396d:	lea    r11,[rip+0x66d4]        # a048 <cap_find_key+0x9468>
+    3974:	mov    rax,QWORD PTR [r11+rax*1]
+    3978:	imul   rax,QWORD PTR [rbp-0x78]
+    397d:	or     rax,QWORD PTR [rbp-0x88]
+    3984:	mov    QWORD PTR [rbp-0x78],rax
+    3988:	mov    rax,QWORD PTR [rbp-0x78]
+    398c:	movabs r11,0x3030303030303030
+    3996:	xor    rax,r11
+    3999:	mov    QWORD PTR [rbp-0x88],rax
+    39a0:	mov    rax,QWORD PTR [rbp-0x88]
+    39a7:	movabs r11,0x7676767676767676
+    39b1:	add    rax,r11
+    39b4:	or     rax,QWORD PTR [rbp-0x88]
+    39bb:	movabs r11,0x8080808080808080
+    39c5:	and    rax,r11
+    39c8:	mov    QWORD PTR [rbp-0x90],rax
+    39cf:	xor    eax,eax
+    39d1:	sub    rax,QWORD PTR [rbp-0x90]
+    39d8:	and    rax,QWORD PTR [rbp-0x90]
+    39df:	movabs r11,0x1e2feb89414c343d
+    39e9:	imul   rax,r11
+    39ed:	mov    QWORD PTR [rbp-0x90],rax
+    39f4:	mov    rax,QWORD PTR [rbp-0x90]
+    39fb:	shr    rax,0x3a
+    39ff:	mov    QWORD PTR [rbp-0x80],rax
+    3a03:	mov    rax,QWORD PTR [rbp-0x80]
+    3a07:	shl    rax,0x3
+    3a0b:	mov    QWORD PTR [rbp-0x90],rax
+    3a12:	mov    rax,QWORD PTR [rbp-0x90]
+    3a19:	cmp    rax,0x1f8
+    3a20:	ja     6050 <cap_find_key+0x5470>
+    3a26:	lea    r11,[rip+0x641b]        # 9e48 <cap_find_key+0x9268>
+    3a2d:	mov    rax,QWORD PTR [r11+rax*1]
+    3a31:	mov    QWORD PTR [rbp-0x80],rax
+    3a35:	mov    rax,QWORD PTR [rbp-0x90]
+    3a3c:	cmp    rax,0x1f8
+    3a43:	ja     6050 <cap_find_key+0x5470>
+    3a49:	lea    r11,[rip+0x5ff8]        # 9a48 <cap_find_key+0x8e68>
+    3a50:	mov    rax,QWORD PTR [r11+rax*1]
+    3a54:	imul   rax,QWORD PTR [rbp-0x88]
+    3a5c:	imul   rax,rax,0xa01
+    3a63:	mov    QWORD PTR [rbp-0x98],rax
+    3a6a:	mov    rax,QWORD PTR [rbp-0x98]
+    3a71:	shr    rax,0x8
+    3a75:	movabs r11,0xff00ff00ff00ff
+    3a7f:	and    rax,r11
+    3a82:	imul   rax,rax,0x640001
+    3a89:	mov    QWORD PTR [rbp-0x98],rax
+    3a90:	mov    rax,QWORD PTR [rbp-0x98]
+    3a97:	shr    rax,0x10
+    3a9b:	movabs r11,0xffff0000ffff
+    3aa5:	and    rax,r11
+    3aa8:	movabs r11,0x271000000001
+    3ab2:	imul   rax,r11
+    3ab6:	mov    QWORD PTR [rbp-0x98],rax
+    3abd:	mov    rax,QWORD PTR [rbp-0x98]
+    3ac4:	shr    rax,0x20
+    3ac8:	mov    QWORD PTR [rbp-0xa0],rax
+    3acf:	mov    rax,QWORD PTR [rbp-0x90]
+    3ad6:	cmp    rax,0x1f8
+    3add:	ja     6050 <cap_find_key+0x5470>
+    3ae3:	lea    r11,[rip+0x615e]        # 9c48 <cap_find_key+0x9068>
+    3aea:	mov    rax,QWORD PTR [r11+rax*1]
+    3aee:	imul   rax,QWORD PTR [rbp-0x68]
+    3af3:	add    rax,QWORD PTR [rbp-0xa0]
+    3afa:	mov    QWORD PTR [rbp-0x90],rax
+    3b01:	mov    rax,QWORD PTR [rbp-0x78]
+    3b05:	push   rcx
+    3b06:	mov    rcx,QWORD PTR [rbp-0x80]
+    3b0a:	shr    rax,cl
+    3b0d:	pop    rcx
+    3b0e:	and    rax,0xff
+    3b15:	mov    QWORD PTR [rbp-0x78],rax
+    3b19:	mov    rdi,QWORD PTR [rbp-0x90]
+    3b20:	mov    rax,QWORD PTR [rbp-0x80]
+    3b24:	shr    rax,0x3
+    3b28:	mov    rsi,QWORD PTR [rbp-0x50]
+    3b2c:	add    rsi,rax
+    3b2f:	mov    rcx,QWORD PTR [rbp-0x78]
+    3b33:	mov    rax,QWORD PTR [rbp-0x88]
+    3b3a:	movabs r11,0x7f7f7f7f7f7f7f7f
+    3b44:	add    rax,r11
+    3b47:	or     rax,QWORD PTR [rbp-0x88]
+    3b4e:	movabs r11,0x8080808080808080
+    3b58:	and    rax,r11
+    3b5b:	mov    QWORD PTR [rbp-0x88],rax
+    3b62:	xor    eax,eax
+    3b64:	sub    rax,QWORD PTR [rbp-0x88]
+    3b6b:	and    rax,QWORD PTR [rbp-0x88]
+    3b72:	movabs r11,0x1e2feb89414c343d
+    3b7c:	imul   rax,r11
+    3b80:	mov    QWORD PTR [rbp-0x88],rax
+    3b87:	mov    rax,QWORD PTR [rbp-0x88]
+    3b8e:	shr    rax,0x3a
+    3b92:	mov    QWORD PTR [rbp-0x78],rax
+    3b96:	mov    rax,QWORD PTR [rbp-0x78]
+    3b9a:	shl    rax,0x3
+    3b9e:	mov    QWORD PTR [rbp-0x88],rax
+    3ba5:	mov    rax,QWORD PTR [rbp-0x88]
+    3bac:	cmp    rax,0x1f8
+    3bb3:	ja     6050 <cap_find_key+0x5470>
+    3bb9:	lea    r11,[rip+0x6288]        # 9e48 <cap_find_key+0x9268>
+    3bc0:	mov    rax,QWORD PTR [r11+rax*1]
+    3bc4:	mov    QWORD PTR [rbp-0x78],rax
+    3bc8:	mov    rax,QWORD PTR [rbp-0x78]
+    3bcc:	mov    QWORD PTR [rbp-0x38],rax
+    3bd0:	mov    rax,QWORD PTR [rbp-0x80]
+    3bd4:	cmp    rax,0x40
+    3bd8:	jb     3eac <cap_find_key+0x32cc>
+    3bde:	mov    eax,0x40
+    3be3:	mov    QWORD PTR [rbp-0x80],rax
+    3be7:	mov    rax,rsi
+    3bea:	shr    rax,0x3
+    3bee:	mov    QWORD PTR [rbp-0x78],rax
+    3bf2:	mov    rax,QWORD PTR [rbp-0x78]
+    3bf6:	cmp    rax,QWORD PTR [r15+0x8]
+    3bfa:	jae    6050 <cap_find_key+0x5470>
+    3c00:	mov    r11,QWORD PTR [r15+0x0]
+    3c04:	mov    rax,QWORD PTR [r11+rax*8]
+    3c08:	mov    QWORD PTR [rbp-0x88],rax
+    3c0f:	mov    rax,QWORD PTR [rbp-0x78]
+    3c13:	add    rax,0x1
+    3c17:	mov    QWORD PTR [rbp-0x90],rax
+    3c1e:	mov    rax,QWORD PTR [rbp-0x90]
+    3c25:	cmp    rax,QWORD PTR [r15+0x8]
+    3c29:	jae    6050 <cap_find_key+0x5470>
+    3c2f:	mov    r11,QWORD PTR [r15+0x0]
+    3c33:	mov    rax,QWORD PTR [r11+rax*8]
+    3c37:	mov    QWORD PTR [rbp-0x78],rax
+    3c3b:	mov    rax,rsi
+    3c3e:	and    rax,0x7
+    3c42:	mov    QWORD PTR [rbp-0x90],rax
+    3c49:	mov    rax,QWORD PTR [rbp-0x90]
+    3c50:	shl    rax,0x3
+    3c54:	mov    QWORD PTR [rbp-0xa0],rax
+    3c5b:	mov    rax,QWORD PTR [rbp-0x88]
+    3c62:	push   rcx
+    3c63:	mov    rcx,QWORD PTR [rbp-0xa0]
+    3c6a:	shr    rax,cl
+    3c6d:	pop    rcx
+    3c6e:	mov    QWORD PTR [rbp-0x90],rax
+    3c75:	mov    rax,QWORD PTR [rbp-0xa0]
+    3c7c:	cmp    rax,0x38
+    3c83:	ja     6050 <cap_find_key+0x5470>
+    3c89:	lea    r11,[rip+0x63b8]        # a048 <cap_find_key+0x9468>
+    3c90:	mov    rax,QWORD PTR [r11+rax*1]
+    3c94:	imul   rax,QWORD PTR [rbp-0x78]
+    3c99:	or     rax,QWORD PTR [rbp-0x90]
+    3ca0:	mov    QWORD PTR [rbp-0x78],rax
+    3ca4:	mov    rax,QWORD PTR [rbp-0x78]
+    3ca8:	movabs r11,0x3030303030303030
+    3cb2:	xor    rax,r11
+    3cb5:	mov    QWORD PTR [rbp-0x90],rax
+    3cbc:	mov    rax,QWORD PTR [rbp-0x90]
+    3cc3:	movabs r11,0x7676767676767676
+    3ccd:	add    rax,r11
+    3cd0:	or     rax,QWORD PTR [rbp-0x90]
+    3cd7:	movabs r11,0x8080808080808080
+    3ce1:	and    rax,r11
+    3ce4:	mov    QWORD PTR [rbp-0xa0],rax
+    3ceb:	xor    eax,eax
+    3ced:	sub    rax,QWORD PTR [rbp-0xa0]
+    3cf4:	and    rax,QWORD PTR [rbp-0xa0]
+    3cfb:	movabs r11,0x1e2feb89414c343d
+    3d05:	imul   rax,r11
+    3d09:	mov    QWORD PTR [rbp-0xa0],rax
+    3d10:	mov    rax,QWORD PTR [rbp-0xa0]
+    3d17:	shr    rax,0x3a
+    3d1b:	mov    QWORD PTR [rbp-0x88],rax
+    3d22:	mov    rax,QWORD PTR [rbp-0x88]
+    3d29:	shl    rax,0x3
+    3d2d:	mov    QWORD PTR [rbp-0xa0],rax
+    3d34:	mov    rax,QWORD PTR [rbp-0xa0]
+    3d3b:	cmp    rax,0x1f8
+    3d42:	ja     6050 <cap_find_key+0x5470>
+    3d48:	lea    r11,[rip+0x60f9]        # 9e48 <cap_find_key+0x9268>
+    3d4f:	mov    rax,QWORD PTR [r11+rax*1]
+    3d53:	mov    QWORD PTR [rbp-0x88],rax
+    3d5a:	mov    rax,QWORD PTR [rbp-0xa0]
+    3d61:	cmp    rax,0x1f8
+    3d68:	ja     6050 <cap_find_key+0x5470>
+    3d6e:	lea    r11,[rip+0x5cd3]        # 9a48 <cap_find_key+0x8e68>
+    3d75:	mov    rax,QWORD PTR [r11+rax*1]
+    3d79:	imul   rax,QWORD PTR [rbp-0x90]
+    3d81:	imul   rax,rax,0xa01
+    3d88:	mov    QWORD PTR [rbp-0x90],rax
+    3d8f:	mov    rax,QWORD PTR [rbp-0x90]
+    3d96:	shr    rax,0x8
+    3d9a:	movabs r11,0xff00ff00ff00ff
+    3da4:	and    rax,r11
+    3da7:	imul   rax,rax,0x640001
+    3dae:	mov    QWORD PTR [rbp-0x90],rax
+    3db5:	mov    rax,QWORD PTR [rbp-0x90]
+    3dbc:	shr    rax,0x10
+    3dc0:	movabs r11,0xffff0000ffff
+    3dca:	and    rax,r11
+    3dcd:	movabs r11,0x271000000001
+    3dd7:	imul   rax,r11
+    3ddb:	mov    QWORD PTR [rbp-0x90],rax
+    3de2:	mov    rax,QWORD PTR [rbp-0x90]
+    3de9:	shr    rax,0x20
+    3ded:	mov    QWORD PTR [rbp-0x98],rax
+    3df4:	mov    rax,QWORD PTR [rbp-0xa0]
+    3dfb:	cmp    rax,0x1f8
+    3e02:	ja     6050 <cap_find_key+0x5470>
+    3e08:	lea    r11,[rip+0x5e39]        # 9c48 <cap_find_key+0x9068>
+    3e0f:	mov    rax,QWORD PTR [r11+rax*1]
+    3e13:	imul   rax,rdi
+    3e17:	mov    rdi,rax
+    3e1a:	add    rdi,QWORD PTR [rbp-0x98]
+    3e21:	mov    rax,QWORD PTR [rbp-0x88]
+    3e28:	shr    rax,0x3
+    3e2c:	add    rax,rsi
+    3e2f:	mov    QWORD PTR [rbp-0x98],rax
+    3e36:	mov    rsi,QWORD PTR [rbp-0x98]
+    3e3d:	mov    rax,QWORD PTR [rbp-0x78]
+    3e41:	push   rcx
+    3e42:	mov    rcx,QWORD PTR [rbp-0x88]
+    3e49:	shr    rax,cl
+    3e4c:	pop    rcx
+    3e4d:	mov    rcx,rax
+    3e50:	and    rcx,0xff
+    3e57:	mov    rax,QWORD PTR [rbp-0x88]
+    3e5e:	cmp    rax,0x40
+    3e62:	jb     3eac <cap_find_key+0x32cc>
+    3e68:	mov    rax,QWORD PTR [rbp-0x98]
+    3e6f:	sub    rax,QWORD PTR [rbp-0x50]
+    3e73:	mov    QWORD PTR [rbp-0x88],rax
+    3e7a:	mov    rax,QWORD PTR [rbp-0x88]
+    3e81:	cmp    rax,0x16
+    3e85:	jg     44ac <cap_find_key+0x38cc>
+    3e8b:	mov    rax,QWORD PTR [rbp-0x80]
+    3e8f:	test   rax,rax
+    3e92:	jne    3ea0 <cap_find_key+0x32c0>
+    3e94:	mov    edi,0x46
+    3e99:	jmp    QWORD PTR [r15+0xe00]
+    3ea0:	dec    rax
+    3ea3:	mov    QWORD PTR [rbp-0x80],rax
+    3ea7:	jmp    3be7 <cap_find_key+0x3007>
+    3eac:	mov    rax,rsi
+    3eaf:	sub    rax,QWORD PTR [rbp-0x50]
+    3eb3:	mov    QWORD PTR [rbp-0x80],rax
+    3eb7:	mov    rax,QWORD PTR [rbp-0x80]
+    3ebb:	cmp    rax,0x0
+    3ebf:	je     44ac <cap_find_key+0x38cc>
+    3ec5:	mov    rax,QWORD PTR [rbp-0x70]
+    3ec9:	add    rax,QWORD PTR [rbp-0x80]
+    3ecd:	mov    QWORD PTR [rbp-0x50],rax
+    3ed1:	mov    rax,QWORD PTR [rbp-0x50]
+    3ed5:	cmp    rax,0x12
+    3ed9:	jg     44ac <cap_find_key+0x38cc>
+    3edf:	mov    rax,rcx
+    3ee2:	or     rax,0x20
+    3ee6:	mov    QWORD PTR [rbp-0x50],rax
+    3eea:	mov    rax,QWORD PTR [rbp-0x50]
+    3eee:	cmp    rax,0x65
+    3ef2:	je     44ac <cap_find_key+0x38cc>
+    3ef8:	mov    rax,QWORD PTR [rbp-0x80]
+    3efc:	shl    rax,0x3
+    3f00:	mov    QWORD PTR [rbp-0x50],rax
+    3f04:	mov    rax,QWORD PTR [rbp-0x50]
+    3f08:	cmp    rax,0x90
+    3f0f:	ja     6050 <cap_find_key+0x5470>
+    3f15:	lea    r11,[rip+0x5994]        # 98b0 <cap_find_key+0x8cd0>
+    3f1c:	mov    rax,QWORD PTR [r11+rax*1]
+    3f20:	mov    QWORD PTR [rbp-0x80],rax
+    3f24:	cvtsi2sd xmm2,QWORD PTR [rbp-0x80]
+    3f2a:	xor    eax,eax
+    3f2c:	sub    rax,rdi
+    3f2f:	mov    QWORD PTR [rbp-0x80],rax
+    3f33:	cvtsi2sd xmm3,rdi
+    3f38:	cvtsi2sd xmm4,QWORD PTR [rbp-0x80]
+    3f3e:	movaps xmm0,xmm3
+    3f41:	movabs rax,0xc3e0000000000000
+    3f4b:	movq   xmm1,rax
+    3f50:	ucomisd xmm0,xmm1
+    3f54:	jae    3f62 <cap_find_key+0x3382>
+    3f56:	mov    edi,0x49
+    3f5b:	jmp    QWORD PTR [r15+0xe00]
+    3f62:	movabs rax,0x43e0000000000000
+    3f6c:	movq   xmm1,rax
+    3f71:	ucomisd xmm1,xmm0
+    3f75:	ja     3f83 <cap_find_key+0x33a3>
+    3f77:	mov    edi,0x49
+    3f7c:	jmp    QWORD PTR [r15+0xe00]
+    3f83:	cvttsd2si rax,xmm0
+    3f88:	mov    QWORD PTR [rbp-0x80],rax
+    3f8c:	mov    rax,rdi
+    3f8f:	sub    rax,QWORD PTR [rbp-0x80]
+    3f93:	mov    QWORD PTR [rbp-0x50],rax
+    3f97:	cvtsi2sd xmm5,QWORD PTR [rbp-0x50]
+    3f9d:	divsd  xmm3,xmm2
+    3fa1:	movaps xmm6,xmm3
+    3fa4:	vfmadd213sd xmm6,xmm2,xmm4
+    3fa9:	subsd  xmm5,xmm6
+    3fad:	divsd  xmm5,xmm2
+    3fb1:	movaps xmm2,xmm5
+    3fb4:	movabs rax,0x3ff0000000000100
+    3fbe:	movq   xmm1,rax
+    3fc3:	vfmadd213sd xmm2,xmm1,xmm3
+    3fc8:	movabs rax,0x3feffffffffffe00
+    3fd2:	movq   xmm1,rax
+    3fd7:	vfmadd213sd xmm5,xmm1,xmm3
+    3fdc:	movaps xmm0,xmm2
+    3fdf:	movaps xmm1,xmm5
+    3fe2:	cmpeqsd xmm0,xmm1
+    3fe7:	movq   rax,xmm0
+    3fec:	and    eax,0x1
+    3fef:	mov    QWORD PTR [rbp-0x50],rax
+    3ff3:	mov    rax,QWORD PTR [rbp-0x50]
+    3ff7:	xor    eax,0x1
+    3ffa:	mov    QWORD PTR [rbp-0x80],rax
+    3ffe:	mov    rax,QWORD PTR [rbp-0x80]
+    4002:	test   rax,rax
+    4005:	jne    44ac <cap_find_key+0x38cc>
+    400b:	mov    rax,QWORD PTR [rbp-0x38]
+    400f:	mov    QWORD PTR [rbp-0x80],rax
+    4013:	mov    rax,QWORD PTR [rbp-0x80]
+    4017:	shr    rax,0x3
+    401b:	xor    rax,0xffffffffffffffff
+    401f:	mov    QWORD PTR [rbp-0x50],rax
+    4023:	mov    rax,QWORD PTR [rbp-0x70]
+    4027:	sub    rax,0x1
+    402b:	mov    QWORD PTR [rbp-0x88],rax
+    4032:	mov    rax,QWORD PTR [rbp-0x58]
+    4036:	and    eax,0x1
+    4039:	mov    QWORD PTR [rbp-0x98],rax
+    4040:	mov    rax,QWORD PTR [rbp-0x50]
+    4044:	sub    rax,QWORD PTR [rbp-0x88]
+    404b:	imul   rax,QWORD PTR [rbp-0x98]
+    4053:	add    rax,QWORD PTR [rbp-0x88]
+    405a:	mov    QWORD PTR [rbp-0x98],rax
+    4061:	mov    rax,QWORD PTR [rbp-0x80]
+    4065:	cmp    rax,0x40
+    4069:	rex sete al
+    406d:	rex movzx eax,al
+    4071:	mov    QWORD PTR [rbp-0x88],rax
+    4078:	mov    rax,QWORD PTR [rbp-0x58]
+    407c:	and    rax,QWORD PTR [rbp-0x88]
+    4083:	mov    QWORD PTR [rbp-0x80],rax
+    4087:	mov    rax,QWORD PTR [rbp-0x80]
+    408b:	test   rax,rax
+    408e:	jne    44ac <cap_find_key+0x38cc>
+    4094:	mov    rax,QWORD PTR [rbp-0x98]
+    409b:	add    rax,0x8
+    409f:	mov    QWORD PTR [rbp-0x80],rax
+    40a3:	mov    rax,QWORD PTR [rbp-0x80]
+    40a7:	shl    rax,0x3
+    40ab:	mov    QWORD PTR [rbp-0x98],rax
+    40b2:	mov    rax,QWORD PTR [rbp-0x98]
+    40b9:	cmp    rax,0x70
+    40c0:	ja     6050 <cap_find_key+0x5470>
+    40c6:	lea    r11,[rip+0x5fbb]        # a088 <cap_find_key+0x94a8>
+    40cd:	mov    rax,QWORD PTR [r11+rax*1]
+    40d1:	mov    QWORD PTR [rbp-0x80],rax
+    40d5:	cvtsi2sd xmm3,QWORD PTR [rbp-0x80]
+    40db:	mov    rax,QWORD PTR [rbp-0x98]
+    40e2:	cmp    rax,0x70
+    40e9:	ja     6050 <cap_find_key+0x5470>
+    40ef:	lea    r11,[rip+0x600a]        # a100 <cap_find_key+0x9520>
+    40f6:	mov    rax,QWORD PTR [r11+rax*1]
+    40fa:	mov    QWORD PTR [rbp-0x80],rax
+    40fe:	cvtsi2sd xmm4,QWORD PTR [rbp-0x80]
+    4104:	mulsd  xmm2,xmm3
+    4108:	mulsd  xmm2,xmm4
+    410c:	movaps xmm0,xmm2
+    410f:	movabs rax,0xc3e0000000000000
+    4119:	movq   xmm1,rax
+    411e:	ucomisd xmm0,xmm1
+    4122:	jae    4130 <cap_find_key+0x3550>
+    4124:	mov    edi,0x49
+    4129:	jmp    QWORD PTR [r15+0xe00]
+    4130:	movabs rax,0x43e0000000000000
+    413a:	movq   xmm1,rax
+    413f:	ucomisd xmm1,xmm0
+    4143:	ja     4151 <cap_find_key+0x3571>
+    4145:	mov    edi,0x49
+    414a:	jmp    QWORD PTR [r15+0xe00]
+    4151:	cvttsd2si rax,xmm0
+    4156:	mov    QWORD PTR [rbp-0x80],rax
+    415a:	mov    rax,QWORD PTR [rbp-0x80]
+    415e:	movabs r11,0x200000000000000
+    4168:	sub    rax,r11
+    416b:	mov    QWORD PTR [rbp-0x58],rax
+    416f:	mov    rax,QWORD PTR [rbp-0x58]
+    4173:	movabs r11,0x3e00000000000000
+    417d:	cmp    rax,r11
+    4180:	jae    44ac <cap_find_key+0x38cc>
+    4186:	mov    rax,QWORD PTR [rbp-0x80]
+    418a:	shr    rax,0x39
+    418e:	mov    QWORD PTR [rbp-0x58],rax
+    4192:	mov    rax,QWORD PTR [rbp-0x58]
+    4196:	shl    rax,0x3
+    419a:	mov    QWORD PTR [rbp-0x88],rax
+    41a1:	mov    rax,QWORD PTR [rbp-0x88]
+    41a8:	cmp    rax,0xf8
+    41af:	ja     6050 <cap_find_key+0x5470>
+    41b5:	lea    r11,[rip+0x6034]        # a1f0 <cap_find_key+0x9610>
+    41bc:	mov    rax,QWORD PTR [r11+rax*1]
+    41c0:	mov    QWORD PTR [rbp-0x58],rax
+    41c4:	mov    rax,QWORD PTR [rbp-0x80]
+    41c8:	push   rcx
+    41c9:	mov    rcx,QWORD PTR [rbp-0x58]
+    41cd:	shr    rax,cl
+    41d0:	pop    rcx
+    41d1:	mov    QWORD PTR [rbp-0x88],rax
+    41d8:	mov    rax,QWORD PTR [rbp-0x98]
+    41df:	cmp    rax,0x70
+    41e6:	ja     6050 <cap_find_key+0x5470>
+    41ec:	lea    r11,[rip+0x5f85]        # a178 <cap_find_key+0x9598>
+    41f3:	mov    rax,QWORD PTR [r11+rax*1]
+    41f7:	add    rax,QWORD PTR [rbp-0x58]
+    41fb:	mov    QWORD PTR [rbp-0x98],rax
+    4202:	mov    rax,QWORD PTR [rbp-0x98]
+    4209:	shl    rax,0x34
+    420d:	add    rax,QWORD PTR [rbp-0x88]
+    4214:	mov    QWORD PTR [rbp-0x98],rax
+    421b:	cmp    rdi,0x0
+    421f:	rex sete al
+    4223:	rex movzx eax,al
+    4227:	mov    QWORD PTR [rbp-0x88],rax
+    422e:	mov    rax,QWORD PTR [rbp-0x88]
+    4235:	and    eax,0x1
+    4238:	mov    QWORD PTR [rbp-0x58],rax
+    423c:	mov    eax,0x1
+    4241:	sub    rax,QWORD PTR [rbp-0x58]
+    4245:	imul   rax,QWORD PTR [rbp-0x98]
+    424d:	mov    QWORD PTR [rbp-0x58],rax
+    4251:	mov    rax,r10
+    4254:	shl    rax,0x3f
+    4258:	or     rax,QWORD PTR [rbp-0x58]
+    425c:	mov    QWORD PTR [rbp-0x98],rax
+    4263:	mov    r12,QWORD PTR [rbp-0x60]
+    4267:	movabs r11,0x2000000000000
+    4271:	or     r12,r11
+    4274:	mov    r13,QWORD PTR [rbp-0x98]
+    427b:	mov    rax,rsi
+    427e:	add    rax,0x0
+    4282:	mov    QWORD PTR [rbp-0x98],rax
+    4289:	mov    rax,QWORD PTR [rbp-0x98]
+    4290:	mov    QWORD PTR [rbp-0x40],rax
+    4294:	jmp    431d <cap_find_key+0x373d>
+    4299:	mov    rax,QWORD PTR [rbp-0x48]
+    429d:	or     rax,0x20
+    42a1:	mov    QWORD PTR [rbp-0x98],rax
+    42a8:	mov    rax,QWORD PTR [rbp-0x98]
+    42af:	cmp    rax,0x65
+    42b3:	je     44ac <cap_find_key+0x38cc>
+    42b9:	mov    rax,QWORD PTR [rbp-0x68]
+    42bd:	cmp    rax,0x0
+    42c1:	rex sete al
+    42c5:	rex movzx eax,al
+    42c9:	mov    QWORD PTR [rbp-0x98],rax
+    42d0:	cmp    r10,0x1
+    42d4:	rex sete al
+    42d8:	rex movzx eax,al
+    42dc:	mov    QWORD PTR [rbp-0x48],rax
+    42e0:	mov    rax,QWORD PTR [rbp-0x98]
+    42e7:	and    rax,QWORD PTR [rbp-0x48]
+    42eb:	mov    QWORD PTR [rbp-0x58],rax
+    42ef:	mov    rax,QWORD PTR [rbp-0x58]
+    42f3:	test   rax,rax
+    42f6:	jne    44ac <cap_find_key+0x38cc>
+    42fc:	xor    eax,eax
+    42fe:	sub    rax,r10
+    4301:	mov    QWORD PTR [rbp-0x58],rax
+    4305:	mov    r12,QWORD PTR [rbp-0x60]
+    4309:	mov    rax,QWORD PTR [rbp-0x68]
+    430d:	xor    rax,QWORD PTR [rbp-0x58]
+    4311:	lea    r13,[rax+r10*1]
+    4315:	add    r9,QWORD PTR [rbp-0x70]
+    4319:	mov    QWORD PTR [rbp-0x40],r9
+    431d:	mov    r9,rbx
+    4320:	shl    r9,0x1
+    4324:	lea    r10,[r9+0x1]
+    4328:	cmp    r9,QWORD PTR [r15+0x48]
+    432c:	jae    6050 <cap_find_key+0x5470>
+    4332:	mov    r11,QWORD PTR [r15+0x40]
+    4336:	mov    QWORD PTR [r11+r9*8],r12
+    433a:	cmp    r10,QWORD PTR [r15+0x48]
+    433e:	jae    6050 <cap_find_key+0x5470>
+    4344:	mov    r11,QWORD PTR [r15+0x40]
+    4348:	mov    QWORD PTR [r11+r10*8],r13
+    434c:	add    rbx,0x1
+    4350:	add    rdx,0x1
+    4354:	mov    r9,QWORD PTR [rbp-0x40]
+    4358:	mov    QWORD PTR [rbp-0x30],r9
+    435c:	mov    r10,r9
+    435f:	shr    r10,0x3
+    4363:	cmp    r10,QWORD PTR [r15+0x8]
+    4367:	jae    6050 <cap_find_key+0x5470>
+    436d:	mov    r11,QWORD PTR [r15+0x0]
+    4371:	mov    rax,QWORD PTR [r11+r10*8]
+    4375:	mov    QWORD PTR [rbp-0x70],rax
+    4379:	add    r10,0x1
+    437d:	cmp    r10,QWORD PTR [r15+0x8]
+    4381:	jae    6050 <cap_find_key+0x5470>
+    4387:	mov    r11,QWORD PTR [r15+0x0]
+    438b:	mov    rax,QWORD PTR [r11+r10*8]
+    438f:	mov    QWORD PTR [rbp-0x68],rax
+    4393:	mov    r10,r9
+    4396:	and    r10,0x7
+    439a:	shl    r10,0x3
+    439e:	mov    rax,QWORD PTR [rbp-0x70]
+    43a2:	push   rcx
+    43a3:	mov    rcx,r10
+    43a6:	shr    rax,cl
+    43a9:	pop    rcx
+    43aa:	mov    QWORD PTR [rbp-0x58],rax
+    43ae:	cmp    r10,0x38
+    43b5:	ja     6050 <cap_find_key+0x5470>
+    43bb:	lea    r11,[rip+0x5c86]        # a048 <cap_find_key+0x9468>
+    43c2:	mov    rax,QWORD PTR [r11+r10*1]
+    43c6:	mov    r10,QWORD PTR [rbp-0x68]
+    43ca:	imul   r10,rax
+    43ce:	or     r10,QWORD PTR [rbp-0x58]
+    43d2:	mov    rax,r10
+    43d5:	and    rax,0xff
+    43dc:	mov    QWORD PTR [rbp-0x58],rax
+    43e0:	shr    r10,0x8
+    43e4:	and    r10,0xff
+    43eb:	mov    rax,QWORD PTR [rbp-0x58]
+    43ef:	cmp    rax,0x2c
+    43f3:	rex sete al
+    43f7:	rex movzx eax,al
+    43fb:	mov    QWORD PTR [rbp-0x68],rax
+    43ff:	mov    rax,r10
+    4402:	sub    rax,0x30
+    4406:	mov    QWORD PTR [rbp-0x58],rax
+    440a:	mov    rax,QWORD PTR [rbp-0x58]
+    440e:	cmp    rax,0xa
+    4412:	rex setb al
+    4416:	rex movzx eax,al
+    441a:	mov    QWORD PTR [rbp-0x70],rax
+    441e:	cmp    r10,0x2d
+    4422:	rex sete al
+    4426:	rex movzx eax,al
+    442a:	mov    QWORD PTR [rbp-0x58],rax
+    442e:	mov    r10,QWORD PTR [rbp-0x70]
+    4432:	or     r10,QWORD PTR [rbp-0x58]
+    4436:	and    r10,QWORD PTR [rbp-0x68]
+    443a:	mov    rax,QWORD PTR [rbp-0x28]
+    443e:	mov    QWORD PTR [rbp-0x68],rax
+    4442:	mov    rax,QWORD PTR [rbp-0x68]
+    4446:	cmp    rax,0x1
+    444a:	rex sete al
+    444e:	rex movzx eax,al
+    4452:	mov    QWORD PTR [rbp-0x70],rax
+    4456:	and    r10,QWORD PTR [rbp-0x70]
+    445a:	cmp    rdx,0x30
+    445e:	rex setl al
+    4462:	rex movzx eax,al
+    4466:	mov    QWORD PTR [rbp-0x70],rax
+    446a:	and    r10,QWORD PTR [rbp-0x70]
+    446e:	test   r10,r10
+    4471:	je     44a7 <cap_find_key+0x38c7>
+    4477:	mov    r10,QWORD PTR [rbp-0x58]
+    447b:	and    r10d,0x1
+    447f:	mov    QWORD PTR [rbp-0x20],r10
+    4483:	add    r9,0x1
+    4487:	add    r9,r10
+    448a:	mov    QWORD PTR [rbp-0x18],r9
+    448e:	test   r8,r8
+    4491:	jne    449f <cap_find_key+0x38bf>
+    4493:	mov    edi,0x46
+    4498:	jmp    QWORD PTR [r15+0xe00]
+    449f:	dec    r8
+    44a2:	jmp    3648 <cap_find_key+0x2a68>
+    44a7:	jmp    44b1 <cap_find_key+0x38d1>
+    44ac:	jmp    44b1 <cap_find_key+0x38d1>
+    44b1:	cmp    rdx,0x0
+    44b5:	jne    44c7 <cap_find_key+0x38e7>
+    44bb:	mov    rax,0xffffffffffffffff
+    44c2:	jmp    44d8 <cap_find_key+0x38f8>
+    44c7:	mov    r8,QWORD PTR [rbp-0x30]
+    44cb:	mov    r9,rdx
+    44ce:	shl    r9,0x20
+    44d2:	mov    rax,r8
+    44d5:	or     rax,r9
+    44d8:	mov    rsp,rbp
+    44db:	pop    rbp
+    44dc:	pop    r10
+    44de:	pop    r9
+    44e0:	pop    r8
+    44e2:	pop    r13
+    44e4:	pop    r12
+    44e6:	pop    rbx
+    44e7:	add    r14,0x4001b5
+    44ee:	ret
+    44ef:	nop
+    44f0:	sub    r14,0x400101
+    44f7:	js     104d <cap_find_key+0x46d>
+    44fd:	test   r14d,0x200000
+    4504:	jne    104d <cap_find_key+0x46d>
+    450a:	push   rbx
+    450b:	push   r12
+    450d:	push   r13
+    450f:	mov    r12,rdi
+    4512:	mov    rdi,r12
+    4515:	call   1060 <cap_find_key+0x480>
+    451a:	mov    rdi,rax
+    451d:	mov    rsi,rdi
+    4520:	shr    rsi,0x8
+    4524:	and    rsi,0xff
+    452b:	cmp    rsi,0x75
+    452f:	je     4598 <cap_find_key+0x39b8>
+    4535:	mov    rbx,rsi
+    4538:	cmp    rsi,0x62
+    453c:	jne    4547 <cap_find_key+0x3967>
+    4542:	mov    ebx,0x8
+    4547:	cmp    rsi,0x66
+    454b:	jne    4556 <cap_find_key+0x3976>
+    4551:	mov    ebx,0xc
+    4556:	cmp    rsi,0x6e
+    455a:	jne    4565 <cap_find_key+0x3985>
+    4560:	mov    ebx,0xa
+    4565:	cmp    rsi,0x72
+    4569:	jne    4574 <cap_find_key+0x3994>
+    456f:	mov    ebx,0xd
+    4574:	cmp    rsi,0x74
+    4578:	jne    4583 <cap_find_key+0x39a3>
+    457e:	mov    ebx,0x9
+    4583:	mov    rax,rbx
+    4586:	movabs r11,0x20100000000
+    4590:	or     rax,r11
+    4593:	jmp    4811 <cap_find_key+0x3c31>
+    4598:	shr    rdi,0x10
+    459c:	mov    edi,edi
+    459e:	mov    rsi,rdi
+    45a1:	and    rsi,0xf0f0f0f
+    45a8:	shr    rdi,0x6
+    45ac:	and    rdi,0x1010101
+    45b3:	imul   rdi,rdi,0x9
+    45b7:	add    rsi,rdi
+    45ba:	mov    rdi,rsi
+    45bd:	and    rdi,0xf
+    45c1:	mov    rdx,rsi
+    45c4:	shr    rdx,0x8
+    45c8:	and    rdx,0xf
+    45cc:	mov    rcx,rsi
+    45cf:	shr    rcx,0x10
+    45d3:	and    rcx,0xf
+    45d7:	shr    rsi,0x18
+    45db:	shl    rdi,0xc
+    45df:	shl    rdx,0x8
+    45e3:	shl    rcx,0x4
+    45e7:	or     rdi,rdx
+    45ea:	or     rcx,rsi
+    45ed:	mov    r13,rdi
+    45f0:	or     r13,rcx
+    45f3:	cmp    r13,0xd800
+    45fa:	setb   dil
+    45fe:	movzx  edi,dil
+    4602:	cmp    r13,0xe000
+    4609:	setb   sil
+    460d:	movzx  esi,sil
+    4611:	xor    edi,0x1
+    4614:	and    rdi,rsi
+    4617:	test   rdi,rdi
+    461a:	je     4770 <cap_find_key+0x3b90>
+    4620:	cmp    r13,0xdc00
+    4627:	jae    4759 <cap_find_key+0x3b79>
+    462d:	lea    rdi,[r12+0x6]
+    4632:	call   1060 <cap_find_key+0x480>
+    4637:	mov    rdi,rax
+    463a:	mov    rsi,rdi
+    463d:	and    rsi,0xffff
+    4644:	cmp    rsi,0x755c
+    464b:	jne    4759 <cap_find_key+0x3b79>
+    4651:	shr    rdi,0x10
+    4655:	mov    edi,edi
+    4657:	mov    rsi,rdi
+    465a:	and    rsi,0xf0f0f0f
+    4661:	shr    rdi,0x6
+    4665:	and    rdi,0x1010101
+    466c:	imul   rdi,rdi,0x9
+    4670:	add    rsi,rdi
+    4673:	mov    rdi,rsi
+    4676:	and    rdi,0xf
+    467a:	mov    rdx,rsi
+    467d:	shr    rdx,0x8
+    4681:	and    rdx,0xf
+    4685:	mov    rcx,rsi
+    4688:	shr    rcx,0x10
+    468c:	and    rcx,0xf
+    4690:	shr    rsi,0x18
+    4694:	shl    rdi,0xc
+    4698:	shl    rdx,0x8
+    469c:	shl    rcx,0x4
+    46a0:	or     rdi,rdx
+    46a3:	or     rcx,rsi
+    46a6:	or     rdi,rcx
+    46a9:	cmp    rdi,0xdc00
+    46b0:	setb   sil
+    46b4:	movzx  esi,sil
+    46b8:	cmp    rdi,0xe000
+    46bf:	rex setb dl
+    46c3:	rex movzx edx,dl
+    46c7:	xor    esi,0x1
+    46ca:	and    rsi,rdx
+    46cd:	test   rsi,rsi
+    46d0:	je     4759 <cap_find_key+0x3b79>
+    46d6:	lea    rsi,[r13-0xd800]
+    46dd:	shl    rsi,0xa
+    46e1:	sub    rdi,0xdc00
+    46e8:	add    rsi,rdi
+    46eb:	add    rsi,0x10000
+    46f2:	mov    rdi,rsi
+    46f5:	shr    rdi,0x12
+    46f9:	or     rdi,0xf0
+    4700:	mov    rdx,rsi
+    4703:	shr    rdx,0xc
+    4707:	and    rdx,0x3f
+    470b:	or     rdx,0x80
+    4712:	mov    rcx,rsi
+    4715:	shr    rcx,0x6
+    4719:	and    rcx,0x3f
+    471d:	or     rcx,0x80
+    4724:	and    rsi,0x3f
+    4728:	or     rsi,0x80
+    472f:	shl    rdx,0x8
+    4733:	shl    rcx,0x10
+    4737:	shl    rsi,0x18
+    473b:	or     rdi,rdx
+    473e:	or     rcx,rsi
+    4741:	or     rdi,rcx
+    4744:	mov    rax,rdi
+    4747:	movabs r11,0xc0400000000
+    4751:	or     rax,r11
+    4754:	jmp    4811 <cap_find_key+0x3c31>
+    4759:	mov    eax,0xbdbfef
+    475e:	movabs r11,0x60300000000
+    4768:	or     rax,r11
+    476b:	jmp    4811 <cap_find_key+0x3c31>
+    4770:	cmp    r13,0x80
+    4777:	jae    4792 <cap_find_key+0x3bb2>
+    477d:	mov    rax,r13
+    4780:	movabs r11,0x60100000000
+    478a:	or     rax,r11
+    478d:	jmp    4811 <cap_find_key+0x3c31>
+    4792:	mov    rdi,r13
+    4795:	shr    rdi,0x6
+    4799:	mov    rsi,r13
+    479c:	and    rsi,0x3f
+    47a0:	or     rsi,0x80
+    47a7:	cmp    r13,0x800
+    47ae:	jae    47dd <cap_find_key+0x3bfd>
+    47b4:	mov    rdx,rdi
+    47b7:	or     rdx,0xc0
+    47be:	mov    rcx,rsi
+    47c1:	shl    rcx,0x8
+    47c5:	or     rdx,rcx
+    47c8:	mov    rax,rdx
+    47cb:	movabs r11,0x60200000000
+    47d5:	or     rax,r11
+    47d8:	jmp    4811 <cap_find_key+0x3c31>
+    47dd:	shr    r13,0xc
+    47e1:	or     r13,0xe0
+    47e8:	and    rdi,0x3f
+    47ec:	or     rdi,0x80
+    47f3:	shl    rdi,0x8
+    47f7:	shl    rsi,0x10
+    47fb:	or     r13,rdi
+    47fe:	or     r13,rsi
+    4801:	mov    rax,r13
+    4804:	movabs r11,0x60300000000
+    480e:	or     rax,r11
+    4811:	pop    r13
+    4813:	pop    r12
+    4815:	pop    rbx
+    4816:	add    r14,0x400101
+    481d:	ret
+    481e:	nop
+    481f:	nop
+    4820:	sub    r14,0x4000ec
+    4827:	js     104d <cap_find_key+0x46d>
+    482d:	test   r14d,0x200000
+    4834:	jne    104d <cap_find_key+0x46d>
+    483a:	push   rbx
+    483b:	push   r12
+    483d:	push   r13
+    483f:	push   r8
+    4841:	push   r9
+    4843:	push   r10
+    4845:	push   rbp
+    4846:	mov    rbp,rsp
+    4849:	sub    rsp,0x48
+    484d:	mov    QWORD PTR [rbp-0x8],rcx
+    4851:	mov    r13,rdi
+    4854:	mov    r9,rdx
+    4857:	mov    r8,rsi
+    485a:	mov    r10,QWORD PTR [rbp-0x8]
+    485e:	mov    r12,r13
+    4861:	xor    ebx,ebx
+    4863:	cmp    r9,0x0
+    4867:	jne    4911 <cap_find_key+0x3d31>
+    486d:	cmp    r8,r10
+    4870:	je     487d <cap_find_key+0x3c9d>
+    4876:	xor    eax,eax
+    4878:	jmp    4bec <cap_find_key+0x400c>
+    487d:	mov    edi,0xf4240
+    4882:	cmp    rbx,r10
+    4885:	jge    4907 <cap_find_key+0x3d27>
+    488b:	lea    rsi,[rbx+r13*1]
+    488f:	mov    rdx,rsi
+    4892:	shr    rdx,0x3
+    4896:	cmp    rdx,QWORD PTR [r15+0x8]
+    489a:	jae    6050 <cap_find_key+0x5470>
+    48a0:	mov    r11,QWORD PTR [r15+0x0]
+    48a4:	mov    rcx,QWORD PTR [r11+rdx*8]
+    48a8:	and    rsi,0x7
+    48ac:	shl    rsi,0x3
+    48b0:	mov    rax,rcx
+    48b3:	mov    rcx,rsi
+    48b6:	shr    rax,cl
+    48b9:	mov    rcx,rax
+    48bc:	and    rcx,0xff
+    48c3:	cmp    rbx,QWORD PTR [r15+0x68]
+    48c7:	jae    6050 <cap_find_key+0x5470>
+    48cd:	mov    r11,QWORD PTR [r15+0x60]
+    48d1:	movzx  esi,BYTE PTR [r11+rbx*1]
+    48d6:	movzx  esi,sil
+    48da:	cmp    rcx,rsi
+    48dd:	je     48ea <cap_find_key+0x3d0a>
+    48e3:	xor    eax,eax
+    48e5:	jmp    4bec <cap_find_key+0x400c>
+    48ea:	add    rbx,0x1
+    48ee:	test   rdi,rdi
+    48f1:	jne    48ff <cap_find_key+0x3d1f>
+    48f3:	mov    edi,0x46
+    48f8:	jmp    QWORD PTR [r15+0xe00]
+    48ff:	dec    rdi
+    4902:	jmp    4882 <cap_find_key+0x3ca2>
+    4907:	mov    eax,0x1
+    490c:	jmp    4bec <cap_find_key+0x400c>
+    4911:	mov    rax,r13
+    4914:	add    rax,r8
+    4917:	mov    QWORD PTR [rbp-0x10],rax
+    491b:	mov    eax,0xf4240
+    4920:	mov    QWORD PTR [rbp-0x18],rax
+    4924:	mov    QWORD PTR [rbp-0x20],r12
+    4928:	mov    QWORD PTR [rbp-0x28],rbx
+    492c:	mov    rax,QWORD PTR [rbp-0x20]
+    4930:	cmp    rax,QWORD PTR [rbp-0x10]
+    4934:	jl     4954 <cap_find_key+0x3d74>
+    493a:	mov    rax,QWORD PTR [rbp-0x28]
+    493e:	cmp    rax,r10
+    4941:	sete   dil
+    4945:	movzx  edi,dil
+    4949:	and    edi,0x1
+    494c:	mov    rax,rdi
+    494f:	jmp    4bec <cap_find_key+0x400c>
+    4954:	mov    rax,QWORD PTR [rbp-0x28]
+    4958:	cmp    rax,r10
+    495b:	jl     4968 <cap_find_key+0x3d88>
+    4961:	xor    eax,eax
+    4963:	jmp    4bec <cap_find_key+0x400c>
+    4968:	mov    rdi,QWORD PTR [rbp-0x20]
+    496c:	shr    rdi,0x3
+    4970:	cmp    rdi,QWORD PTR [r15+0x8]
+    4974:	jae    6050 <cap_find_key+0x5470>
+    497a:	mov    r11,QWORD PTR [r15+0x0]
+    497e:	mov    rsi,QWORD PTR [r11+rdi*8]
+    4982:	mov    rdi,QWORD PTR [rbp-0x20]
+    4986:	and    rdi,0x7
+    498a:	shl    rdi,0x3
+    498e:	mov    rax,rsi
+    4991:	mov    rcx,rdi
+    4994:	shr    rax,cl
+    4997:	mov    rsi,rax
+    499a:	mov    rax,rsi
+    499d:	and    rax,0xff
+    49a4:	mov    QWORD PTR [rbp-0x30],rax
+    49a8:	mov    rax,QWORD PTR [rbp-0x30]
+    49ac:	cmp    rax,0x5c
+    49b0:	jne    4b8a <cap_find_key+0x3faa>
+    49b6:	mov    rdi,QWORD PTR [rbp-0x20]
+    49ba:	call   44f0 <cap_find_key+0x3910>
+    49bf:	mov    rdi,rax
+    49c2:	mov    rsi,rdi
+    49c5:	shr    rsi,0x20
+    49c9:	and    rsi,0x7
+    49cd:	mov    rdx,rdi
+    49d0:	shr    rdx,0x28
+    49d4:	mov    rcx,QWORD PTR [rbp-0x28]
+    49d8:	add    rcx,rsi
+    49db:	cmp    rcx,r10
+    49de:	jle    49eb <cap_find_key+0x3e0b>
+    49e4:	xor    eax,eax
+    49e6:	jmp    4bec <cap_find_key+0x400c>
+    49eb:	cmp    rsi,0x0
+    49ef:	jle    4a4b <cap_find_key+0x3e6b>
+    49f5:	mov    rax,rdi
+    49f8:	and    rax,0xff
+    49ff:	mov    QWORD PTR [rbp-0x38],rax
+    4a03:	mov    rax,QWORD PTR [rbp-0x28]
+    4a07:	add    rax,0x0
+    4a0b:	mov    QWORD PTR [rbp-0x40],rax
+    4a0f:	mov    rax,QWORD PTR [rbp-0x40]
+    4a13:	cmp    rax,QWORD PTR [r15+0x68]
+    4a17:	jae    6050 <cap_find_key+0x5470>
+    4a1d:	mov    r11,QWORD PTR [r15+0x60]
+    4a21:	movzx  eax,BYTE PTR [r11+rax*1]
+    4a26:	mov    QWORD PTR [rbp-0x48],rax
+    4a2a:	mov    rax,QWORD PTR [rbp-0x48]
+    4a2e:	rex movzx eax,al
+    4a32:	mov    QWORD PTR [rbp-0x40],rax
+    4a36:	mov    rax,QWORD PTR [rbp-0x38]
+    4a3a:	cmp    rax,QWORD PTR [rbp-0x40]
+    4a3e:	je     4a4b <cap_find_key+0x3e6b>
+    4a44:	xor    eax,eax
+    4a46:	jmp    4bec <cap_find_key+0x400c>
+    4a4b:	cmp    rsi,0x1
+    4a4f:	jle    4aaf <cap_find_key+0x3ecf>
+    4a55:	mov    rax,rdi
+    4a58:	shr    rax,0x8
+    4a5c:	and    rax,0xff
+    4a63:	mov    QWORD PTR [rbp-0x38],rax
+    4a67:	mov    rax,QWORD PTR [rbp-0x28]
+    4a6b:	add    rax,0x1
+    4a6f:	mov    QWORD PTR [rbp-0x40],rax
+    4a73:	mov    rax,QWORD PTR [rbp-0x40]
+    4a77:	cmp    rax,QWORD PTR [r15+0x68]
+    4a7b:	jae    6050 <cap_find_key+0x5470>
+    4a81:	mov    r11,QWORD PTR [r15+0x60]
+    4a85:	movzx  eax,BYTE PTR [r11+rax*1]
+    4a8a:	mov    QWORD PTR [rbp-0x48],rax
+    4a8e:	mov    rax,QWORD PTR [rbp-0x48]
+    4a92:	rex movzx eax,al
+    4a96:	mov    QWORD PTR [rbp-0x40],rax
+    4a9a:	mov    rax,QWORD PTR [rbp-0x38]
+    4a9e:	cmp    rax,QWORD PTR [rbp-0x40]
+    4aa2:	je     4aaf <cap_find_key+0x3ecf>
+    4aa8:	xor    eax,eax
+    4aaa:	jmp    4bec <cap_find_key+0x400c>
+    4aaf:	cmp    rsi,0x2
+    4ab3:	jle    4b13 <cap_find_key+0x3f33>
+    4ab9:	mov    rax,rdi
+    4abc:	shr    rax,0x10
+    4ac0:	and    rax,0xff
+    4ac7:	mov    QWORD PTR [rbp-0x38],rax
+    4acb:	mov    rax,QWORD PTR [rbp-0x28]
+    4acf:	add    rax,0x2
+    4ad3:	mov    QWORD PTR [rbp-0x40],rax
+    4ad7:	mov    rax,QWORD PTR [rbp-0x40]
+    4adb:	cmp    rax,QWORD PTR [r15+0x68]
+    4adf:	jae    6050 <cap_find_key+0x5470>
+    4ae5:	mov    r11,QWORD PTR [r15+0x60]
+    4ae9:	movzx  eax,BYTE PTR [r11+rax*1]
+    4aee:	mov    QWORD PTR [rbp-0x48],rax
+    4af2:	mov    rax,QWORD PTR [rbp-0x48]
+    4af6:	rex movzx eax,al
+    4afa:	mov    QWORD PTR [rbp-0x40],rax
+    4afe:	mov    rax,QWORD PTR [rbp-0x38]
+    4b02:	cmp    rax,QWORD PTR [rbp-0x40]
+    4b06:	je     4b13 <cap_find_key+0x3f33>
+    4b0c:	xor    eax,eax
+    4b0e:	jmp    4bec <cap_find_key+0x400c>
+    4b13:	cmp    rsi,0x3
+    4b17:	jle    4b5f <cap_find_key+0x3f7f>
+    4b1d:	shr    rdi,0x18
+    4b21:	and    rdi,0xff
+    4b28:	mov    rsi,QWORD PTR [rbp-0x28]
+    4b2c:	add    rsi,0x3
+    4b30:	cmp    rsi,QWORD PTR [r15+0x68]
+    4b34:	jae    6050 <cap_find_key+0x5470>
+    4b3a:	mov    r11,QWORD PTR [r15+0x60]
+    4b3e:	movzx  eax,BYTE PTR [r11+rsi*1]
+    4b43:	mov    QWORD PTR [rbp-0x38],rax
+    4b47:	mov    rsi,QWORD PTR [rbp-0x38]
+    4b4b:	movzx  esi,sil
+    4b4f:	cmp    rdi,rsi
+    4b52:	je     4b5f <cap_find_key+0x3f7f>
+    4b58:	xor    eax,eax
+    4b5a:	jmp    4bec <cap_find_key+0x400c>
+    4b5f:	mov    r12,QWORD PTR [rbp-0x20]
+    4b63:	add    r12,rdx
+    4b66:	mov    rbx,rcx
+    4b69:	mov    rax,QWORD PTR [rbp-0x18]
+    4b6d:	test   rax,rax
+    4b70:	jne    4b7e <cap_find_key+0x3f9e>
+    4b72:	mov    edi,0x46
+    4b77:	jmp    QWORD PTR [r15+0xe00]
+    4b7e:	dec    rax
+    4b81:	mov    QWORD PTR [rbp-0x18],rax
+    4b85:	jmp    4924 <cap_find_key+0x3d44>
+    4b8a:	mov    rax,QWORD PTR [rbp-0x28]
+    4b8e:	cmp    rax,QWORD PTR [r15+0x68]
+    4b92:	jae    6050 <cap_find_key+0x5470>
+    4b98:	mov    r11,QWORD PTR [r15+0x60]
+    4b9c:	movzx  edi,BYTE PTR [r11+rax*1]
+    4ba1:	movzx  edi,dil
+    4ba5:	mov    rax,QWORD PTR [rbp-0x30]
+    4ba9:	cmp    rax,rdi
+    4bac:	je     4bb9 <cap_find_key+0x3fd9>
+    4bb2:	xor    eax,eax
+    4bb4:	jmp    4bec <cap_find_key+0x400c>
+    4bb9:	mov    r12,QWORD PTR [rbp-0x20]
+    4bbd:	add    r12,0x1
+    4bc1:	mov    rbx,QWORD PTR [rbp-0x28]
+    4bc5:	add    rbx,0x1
+    4bc9:	mov    rax,QWORD PTR [rbp-0x18]
+    4bcd:	test   rax,rax
+    4bd0:	jne    4bde <cap_find_key+0x3ffe>
+    4bd2:	mov    edi,0x46
+    4bd7:	jmp    QWORD PTR [r15+0xe00]
+    4bde:	dec    rax
+    4be1:	mov    QWORD PTR [rbp-0x18],rax
+    4be5:	jmp    4924 <cap_find_key+0x3d44>
+    4bea:	xor    eax,eax
+    4bec:	mov    rsp,rbp
+    4bef:	pop    rbp
+    4bf0:	pop    r10
+    4bf2:	pop    r9
+    4bf4:	pop    r8
+    4bf6:	pop    r13
+    4bf8:	pop    r12
+    4bfa:	pop    rbx
+    4bfb:	add    r14,0x4000ec
+    4c02:	ret
+    4c03:	nop
+    4c04:	nop
+    4c05:	nop
+    4c06:	nop
+    4c07:	nop
+    4c08:	nop
+    4c09:	nop
+    4c0a:	nop
+    4c0b:	nop
+    4c0c:	nop
+    4c0d:	nop
+    4c0e:	nop
+    4c0f:	nop
+    4c10:	sub    r14,0x400102
+    4c17:	js     104d <cap_find_key+0x46d>
+    4c1d:	test   r14d,0x200000
+    4c24:	jne    104d <cap_find_key+0x46d>
+    4c2a:	push   rbx
+    4c2b:	push   r12
+    4c2d:	push   r13
+    4c2f:	push   r8
+    4c31:	push   r9
+    4c33:	push   r10
+    4c35:	push   rbp
+    4c36:	mov    rbp,rsp
+    4c39:	sub    rsp,0x50
+    4c3d:	mov    r8,rdi
+    4c40:	mov    rdi,QWORD PTR [r15+0x48]
+    4c44:	shr    rdi,0x1
+    4c48:	cmp    r8,rdi
+    4c4b:	jb     4c5d <cap_find_key+0x407d>
+    4c51:	mov    rax,0xffffffffffffffff
+    4c58:	jmp    5110 <cap_find_key+0x4530>
+    4c5d:	mov    rdi,r8
+    4c60:	shl    rdi,0x1
+    4c64:	lea    rsi,[rdi+0x1]
+    4c68:	cmp    rdi,QWORD PTR [r15+0x48]
+    4c6c:	jae    6050 <cap_find_key+0x5470>
+    4c72:	mov    r11,QWORD PTR [r15+0x40]
+    4c76:	mov    rdx,QWORD PTR [r11+rdi*8]
+    4c7a:	cmp    rsi,QWORD PTR [r15+0x48]
+    4c7e:	jae    6050 <cap_find_key+0x5470>
+    4c84:	mov    r11,QWORD PTR [r15+0x40]
+    4c88:	mov    rdi,QWORD PTR [r11+rsi*8]
+    4c8c:	mov    rsi,rdx
+    4c8f:	shr    rsi,0x38
+    4c93:	cmp    rsi,0x5
+    4c97:	rex sete cl
+    4c9b:	rex movzx ecx,cl
+    4c9f:	cmp    rsi,0x6
+    4ca3:	sete   r9b
+    4ca7:	movzx  r9d,r9b
+    4cab:	or     rcx,r9
+    4cae:	xor    ecx,0x1
+    4cb1:	test   rcx,rcx
+    4cb4:	je     4cc6 <cap_find_key+0x40e6>
+    4cba:	mov    rax,0xffffffffffffffff
+    4cc1:	jmp    5110 <cap_find_key+0x4530>
+    4cc6:	mov    rsi,QWORD PTR [r15+0x88]
+    4ccd:	cmp    rsi,rdi
+    4cd0:	jge    4ce2 <cap_find_key+0x4102>
+    4cd6:	mov    rax,0xfffffffffffffffe
+    4cdd:	jmp    5110 <cap_find_key+0x4530>
+    4ce2:	movabs r11,0xffffffffffff
+    4cec:	and    rdx,r11
+    4cef:	lea    r9,[rdx+rdi*1]
+    4cf3:	lea    r10,[r9-0x8]
+    4cf7:	mov    r12,rdx
+    4cfa:	xor    ebx,ebx
+    4cfc:	mov    eax,0x40
+    4d01:	mov    QWORD PTR [rbp-0x8],rax
+    4d05:	xor    r13d,r13d
+    4d08:	mov    eax,0xf4240
+    4d0d:	mov    QWORD PTR [rbp-0x10],rax
+    4d11:	cmp    r13,0xf423f
+    4d18:	jge    50ec <cap_find_key+0x450c>
+    4d1e:	add    r13,0x1
+    4d22:	mov    QWORD PTR [rbp-0x18],r12
+    4d26:	mov    QWORD PTR [rbp-0x20],rbx
+    4d2a:	mov    rax,QWORD PTR [rbp-0x18]
+    4d2e:	cmp    rax,r9
+    4d31:	jl     4d40 <cap_find_key+0x4160>
+    4d37:	mov    rax,QWORD PTR [rbp-0x20]
+    4d3b:	jmp    5110 <cap_find_key+0x4530>
+    4d40:	mov    rdi,QWORD PTR [rbp-0x18]
+    4d44:	call   1060 <cap_find_key+0x480>
+    4d49:	mov    rdi,rax
+    4d4c:	mov    rsi,rdi
+    4d4f:	movabs r11,0x5c5c5c5c5c5c5c5c
+    4d59:	xor    rsi,r11
+    4d5c:	mov    rdx,rsi
+    4d5f:	movabs r11,0x7f7f7f7f7f7f7f7f
+    4d69:	and    rdx,r11
+    4d6c:	movabs r11,0x7f7f7f7f7f7f7f7f
+    4d76:	add    rdx,r11
+    4d79:	or     rdx,rsi
+    4d7c:	movabs r11,0x8080808080808080
+    4d86:	and    rdx,r11
+    4d89:	movabs r11,0x8080808080808080
+    4d93:	cmp    rdx,r11
+    4d96:	sete   sil
+    4d9a:	movzx  esi,sil
+    4d9e:	mov    rax,QWORD PTR [rbp-0x18]
+    4da2:	cmp    rax,r10
+    4da5:	rex setg dl
+    4da9:	rex movzx edx,dl
+    4dad:	xor    edx,0x1
+    4db0:	and    rsi,rdx
+    4db3:	mov    rax,QWORD PTR [rbp-0x20]
+    4db7:	add    rax,0x0
+    4dbb:	mov    QWORD PTR [rbp-0x28],rax
+    4dbf:	mov    rax,QWORD PTR [rbp-0x20]
+    4dc3:	add    rax,0x1
+    4dc7:	mov    QWORD PTR [rbp-0x30],rax
+    4dcb:	mov    rax,QWORD PTR [rbp-0x20]
+    4dcf:	add    rax,0x2
+    4dd3:	mov    QWORD PTR [rbp-0x38],rax
+    4dd7:	mov    rax,QWORD PTR [rbp-0x20]
+    4ddb:	add    rax,0x3
+    4ddf:	mov    QWORD PTR [rbp-0x40],rax
+    4de3:	mov    rdx,QWORD PTR [rbp-0x20]
+    4de7:	add    rdx,0x4
+    4deb:	mov    rcx,QWORD PTR [rbp-0x20]
+    4def:	add    rcx,0x5
+    4df3:	mov    rax,QWORD PTR [rbp-0x20]
+    4df7:	add    rax,0x6
+    4dfb:	mov    QWORD PTR [rbp-0x48],rax
+    4dff:	mov    rax,QWORD PTR [rbp-0x20]
+    4e03:	add    rax,0x7
+    4e07:	mov    QWORD PTR [rbp-0x50],rax
+    4e0b:	test   rsi,rsi
+    4e0e:	je     4f71 <cap_find_key+0x4391>
+    4e14:	mov    rsi,rdi
+    4e17:	movzx  esi,sil
+    4e1b:	mov    rax,QWORD PTR [rbp-0x28]
+    4e1f:	cmp    rax,QWORD PTR [r15+0x88]
+    4e26:	jae    6050 <cap_find_key+0x5470>
+    4e2c:	mov    r11,QWORD PTR [r15+0x80]
+    4e33:	mov    BYTE PTR [r11+rax*1],sil
+    4e37:	mov    rsi,rdi
+    4e3a:	shr    rsi,0x8
+    4e3e:	movzx  esi,sil
+    4e42:	mov    rax,QWORD PTR [rbp-0x30]
+    4e46:	cmp    rax,QWORD PTR [r15+0x88]
+    4e4d:	jae    6050 <cap_find_key+0x5470>
+    4e53:	mov    r11,QWORD PTR [r15+0x80]
+    4e5a:	mov    BYTE PTR [r11+rax*1],sil
+    4e5e:	mov    rsi,rdi
+    4e61:	shr    rsi,0x10
+    4e65:	movzx  esi,sil
+    4e69:	mov    rax,QWORD PTR [rbp-0x38]
+    4e6d:	cmp    rax,QWORD PTR [r15+0x88]
+    4e74:	jae    6050 <cap_find_key+0x5470>
+    4e7a:	mov    r11,QWORD PTR [r15+0x80]
+    4e81:	mov    BYTE PTR [r11+rax*1],sil
+    4e85:	mov    rsi,rdi
+    4e88:	shr    rsi,0x18
+    4e8c:	movzx  esi,sil
+    4e90:	mov    rax,QWORD PTR [rbp-0x40]
+    4e94:	cmp    rax,QWORD PTR [r15+0x88]
+    4e9b:	jae    6050 <cap_find_key+0x5470>
+    4ea1:	mov    r11,QWORD PTR [r15+0x80]
+    4ea8:	mov    BYTE PTR [r11+rax*1],sil
+    4eac:	mov    rsi,rdi
+    4eaf:	shr    rsi,0x20
+    4eb3:	movzx  esi,sil
+    4eb7:	cmp    rdx,QWORD PTR [r15+0x88]
+    4ebe:	jae    6050 <cap_find_key+0x5470>
+    4ec4:	mov    r11,QWORD PTR [r15+0x80]
+    4ecb:	mov    BYTE PTR [r11+rdx*1],sil
+    4ecf:	mov    rsi,rdi
+    4ed2:	shr    rsi,0x28
+    4ed6:	movzx  esi,sil
+    4eda:	cmp    rcx,QWORD PTR [r15+0x88]
+    4ee1:	jae    6050 <cap_find_key+0x5470>
+    4ee7:	mov    r11,QWORD PTR [r15+0x80]
+    4eee:	mov    BYTE PTR [r11+rcx*1],sil
+    4ef2:	mov    rsi,rdi
+    4ef5:	shr    rsi,0x30
+    4ef9:	movzx  esi,sil
+    4efd:	mov    rax,QWORD PTR [rbp-0x48]
+    4f01:	cmp    rax,QWORD PTR [r15+0x88]
+    4f08:	jae    6050 <cap_find_key+0x5470>
+    4f0e:	mov    r11,QWORD PTR [r15+0x80]
+    4f15:	mov    BYTE PTR [r11+rax*1],sil
+    4f19:	mov    rsi,rdi
+    4f1c:	shr    rsi,0x38
+    4f20:	movzx  esi,sil
+    4f24:	mov    rax,QWORD PTR [rbp-0x50]
+    4f28:	cmp    rax,QWORD PTR [r15+0x88]
+    4f2f:	jae    6050 <cap_find_key+0x5470>
+    4f35:	mov    r11,QWORD PTR [r15+0x80]
+    4f3c:	mov    BYTE PTR [r11+rax*1],sil
+    4f40:	mov    r12,QWORD PTR [rbp-0x18]
+    4f44:	add    r12,0x8
+    4f48:	mov    rbx,QWORD PTR [rbp-0x20]
+    4f4c:	add    rbx,0x8
+    4f50:	mov    rax,QWORD PTR [rbp-0x10]
+    4f54:	test   rax,rax
+    4f57:	jne    4f65 <cap_find_key+0x4385>
+    4f59:	mov    edi,0x46
+    4f5e:	jmp    QWORD PTR [r15+0xe00]
+    4f65:	dec    rax
+    4f68:	mov    QWORD PTR [rbp-0x10],rax
+    4f6c:	jmp    4d11 <cap_find_key+0x4131>
+    4f71:	mov    rax,rdi
+    4f74:	and    rax,0xff
+    4f7b:	mov    QWORD PTR [rbp-0x50],rax
+    4f7f:	mov    rax,QWORD PTR [rbp-0x50]
+    4f83:	cmp    rax,0x5c
+    4f87:	jne    5097 <cap_find_key+0x44b7>
+    4f8d:	mov    rdi,QWORD PTR [rbp-0x18]
+    4f91:	call   44f0 <cap_find_key+0x3910>
+    4f96:	mov    rdi,rax
+    4f99:	mov    rsi,rdi
+    4f9c:	shr    rsi,0x20
+    4fa0:	and    rsi,0x7
+    4fa4:	mov    rdx,rdi
+    4fa7:	shr    rdx,0x28
+    4fab:	cmp    rsi,0x0
+    4faf:	jle    4fd8 <cap_find_key+0x43f8>
+    4fb5:	mov    rcx,rdi
+    4fb8:	rex movzx ecx,cl
+    4fbc:	mov    rax,QWORD PTR [rbp-0x28]
+    4fc0:	cmp    rax,QWORD PTR [r15+0x88]
+    4fc7:	jae    6050 <cap_find_key+0x5470>
+    4fcd:	mov    r11,QWORD PTR [r15+0x80]
+    4fd4:	mov    BYTE PTR [r11+rax*1],cl
+    4fd8:	cmp    rsi,0x1
+    4fdc:	jle    5009 <cap_find_key+0x4429>
+    4fe2:	mov    rcx,rdi
+    4fe5:	shr    rcx,0x8
+    4fe9:	rex movzx ecx,cl
+    4fed:	mov    rax,QWORD PTR [rbp-0x30]
+    4ff1:	cmp    rax,QWORD PTR [r15+0x88]
+    4ff8:	jae    6050 <cap_find_key+0x5470>
+    4ffe:	mov    r11,QWORD PTR [r15+0x80]
+    5005:	mov    BYTE PTR [r11+rax*1],cl
+    5009:	cmp    rsi,0x2
+    500d:	jle    503a <cap_find_key+0x445a>
+    5013:	mov    rcx,rdi
+    5016:	shr    rcx,0x10
+    501a:	rex movzx ecx,cl
+    501e:	mov    rax,QWORD PTR [rbp-0x38]
+    5022:	cmp    rax,QWORD PTR [r15+0x88]
+    5029:	jae    6050 <cap_find_key+0x5470>
+    502f:	mov    r11,QWORD PTR [r15+0x80]
+    5036:	mov    BYTE PTR [r11+rax*1],cl
+    503a:	cmp    rsi,0x3
+    503e:	jle    5068 <cap_find_key+0x4488>
+    5044:	shr    rdi,0x18
+    5048:	movzx  edi,dil
+    504c:	mov    rax,QWORD PTR [rbp-0x40]
+    5050:	cmp    rax,QWORD PTR [r15+0x88]
+    5057:	jae    6050 <cap_find_key+0x5470>
+    505d:	mov    r11,QWORD PTR [r15+0x80]
+    5064:	mov    BYTE PTR [r11+rax*1],dil
+    5068:	mov    r12,QWORD PTR [rbp-0x18]
+    506c:	add    r12,rdx
+    506f:	mov    rbx,QWORD PTR [rbp-0x20]
+    5073:	add    rbx,rsi
+    5076:	mov    rax,QWORD PTR [rbp-0x10]
+    507a:	test   rax,rax
+    507d:	jne    508b <cap_find_key+0x44ab>
+    507f:	mov    edi,0x46
+    5084:	jmp    QWORD PTR [r15+0xe00]
+    508b:	dec    rax
+    508e:	mov    QWORD PTR [rbp-0x10],rax
+    5092:	jmp    4d11 <cap_find_key+0x4131>
+    5097:	mov    rdi,QWORD PTR [rbp-0x50]
+    509b:	movzx  edi,dil
+    509f:	mov    rax,QWORD PTR [rbp-0x20]
+    50a3:	cmp    rax,QWORD PTR [r15+0x88]
+    50aa:	jae    6050 <cap_find_key+0x5470>
+    50b0:	mov    r11,QWORD PTR [r15+0x80]
+    50b7:	mov    BYTE PTR [r11+rax*1],dil
+    50bb:	mov    r12,QWORD PTR [rbp-0x18]
+    50bf:	add    r12,0x1
+    50c3:	mov    rbx,QWORD PTR [rbp-0x20]
+    50c7:	add    rbx,0x1
+    50cb:	mov    rax,QWORD PTR [rbp-0x10]
+    50cf:	test   rax,rax
+    50d2:	jne    50e0 <cap_find_key+0x4500>
+    50d4:	mov    edi,0x46
+    50d9:	jmp    QWORD PTR [r15+0xe00]
+    50e0:	dec    rax
+    50e3:	mov    QWORD PTR [rbp-0x10],rax
+    50e7:	jmp    4d11 <cap_find_key+0x4131>
+    50ec:	mov    rax,QWORD PTR [rbp-0x8]
+    50f0:	test   rax,rax
+    50f3:	jne    5101 <cap_find_key+0x4521>
+    50f5:	mov    edi,0x46
+    50fa:	jmp    QWORD PTR [r15+0xe00]
+    5101:	dec    rax
+    5104:	mov    QWORD PTR [rbp-0x8],rax
+    5108:	jmp    4d05 <cap_find_key+0x4125>
+    510d:	mov    rax,rbx
+    5110:	mov    rsp,rbp
+    5113:	pop    rbp
+    5114:	pop    r10
+    5116:	pop    r9
+    5118:	pop    r8
+    511a:	pop    r13
+    511c:	pop    r12
+    511e:	pop    rbx
+    511f:	add    r14,0x400102
+    5126:	ret
+    5127:	nop
+    5128:	nop
+    5129:	nop
+    512a:	nop
+    512b:	nop
+    512c:	nop
+    512d:	nop
+    512e:	nop
+    512f:	nop
+    5130:	sub    r14,0x4000a2
+    5137:	js     104d <cap_find_key+0x46d>
+    513d:	test   r14d,0x200000
+    5144:	jne    104d <cap_find_key+0x46d>
+    514a:	push   rbx
+    514b:	push   r12
+    514d:	push   r13
+    514f:	push   r8
+    5151:	push   r9
+    5153:	push   r10
+    5155:	push   rbp
+    5156:	mov    rbp,rsp
+    5159:	sub    rsp,0x28
+    515d:	mov    r13,rdi
+    5160:	mov    r8,rsi
+    5163:	mov    rdi,QWORD PTR [r15+0x68]
+    5167:	cmp    r8,0x0
+    516b:	setl   sil
+    516f:	movzx  esi,sil
+    5173:	cmp    r8,0xf4236
+    517a:	rex setg dl
+    517e:	rex movzx edx,dl
+    5182:	cmp    rdi,r8
+    5185:	rex setl cl
+    5189:	rex movzx ecx,cl
+    518d:	or     rsi,rdx
+    5190:	or     rsi,rcx
+    5193:	test   rsi,rsi
+    5196:	je     51a8 <cap_find_key+0x45c8>
+    519c:	mov    rax,0xfffffffffffffffd
+    51a3:	jmp    5375 <cap_find_key+0x4795>
+    51a8:	mov    rdi,QWORD PTR [r15+0x48]
+    51ac:	shr    rdi,0x1
+    51b0:	cmp    r13,rdi
+    51b3:	setb   sil
+    51b7:	movzx  esi,sil
+    51bb:	mov    rdi,r13
+    51be:	shl    rdi,0x1
+    51c2:	test   rsi,rsi
+    51c5:	je     536e <cap_find_key+0x478e>
+    51cb:	cmp    rdi,QWORD PTR [r15+0x48]
+    51cf:	jae    6050 <cap_find_key+0x5470>
+    51d5:	mov    r11,QWORD PTR [r15+0x40]
+    51d9:	mov    rsi,QWORD PTR [r11+rdi*8]
+    51dd:	mov    rdi,rsi
+    51e0:	shr    rdi,0x38
+    51e4:	cmp    rdi,0x1
+    51e8:	je     51fa <cap_find_key+0x461a>
+    51ee:	mov    rax,0xfffffffffffffffe
+    51f5:	jmp    5375 <cap_find_key+0x4795>
+    51fa:	mov    r9,rsi
+    51fd:	movabs r11,0xffffffffffff
+    5207:	and    r9,r11
+    520a:	lea    r12,[r13+0x1]
+    520e:	mov    r10d,0x40
+    5214:	xor    ebx,ebx
+    5216:	mov    eax,0xf4240
+    521b:	mov    QWORD PTR [rbp-0x8],rax
+    521f:	cmp    rbx,0xf423f
+    5226:	jge    5355 <cap_find_key+0x4775>
+    522c:	add    rbx,0x1
+    5230:	cmp    r12,r9
+    5233:	jl     5245 <cap_find_key+0x4665>
+    5239:	mov    rax,0xffffffffffffffff
+    5240:	jmp    5375 <cap_find_key+0x4795>
+    5245:	mov    rdi,r12
+    5248:	shl    rdi,0x1
+    524c:	lea    rsi,[rdi+0x1]
+    5250:	cmp    rdi,QWORD PTR [r15+0x48]
+    5254:	jae    6050 <cap_find_key+0x5470>
+    525a:	mov    r11,QWORD PTR [r15+0x40]
+    525e:	mov    rdx,QWORD PTR [r11+rdi*8]
+    5262:	cmp    rsi,QWORD PTR [r15+0x48]
+    5266:	jae    6050 <cap_find_key+0x5470>
+    526c:	mov    r11,QWORD PTR [r15+0x40]
+    5270:	mov    rdi,QWORD PTR [r11+rsi*8]
+    5274:	mov    rsi,rdx
+    5277:	movabs r11,0xffffffffffff
+    5281:	and    rsi,r11
+    5284:	shr    rdx,0x30
+    5288:	and    rdx,0x1
+    528c:	mov    rax,r12
+    528f:	add    rax,0x1
+    5293:	mov    QWORD PTR [rbp-0x10],rax
+    5297:	mov    rcx,QWORD PTR [rbp-0x10]
+    529b:	shl    rcx,0x1
+    529f:	cmp    rcx,QWORD PTR [r15+0x48]
+    52a3:	jae    6050 <cap_find_key+0x5470>
+    52a9:	mov    r11,QWORD PTR [r15+0x40]
+    52ad:	mov    rax,QWORD PTR [r11+rcx*8]
+    52b1:	mov    QWORD PTR [rbp-0x18],rax
+    52b5:	mov    rcx,QWORD PTR [rbp-0x18]
+    52b9:	shr    rcx,0x38
+    52bd:	cmp    rcx,0x3
+    52c1:	rex sete al
+    52c5:	rex movzx eax,al
+    52c9:	mov    QWORD PTR [rbp-0x20],rax
+    52cd:	cmp    rcx,0x1
+    52d1:	rex sete al
+    52d5:	rex movzx eax,al
+    52d9:	mov    QWORD PTR [rbp-0x28],rax
+    52dd:	mov    rcx,QWORD PTR [rbp-0x28]
+    52e1:	or     rcx,QWORD PTR [rbp-0x20]
+    52e5:	and    ecx,0x1
+    52e8:	mov    rax,QWORD PTR [rbp-0x18]
+    52ec:	movabs r11,0xffffffffffff
+    52f6:	and    rax,r11
+    52f9:	sub    rax,QWORD PTR [rbp-0x10]
+    52fd:	imul   rcx,rax
+    5301:	mov    rax,QWORD PTR [rbp-0x10]
+    5305:	add    rax,0x1
+    5309:	lea    r12,[rax+rcx*1]
+    530d:	mov    rcx,r8
+    5310:	mov    rax,rdi
+    5313:	mov    rdi,rsi
+    5316:	mov    rsi,rax
+    5319:	call   4820 <cap_find_key+0x3c40>
+    531e:	mov    rdi,rax
+    5321:	cmp    rdi,0x1
+    5325:	jne    5334 <cap_find_key+0x4754>
+    532b:	mov    rax,QWORD PTR [rbp-0x10]
+    532f:	jmp    5375 <cap_find_key+0x4795>
+    5334:	mov    rax,QWORD PTR [rbp-0x8]
+    5338:	test   rax,rax
+    533b:	jne    5349 <cap_find_key+0x4769>
+    533d:	mov    edi,0x46
+    5342:	jmp    QWORD PTR [r15+0xe00]
+    5349:	dec    rax
+    534c:	mov    QWORD PTR [rbp-0x8],rax
+    5350:	jmp    521f <cap_find_key+0x463f>
+    5355:	test   r10,r10
+    5358:	jne    5366 <cap_find_key+0x4786>
+    535a:	mov    edi,0x46
+    535f:	jmp    QWORD PTR [r15+0xe00]
+    5366:	dec    r10
+    5369:	jmp    5214 <cap_find_key+0x4634>
+    536e:	mov    rax,0xfffffffffffffffe
+    5375:	mov    rsp,rbp
+    5378:	pop    rbp
+    5379:	pop    r10
+    537b:	pop    r9
+    537d:	pop    r8
+    537f:	pop    r13
+    5381:	pop    r12
+    5383:	pop    rbx
+    5384:	add    r14,0x4000a2
+    538b:	ret
+    538c:	nop
+    538d:	nop
+    538e:	nop
+    538f:	nop
+    5390:	sub    r14,0x400248
+    5397:	js     104d <cap_find_key+0x46d>
+    539d:	test   r14d,0x200000
+    53a4:	jne    104d <cap_find_key+0x46d>
+    53aa:	push   rbx
+    53ab:	push   r12
+    53ad:	push   r13
+    53af:	push   r8
+    53b1:	push   r9
+    53b3:	push   r10
+    53b5:	push   rbp
+    53b6:	mov    rbp,rsp
+    53b9:	sub    rsp,0x90
+    53c0:	mov    QWORD PTR [rbp-0x8],rdi
+    53c4:	mov    r10,QWORD PTR [rbp-0x8]
+    53c8:	xor    eax,eax
+    53ca:	sub    rax,0x9
+    53ce:	mov    QWORD PTR [rbp-0x30],rax
+    53d2:	xor    edi,edi
+    53d4:	sub    rdi,0x8
+    53d8:	cmp    r10,0x1
+    53dc:	jge    53ed <cap_find_key+0x480d>
+    53e2:	xor    eax,eax
+    53e4:	sub    rax,0x7
+    53e8:	jmp    602a <cap_find_key+0x544a>
+    53ed:	cmp    r10,0xfffff0
+    53f4:	jle    5403 <cap_find_key+0x4823>
+    53fa:	mov    rax,QWORD PTR [rbp-0x30]
+    53fe:	jmp    602a <cap_find_key+0x544a>
+    5403:	mov    rsi,QWORD PTR [r15+0x8]
+    5407:	mov    rdx,r10
+    540a:	shr    rdx,0x3
+    540e:	lea    rcx,[rdx+0x2]
+    5412:	cmp    rsi,rcx
+    5415:	jge    5423 <cap_find_key+0x4843>
+    541b:	mov    rax,rdi
+    541e:	jmp    602a <cap_find_key+0x544a>
+    5423:	cmp    rdx,QWORD PTR [r15+0x8]
+    5427:	jae    6050 <cap_find_key+0x5470>
+    542d:	mov    r11,QWORD PTR [r15+0x0]
+    5431:	mov    rsi,QWORD PTR [r11+rdx*8]
+    5435:	mov    rdx,r10
+    5438:	and    rdx,0x7
+    543c:	shl    rdx,0x3
+    5440:	mov    rax,rsi
+    5443:	mov    rcx,rdx
+    5446:	shr    rax,cl
+    5449:	mov    rsi,rax
+    544c:	cmp    rsi,0x0
+    5450:	je     545e <cap_find_key+0x487e>
+    5456:	mov    rax,rdi
+    5459:	jmp    602a <cap_find_key+0x544a>
+    545e:	mov    rdi,QWORD PTR [r15+0x28]
+    5462:	cmp    rdi,0x800
+    5469:	setl   sil
+    546d:	movzx  esi,sil
+    5471:	mov    rdi,QWORD PTR [r15+0x48]
+    5475:	mov    rdx,r10
+    5478:	shl    rdx,0x1
+    547c:	cmp    rdi,rdx
+    547f:	rex setl cl
+    5483:	rex movzx ecx,cl
+    5487:	or     rsi,rcx
+    548a:	test   rsi,rsi
+    548d:	je     549c <cap_find_key+0x48bc>
+    5493:	mov    rax,QWORD PTR [rbp-0x30]
+    5497:	jmp    602a <cap_find_key+0x544a>
+    549c:	xor    ebx,ebx
+    549e:	xor    r13d,r13d
+    54a1:	xor    r9d,r9d
+    54a4:	xor    eax,eax
+    54a6:	mov    QWORD PTR [rbp-0x10],rax
+    54aa:	mov    eax,0x2
+    54af:	mov    QWORD PTR [rbp-0x18],rax
+    54b3:	xor    r8d,r8d
+    54b6:	mov    eax,0x100
+    54bb:	mov    QWORD PTR [rbp-0x28],rax
+    54bf:	xor    edi,edi
+    54c1:	shr    rdi,0x3
+    54c5:	cmp    rdi,QWORD PTR [r15+0x8]
+    54c9:	jae    6050 <cap_find_key+0x5470>
+    54cf:	mov    r11,QWORD PTR [r15+0x0]
+    54d3:	mov    rsi,QWORD PTR [r11+rdi*8]
+    54d7:	xor    edi,edi
+    54d9:	and    rdi,0x7
+    54dd:	shl    rdi,0x3
+    54e1:	mov    rax,rsi
+    54e4:	mov    rcx,rdi
+    54e7:	shr    rax,cl
+    54ea:	mov    rsi,rax
+    54ed:	mov    r12,rsi
+    54f0:	and    r12,0xff
+    54f7:	mov    eax,0xf4240
+    54fc:	mov    QWORD PTR [rbp-0x38],rax
+    5500:	xor    eax,eax
+    5502:	mov    QWORD PTR [rbp-0x20],rax
+    5506:	mov    eax,0xf4240
+    550b:	mov    QWORD PTR [rbp-0x40],rax
+    550f:	mov    rdi,QWORD PTR [rbp-0x20]
+    5513:	cmp    rdi,0xf423f
+    551a:	jge    6005 <cap_find_key+0x5425>
+    5520:	add    rdi,0x1
+    5524:	mov    QWORD PTR [rbp-0x20],rdi
+    5528:	mov    rdi,rbx
+    552b:	cmp    r12,0x21
+    552f:	jae    55f1 <cap_find_key+0x4a11>
+    5535:	lea    rsi,[rdi+0x1]
+    5539:	mov    rdx,rsi
+    553c:	shr    rdx,0x3
+    5540:	cmp    rdx,QWORD PTR [r15+0x8]
+    5544:	jae    6050 <cap_find_key+0x5470>
+    554a:	mov    r11,QWORD PTR [r15+0x0]
+    554e:	mov    rcx,QWORD PTR [r11+rdx*8]
+    5552:	mov    rdx,rsi
+    5555:	and    rdx,0x7
+    5559:	shl    rdx,0x3
+    555d:	mov    rax,rcx
+    5560:	mov    rcx,rdx
+    5563:	shr    rax,cl
+    5566:	mov    rcx,rax
+    5569:	and    rcx,0xff
+    5570:	cmp    r12,0x20
+    5574:	rex sete dl
+    5578:	rex movzx edx,dl
+    557c:	cmp    rcx,0x21
+    5580:	rex setb al
+    5584:	rex movzx eax,al
+    5588:	mov    QWORD PTR [rbp-0x48],rax
+    558c:	mov    rax,QWORD PTR [rbp-0x48]
+    5590:	xor    eax,0x1
+    5593:	mov    QWORD PTR [rbp-0x50],rax
+    5597:	and    rdx,QWORD PTR [rbp-0x50]
+    559b:	test   rdx,rdx
+    559e:	je     55af <cap_find_key+0x49cf>
+    55a4:	mov    rbx,rsi
+    55a7:	mov    r12,rcx
+    55aa:	jmp    55f1 <cap_find_key+0x4a11>
+    55af:	call   28d0 <cap_find_key+0x1cf0>
+    55b4:	mov    rdi,rax
+    55b7:	mov    rbx,rdi
+    55ba:	mov    rsi,rdi
+    55bd:	shr    rsi,0x3
+    55c1:	cmp    rsi,QWORD PTR [r15+0x8]
+    55c5:	jae    6050 <cap_find_key+0x5470>
+    55cb:	mov    r11,QWORD PTR [r15+0x0]
+    55cf:	mov    rdx,QWORD PTR [r11+rsi*8]
+    55d3:	and    rdi,0x7
+    55d7:	shl    rdi,0x3
+    55db:	mov    rax,rdx
+    55de:	mov    rcx,rdi
+    55e1:	shr    rax,cl
+    55e4:	mov    rdx,rax
+    55e7:	mov    r12,rdx
+    55ea:	and    r12,0xff
+    55f1:	mov    QWORD PTR [rbp-0x50],rbx
+    55f5:	mov    QWORD PTR [rbp-0x48],r12
+    55f9:	mov    QWORD PTR [rbp-0x58],r13
+    55fd:	mov    rax,QWORD PTR [rbp-0x58]
+    5601:	shl    rax,0x1
+    5605:	mov    QWORD PTR [rbp-0x60],rax
+    5609:	mov    rax,QWORD PTR [rbp-0x60]
+    560d:	add    rax,0x1
+    5611:	mov    QWORD PTR [rbp-0x68],rax
+    5615:	mov    rax,QWORD PTR [rbp-0x58]
+    5619:	add    rax,0x1
+    561d:	mov    QWORD PTR [rbp-0x70],rax
+    5621:	mov    rax,QWORD PTR [rbp-0x50]
+    5625:	add    rax,0x1
+    5629:	mov    QWORD PTR [rbp-0x78],rax
+    562d:	mov    rax,QWORD PTR [rbp-0x50]
+    5631:	shl    rax,0x8
+    5635:	mov    QWORD PTR [rbp-0x80],rax
+    5639:	mov    rax,QWORD PTR [rbp-0x48]
+    563d:	cmp    rax,0x22
+    5641:	jne    56ef <cap_find_key+0x4b0f>
+    5647:	mov    rdi,QWORD PTR [rbp-0x78]
+    564b:	call   1ae0 <cap_find_key+0xf00>
+    5650:	mov    rdi,rax
+    5653:	cmp    rdi,0x0
+    5657:	jge    5686 <cap_find_key+0x4aa6>
+    565d:	cmp    rdi,0xfffffffffffffffe
+    5661:	sete   sil
+    5665:	movzx  esi,sil
+    5669:	and    esi,0x1
+    566c:	shl    rsi,0x2
+    5670:	mov    edx,0x6
+    5675:	sub    rdx,rsi
+    5678:	or     rdx,QWORD PTR [rbp-0x80]
+    567c:	xor    eax,eax
+    567e:	sub    rax,rdx
+    5681:	jmp    602a <cap_find_key+0x544a>
+    5686:	mov    rsi,rdi
+    5689:	movabs r11,0x3fffffffffffffff
+    5693:	and    rsi,r11
+    5696:	shr    rdi,0x3e
+    569a:	shl    rdi,0x30
+    569e:	movabs r11,0x600000000000000
+    56a8:	or     rdi,r11
+    56ab:	or     rdi,QWORD PTR [rbp-0x78]
+    56af:	mov    rdx,rsi
+    56b2:	sub    rdx,QWORD PTR [rbp-0x78]
+    56b6:	mov    rax,QWORD PTR [rbp-0x60]
+    56ba:	cmp    rax,QWORD PTR [r15+0x48]
+    56be:	jae    6050 <cap_find_key+0x5470>
+    56c4:	mov    r11,QWORD PTR [r15+0x40]
+    56c8:	mov    QWORD PTR [r11+rax*8],rdi
+    56cc:	mov    rax,QWORD PTR [rbp-0x68]
+    56d0:	cmp    rax,QWORD PTR [r15+0x48]
+    56d4:	jae    6050 <cap_find_key+0x5470>
+    56da:	mov    r11,QWORD PTR [r15+0x40]
+    56de:	mov    QWORD PTR [r11+rax*8],rdx
+    56e2:	mov    r13,QWORD PTR [rbp-0x70]
+    56e6:	lea    rbx,[rsi+0x1]
+    56ea:	jmp    5bc2 <cap_find_key+0x4fe2>
+    56ef:	mov    rdi,QWORD PTR [rbp-0x48]
+    56f3:	sub    rdi,0x30
+    56f7:	cmp    rdi,0xa
+    56fb:	setb   sil
+    56ff:	movzx  esi,sil
+    5703:	mov    rax,QWORD PTR [rbp-0x48]
+    5707:	cmp    rax,0x2d
+    570b:	sete   dil
+    570f:	movzx  edi,dil
+    5713:	or     rsi,rdi
+    5716:	test   rsi,rsi
+    5719:	je     580d <cap_find_key+0x4c2d>
+    571f:	and    edi,0x1
+    5722:	mov    rax,QWORD PTR [rbp-0x50]
+    5726:	add    rax,rdi
+    5729:	mov    QWORD PTR [rbp-0x88],rax
+    5730:	shl    rdi,0x3e
+    5734:	mov    rax,QWORD PTR [rbp-0x58]
+    5738:	or     rax,rdi
+    573b:	mov    QWORD PTR [rbp-0x90],rax
+    5742:	mov    rdi,QWORD PTR [rbp-0x18]
+    5746:	cmp    rdi,0x1
+    574a:	sete   sil
+    574e:	movzx  esi,sil
+    5752:	and    esi,0x1
+    5755:	shl    rsi,0x3d
+    5759:	or     rsi,QWORD PTR [rbp-0x90]
+    5760:	mov    rdi,QWORD PTR [rbp-0x88]
+    5767:	call   35c0 <cap_find_key+0x29e0>
+    576c:	mov    rdi,rax
+    576f:	cmp    rdi,0x0
+    5773:	jl     57cf <cap_find_key+0x4bef>
+    5779:	mov    rsi,rdi
+    577c:	shr    rsi,0x20
+    5780:	mov    edi,edi
+    5782:	mov    r13,QWORD PTR [rbp-0x58]
+    5786:	add    r13,rsi
+    5789:	add    rsi,r8
+    578c:	lea    r8,[rsi-0x1]
+    5790:	mov    rbx,rdi
+    5793:	mov    rsi,rdi
+    5796:	shr    rsi,0x3
+    579a:	cmp    rsi,QWORD PTR [r15+0x8]
+    579e:	jae    6050 <cap_find_key+0x5470>
+    57a4:	mov    r11,QWORD PTR [r15+0x0]
+    57a8:	mov    rdx,QWORD PTR [r11+rsi*8]
+    57ac:	and    rdi,0x7
+    57b0:	shl    rdi,0x3
+    57b4:	mov    rax,rdx
+    57b7:	mov    rcx,rdi
+    57ba:	shr    rax,cl
+    57bd:	mov    rdx,rax
+    57c0:	mov    r12,rdx
+    57c3:	and    r12,0xff
+    57ca:	jmp    5bc2 <cap_find_key+0x4fe2>
+    57cf:	mov    rdi,QWORD PTR [rbp-0x88]
+    57d6:	mov    rsi,QWORD PTR [rbp-0x90]
+    57dd:	call   2cc0 <cap_find_key+0x20e0>
+    57e2:	mov    rdi,rax
+    57e5:	cmp    rdi,0x0
+    57e9:	jge    5801 <cap_find_key+0x4c21>
+    57ef:	mov    rsi,QWORD PTR [rbp-0x80]
+    57f3:	or     rsi,0x5
+    57f7:	xor    eax,eax
+    57f9:	sub    rax,rsi
+    57fc:	jmp    602a <cap_find_key+0x544a>
+    5801:	mov    r13,QWORD PTR [rbp-0x70]
+    5805:	mov    rbx,rdi
+    5808:	jmp    5bc2 <cap_find_key+0x4fe2>
+    580d:	mov    rax,QWORD PTR [rbp-0x48]
+    5811:	cmp    rax,0x7b
+    5815:	rex sete al
+    5819:	rex movzx eax,al
+    581d:	mov    QWORD PTR [rbp-0x88],rax
+    5824:	mov    rax,QWORD PTR [rbp-0x48]
+    5828:	cmp    rax,0x5b
+    582c:	sete   dil
+    5830:	movzx  edi,dil
+    5834:	mov    rsi,QWORD PTR [rbp-0x88]
+    583b:	or     rsi,rdi
+    583e:	test   rsi,rsi
+    5841:	je     5a5c <cap_find_key+0x4e7c>
+    5847:	cmp    r9,0x400
+    584e:	jl     5866 <cap_find_key+0x4c86>
+    5854:	mov    rsi,QWORD PTR [rbp-0x80]
+    5858:	or     rsi,0x3
+    585c:	xor    eax,eax
+    585e:	sub    rax,rsi
+    5861:	jmp    602a <cap_find_key+0x544a>
+    5866:	mov    rsi,QWORD PTR [rbp-0x10]
+    586a:	mov    rdx,QWORD PTR [rbp-0x18]
+    586e:	shl    rdx,0x28
+    5872:	or     rsi,rdx
+    5875:	mov    rdx,r9
+    5878:	shl    rdx,0x1
+    587c:	lea    rcx,[rdx+0x1]
+    5880:	cmp    rdx,QWORD PTR [r15+0x28]
+    5884:	jae    6050 <cap_find_key+0x5470>
+    588a:	mov    r11,QWORD PTR [r15+0x20]
+    588e:	mov    QWORD PTR [r11+rdx*8],rsi
+    5892:	cmp    rcx,QWORD PTR [r15+0x28]
+    5896:	jae    6050 <cap_find_key+0x5470>
+    589c:	mov    r11,QWORD PTR [r15+0x20]
+    58a0:	mov    QWORD PTR [r11+rcx*8],r8
+    58a4:	add    r9,0x1
+    58a8:	and    edi,0x1
+    58ab:	mov    rax,QWORD PTR [rbp-0x58]
+    58af:	mov    QWORD PTR [rbp-0x10],rax
+    58b3:	mov    QWORD PTR [rbp-0x18],rdi
+    58b7:	xor    r8d,r8d
+    58ba:	mov    rsi,QWORD PTR [rbp-0x88]
+    58c1:	and    esi,0x1
+    58c4:	imul   rsi,rsi,0x7d
+    58c8:	imul   rdx,rdi,0x5d
+    58cc:	mov    rax,rsi
+    58cf:	add    rax,rdx
+    58d2:	mov    QWORD PTR [rbp-0x58],rax
+    58d6:	mov    rax,QWORD PTR [rbp-0x58]
+    58da:	mov    QWORD PTR [rbp-0x28],rax
+    58de:	shl    rdi,0x39
+    58e2:	movabs r11,0x100000000000000
+    58ec:	add    rdi,r11
+    58ef:	mov    rax,QWORD PTR [rbp-0x60]
+    58f3:	cmp    rax,QWORD PTR [r15+0x48]
+    58f7:	jae    6050 <cap_find_key+0x5470>
+    58fd:	mov    r11,QWORD PTR [r15+0x40]
+    5901:	mov    QWORD PTR [r11+rax*8],rdi
+    5905:	mov    rax,QWORD PTR [rbp-0x68]
+    5909:	cmp    rax,QWORD PTR [r15+0x48]
+    590d:	jae    6050 <cap_find_key+0x5470>
+    5913:	mov    r11,QWORD PTR [r15+0x40]
+    5917:	mov    QWORD PTR [r11+rax*8],0x0
+    591f:	mov    r13,QWORD PTR [rbp-0x70]
+    5923:	mov    rbx,QWORD PTR [rbp-0x78]
+    5927:	mov    rdi,QWORD PTR [rbp-0x78]
+    592b:	shr    rdi,0x3
+    592f:	cmp    rdi,QWORD PTR [r15+0x8]
+    5933:	jae    6050 <cap_find_key+0x5470>
+    5939:	mov    r11,QWORD PTR [r15+0x0]
+    593d:	mov    rsi,QWORD PTR [r11+rdi*8]
+    5941:	mov    rdi,QWORD PTR [rbp-0x78]
+    5945:	and    rdi,0x7
+    5949:	shl    rdi,0x3
+    594d:	mov    rax,rsi
+    5950:	mov    rcx,rdi
+    5953:	shr    rax,cl
+    5956:	mov    rsi,rax
+    5959:	and    rsi,0xff
+    5960:	mov    r12,rsi
+    5963:	cmp    rsi,0x21
+    5967:	jae    59b3 <cap_find_key+0x4dd3>
+    596d:	mov    rdi,QWORD PTR [rbp-0x78]
+    5971:	call   28d0 <cap_find_key+0x1cf0>
+    5976:	mov    rdi,rax
+    5979:	mov    rbx,rdi
+    597c:	mov    rsi,rdi
+    597f:	shr    rsi,0x3
+    5983:	cmp    rsi,QWORD PTR [r15+0x8]
+    5987:	jae    6050 <cap_find_key+0x5470>
+    598d:	mov    r11,QWORD PTR [r15+0x0]
+    5991:	mov    rdx,QWORD PTR [r11+rsi*8]
+    5995:	and    rdi,0x7
+    5999:	shl    rdi,0x3
+    599d:	mov    rax,rdx
+    59a0:	mov    rcx,rdi
+    59a3:	shr    rax,cl
+    59a6:	mov    rdx,rax
+    59a9:	mov    r12,rdx
+    59ac:	and    r12,0xff
+    59b3:	cmp    r12,QWORD PTR [rbp-0x58]
+    59b7:	je     5a57 <cap_find_key+0x4e77>
+    59bd:	mov    r8d,0x1
+    59c3:	mov    rax,QWORD PTR [rbp-0x88]
+    59ca:	test   rax,rax
+    59cd:	je     5a36 <cap_find_key+0x4e56>
+    59d3:	mov    rdi,rbx
+    59d6:	mov    rsi,QWORD PTR [rbp-0x70]
+    59da:	call   2a80 <cap_find_key+0x1ea0>
+    59df:	mov    rdi,rax
+    59e2:	cmp    rdi,0x0
+    59e6:	jge    59f4 <cap_find_key+0x4e14>
+    59ec:	mov    rax,rdi
+    59ef:	jmp    602a <cap_find_key+0x544a>
+    59f4:	mov    r13,QWORD PTR [rbp-0x70]
+    59f8:	add    r13,0x1
+    59fc:	mov    rbx,rdi
+    59ff:	mov    rsi,rdi
+    5a02:	shr    rsi,0x3
+    5a06:	cmp    rsi,QWORD PTR [r15+0x8]
+    5a0a:	jae    6050 <cap_find_key+0x5470>
+    5a10:	mov    r11,QWORD PTR [r15+0x0]
+    5a14:	mov    rdx,QWORD PTR [r11+rsi*8]
+    5a18:	and    rdi,0x7
+    5a1c:	shl    rdi,0x3
+    5a20:	mov    rax,rdx
+    5a23:	mov    rcx,rdi
+    5a26:	shr    rax,cl
+    5a29:	mov    rdx,rax
+    5a2c:	mov    r12,rdx
+    5a2f:	and    r12,0xff
+    5a36:	mov    rax,QWORD PTR [rbp-0x40]
+    5a3a:	test   rax,rax
+    5a3d:	jne    5a4b <cap_find_key+0x4e6b>
+    5a3f:	mov    edi,0x46
+    5a44:	jmp    QWORD PTR [r15+0xe00]
+    5a4b:	dec    rax
+    5a4e:	mov    QWORD PTR [rbp-0x40],rax
+    5a52:	jmp    550f <cap_find_key+0x492f>
+    5a57:	jmp    5bc2 <cap_find_key+0x4fe2>
+    5a5c:	mov    rdi,QWORD PTR [rbp-0x50]
+    5a60:	call   1060 <cap_find_key+0x480>
+    5a65:	mov    rdi,rax
+    5a68:	mov    esi,edi
+    5a6a:	movabs r11,0xffffffffff
+    5a74:	and    rdi,r11
+    5a77:	cmp    rsi,0x65757274
+    5a7e:	rex sete dl
+    5a82:	rex movzx edx,dl
+    5a86:	movabs r11,0x65736c6166
+    5a90:	cmp    rdi,r11
+    5a93:	rex sete cl
+    5a97:	rex movzx ecx,cl
+    5a9b:	cmp    rsi,0x6c6c756e
+    5aa2:	sete   dil
+    5aa6:	movzx  edi,dil
+    5aaa:	or     rcx,rdx
+    5aad:	test   rcx,rcx
+    5ab0:	je     5b11 <cap_find_key+0x4f31>
+    5ab6:	and    edx,0x1
+    5ab9:	mov    rsi,rdx
+    5abc:	movabs r11,0x800000000000000
+    5ac6:	or     rsi,r11
+    5ac9:	mov    rax,QWORD PTR [rbp-0x60]
+    5acd:	cmp    rax,QWORD PTR [r15+0x48]
+    5ad1:	jae    6050 <cap_find_key+0x5470>
+    5ad7:	mov    r11,QWORD PTR [r15+0x40]
+    5adb:	mov    QWORD PTR [r11+rax*8],rsi
+    5adf:	mov    rax,QWORD PTR [rbp-0x68]
+    5ae3:	cmp    rax,QWORD PTR [r15+0x48]
+    5ae7:	jae    6050 <cap_find_key+0x5470>
+    5aed:	mov    r11,QWORD PTR [r15+0x40]
+    5af1:	mov    QWORD PTR [r11+rax*8],0x0
+    5af9:	mov    r13,QWORD PTR [rbp-0x70]
+    5afd:	mov    esi,0x5
+    5b02:	sub    rsi,rdx
+    5b05:	mov    rbx,QWORD PTR [rbp-0x50]
+    5b09:	add    rbx,rsi
+    5b0c:	jmp    5bc2 <cap_find_key+0x4fe2>
+    5b11:	test   rdi,rdi
+    5b14:	je     5b68 <cap_find_key+0x4f88>
+    5b1a:	mov    rax,QWORD PTR [rbp-0x60]
+    5b1e:	cmp    rax,QWORD PTR [r15+0x48]
+    5b22:	jae    6050 <cap_find_key+0x5470>
+    5b28:	mov    r11,QWORD PTR [r15+0x40]
+    5b2c:	lea    r11,[r11+rax*8]
+    5b30:	movabs rax,0x900000000000000
+    5b3a:	mov    QWORD PTR [r11],rax
+    5b3d:	mov    rax,QWORD PTR [rbp-0x68]
+    5b41:	cmp    rax,QWORD PTR [r15+0x48]
+    5b45:	jae    6050 <cap_find_key+0x5470>
+    5b4b:	mov    r11,QWORD PTR [r15+0x40]
+    5b4f:	mov    QWORD PTR [r11+rax*8],0x0
+    5b57:	mov    r13,QWORD PTR [rbp-0x70]
+    5b5b:	mov    rbx,QWORD PTR [rbp-0x50]
+    5b5f:	add    rbx,0x4
+    5b63:	jmp    5bc2 <cap_find_key+0x4fe2>
+    5b68:	mov    rax,QWORD PTR [rbp-0x48]
+    5b6c:	cmp    rax,0x0
+    5b70:	sete   dil
+    5b74:	movzx  edi,dil
+    5b78:	mov    rax,QWORD PTR [rbp-0x50]
+    5b7c:	cmp    rax,r10
+    5b7f:	setl   sil
+    5b83:	movzx  esi,sil
+    5b87:	xor    esi,0x1
+    5b8a:	and    rdi,rsi
+    5b8d:	mov    rsi,rdi
+    5b90:	and    esi,0x1
+    5b93:	imul   rsi,rsi,0x3
+    5b97:	cmp    r9,0x0
+    5b9b:	rex sete dl
+    5b9f:	rex movzx edx,dl
+    5ba3:	and    rdi,rdx
+    5ba6:	and    edi,0x1
+    5ba9:	imul   rdi,rdi,0x3
+    5bad:	add    rsi,rdi
+    5bb0:	add    rsi,0x1
+    5bb4:	or     rsi,QWORD PTR [rbp-0x80]
+    5bb8:	xor    eax,eax
+    5bba:	sub    rax,rsi
+    5bbd:	jmp    602a <cap_find_key+0x544a>
+    5bc2:	mov    eax,0xf4240
+    5bc7:	mov    QWORD PTR [rbp-0x80],rax
+    5bcb:	mov    rdi,rbx
+    5bce:	mov    rsi,rdi
+    5bd1:	shr    rsi,0x3
+    5bd5:	cmp    rsi,QWORD PTR [r15+0x8]
+    5bd9:	jae    6050 <cap_find_key+0x5470>
+    5bdf:	mov    r11,QWORD PTR [r15+0x0]
+    5be3:	mov    rdx,QWORD PTR [r11+rsi*8]
+    5be7:	mov    rsi,rdi
+    5bea:	and    rsi,0x7
+    5bee:	shl    rsi,0x3
+    5bf2:	mov    rax,rdx
+    5bf5:	mov    rcx,rsi
+    5bf8:	shr    rax,cl
+    5bfb:	mov    rdx,rax
+    5bfe:	and    rdx,0xff
+    5c05:	mov    r12,rdx
+    5c08:	cmp    rdx,0x21
+    5c0c:	jae    5cca <cap_find_key+0x50ea>
+    5c12:	lea    rsi,[rdi+0x1]
+    5c16:	mov    rcx,rsi
+    5c19:	shr    rcx,0x3
+    5c1d:	cmp    rcx,QWORD PTR [r15+0x8]
+    5c21:	jae    6050 <cap_find_key+0x5470>
+    5c27:	mov    r11,QWORD PTR [r15+0x0]
+    5c2b:	mov    rax,QWORD PTR [r11+rcx*8]
+    5c2f:	mov    QWORD PTR [rbp-0x50],rax
+    5c33:	mov    rcx,rsi
+    5c36:	and    rcx,0x7
+    5c3a:	shl    rcx,0x3
+    5c3e:	mov    rax,QWORD PTR [rbp-0x50]
+    5c42:	push   rcx
+    5c43:	shr    rax,cl
+    5c46:	pop    rcx
+    5c47:	mov    rcx,rax
+    5c4a:	and    rcx,0xff
+    5c51:	cmp    rdx,0x20
+    5c55:	rex sete al
+    5c59:	rex movzx eax,al
+    5c5d:	mov    QWORD PTR [rbp-0x50],rax
+    5c61:	cmp    rcx,0x21
+    5c65:	rex setb dl
+    5c69:	rex movzx edx,dl
+    5c6d:	xor    edx,0x1
+    5c70:	and    rdx,QWORD PTR [rbp-0x50]
+    5c74:	test   rdx,rdx
+    5c77:	je     5c88 <cap_find_key+0x50a8>
+    5c7d:	mov    rbx,rsi
+    5c80:	mov    r12,rcx
+    5c83:	jmp    5cca <cap_find_key+0x50ea>
+    5c88:	call   28d0 <cap_find_key+0x1cf0>
+    5c8d:	mov    rdi,rax
+    5c90:	mov    rbx,rdi
+    5c93:	mov    rsi,rdi
+    5c96:	shr    rsi,0x3
+    5c9a:	cmp    rsi,QWORD PTR [r15+0x8]
+    5c9e:	jae    6050 <cap_find_key+0x5470>
+    5ca4:	mov    r11,QWORD PTR [r15+0x0]
+    5ca8:	mov    rdx,QWORD PTR [r11+rsi*8]
+    5cac:	and    rdi,0x7
+    5cb0:	shl    rdi,0x3
+    5cb4:	mov    rax,rdx
+    5cb7:	mov    rcx,rdi
+    5cba:	shr    rax,cl
+    5cbd:	mov    rdx,rax
+    5cc0:	mov    r12,rdx
+    5cc3:	and    r12,0xff
+    5cca:	mov    QWORD PTR [rbp-0x50],rbx
+    5cce:	mov    QWORD PTR [rbp-0x48],r12
+    5cd2:	mov    rax,QWORD PTR [rbp-0x50]
+    5cd6:	add    rax,0x1
+    5cda:	mov    QWORD PTR [rbp-0x70],rax
+    5cde:	mov    rax,QWORD PTR [rbp-0x50]
+    5ce2:	shl    rax,0x8
+    5ce6:	mov    QWORD PTR [rbp-0x68],rax
+    5cea:	mov    rax,QWORD PTR [rbp-0x18]
+    5cee:	mov    QWORD PTR [rbp-0x60],rax
+    5cf2:	mov    rax,QWORD PTR [rbp-0x48]
+    5cf6:	cmp    rax,0x2c
+    5cfa:	sete   dil
+    5cfe:	movzx  edi,dil
+    5d02:	mov    rax,QWORD PTR [rbp-0x60]
+    5d06:	cmp    rax,0x2
+    5d0a:	setl   sil
+    5d0e:	movzx  esi,sil
+    5d12:	and    rdi,rsi
+    5d15:	test   rdi,rdi
+    5d18:	je     5e11 <cap_find_key+0x5231>
+    5d1e:	add    r8,0x1
+    5d22:	mov    rax,QWORD PTR [rbp-0x60]
+    5d26:	cmp    rax,0x0
+    5d2a:	jne    5db0 <cap_find_key+0x51d0>
+    5d30:	mov    rsi,r13
+    5d33:	mov    rdi,QWORD PTR [rbp-0x70]
+    5d37:	call   2a80 <cap_find_key+0x1ea0>
+    5d3c:	mov    rdi,rax
+    5d3f:	cmp    rdi,0x0
+    5d43:	jge    5d51 <cap_find_key+0x5171>
+    5d49:	mov    rax,rdi
+    5d4c:	jmp    602a <cap_find_key+0x544a>
+    5d51:	add    r13,0x1
+    5d55:	mov    rbx,rdi
+    5d58:	mov    rsi,rdi
+    5d5b:	shr    rsi,0x3
+    5d5f:	cmp    rsi,QWORD PTR [r15+0x8]
+    5d63:	jae    6050 <cap_find_key+0x5470>
+    5d69:	mov    r11,QWORD PTR [r15+0x0]
+    5d6d:	mov    rdx,QWORD PTR [r11+rsi*8]
+    5d71:	and    rdi,0x7
+    5d75:	shl    rdi,0x3
+    5d79:	mov    rax,rdx
+    5d7c:	mov    rcx,rdi
+    5d7f:	shr    rax,cl
+    5d82:	mov    rdx,rax
+    5d85:	mov    r12,rdx
+    5d88:	and    r12,0xff
+    5d8f:	mov    rax,QWORD PTR [rbp-0x40]
+    5d93:	test   rax,rax
+    5d96:	jne    5da4 <cap_find_key+0x51c4>
+    5d98:	mov    edi,0x46
+    5d9d:	jmp    QWORD PTR [r15+0xe00]
+    5da4:	dec    rax
+    5da7:	mov    QWORD PTR [rbp-0x40],rax
+    5dab:	jmp    550f <cap_find_key+0x492f>
+    5db0:	mov    rbx,QWORD PTR [rbp-0x70]
+    5db4:	mov    rdi,QWORD PTR [rbp-0x70]
+    5db8:	shr    rdi,0x3
+    5dbc:	cmp    rdi,QWORD PTR [r15+0x8]
+    5dc0:	jae    6050 <cap_find_key+0x5470>
+    5dc6:	mov    r11,QWORD PTR [r15+0x0]
+    5dca:	mov    rsi,QWORD PTR [r11+rdi*8]
+    5dce:	mov    rdi,QWORD PTR [rbp-0x70]
+    5dd2:	and    rdi,0x7
+    5dd6:	shl    rdi,0x3
+    5dda:	mov    rax,rsi
+    5ddd:	mov    rcx,rdi
+    5de0:	shr    rax,cl
+    5de3:	mov    rsi,rax
+    5de6:	mov    r12,rsi
+    5de9:	and    r12,0xff
+    5df0:	mov    rax,QWORD PTR [rbp-0x40]
+    5df4:	test   rax,rax
+    5df7:	jne    5e05 <cap_find_key+0x5225>
+    5df9:	mov    edi,0x46
+    5dfe:	jmp    QWORD PTR [r15+0xe00]
+    5e05:	dec    rax
+    5e08:	mov    QWORD PTR [rbp-0x40],rax
+    5e0c:	jmp    550f <cap_find_key+0x492f>
+    5e11:	mov    rdi,QWORD PTR [rbp-0x28]
+    5e15:	mov    rax,QWORD PTR [rbp-0x48]
+    5e19:	cmp    rax,rdi
+    5e1c:	jne    5f79 <cap_find_key+0x5399>
+    5e22:	mov    rdi,QWORD PTR [rbp-0x10]
+    5e26:	mov    rsi,QWORD PTR [rbp-0x60]
+    5e2a:	shl    rsi,0x39
+    5e2e:	mov    rdx,rsi
+    5e31:	movabs r11,0x200000000000000
+    5e3b:	add    rdx,r11
+    5e3e:	movabs r11,0x100000000000000
+    5e48:	add    rsi,r11
+    5e4b:	or     rdx,rdi
+    5e4e:	mov    rcx,r13
+    5e51:	shl    rcx,0x1
+    5e55:	mov    rax,rcx
+    5e58:	add    rax,0x1
+    5e5c:	mov    QWORD PTR [rbp-0x60],rax
+    5e60:	cmp    rcx,QWORD PTR [r15+0x48]
+    5e64:	jae    6050 <cap_find_key+0x5470>
+    5e6a:	mov    r11,QWORD PTR [r15+0x40]
+    5e6e:	mov    QWORD PTR [r11+rcx*8],rdx
+    5e72:	mov    rax,QWORD PTR [rbp-0x60]
+    5e76:	cmp    rax,QWORD PTR [r15+0x48]
+    5e7a:	jae    6050 <cap_find_key+0x5470>
+    5e80:	mov    r11,QWORD PTR [r15+0x40]
+    5e84:	mov    QWORD PTR [r11+rax*8],0x0
+    5e8c:	shl    rdi,0x1
+    5e90:	lea    rdx,[rdi+0x1]
+    5e94:	or     rsi,r13
+    5e97:	cmp    rdi,QWORD PTR [r15+0x48]
+    5e9b:	jae    6050 <cap_find_key+0x5470>
+    5ea1:	mov    r11,QWORD PTR [r15+0x40]
+    5ea5:	mov    QWORD PTR [r11+rdi*8],rsi
+    5ea9:	cmp    rdx,QWORD PTR [r15+0x48]
+    5ead:	jae    6050 <cap_find_key+0x5470>
+    5eb3:	mov    r11,QWORD PTR [r15+0x40]
+    5eb7:	mov    QWORD PTR [r11+rdx*8],r8
+    5ebb:	add    r13,0x1
+    5ebf:	mov    rbx,QWORD PTR [rbp-0x70]
+    5ec3:	lea    rdi,[r9-0x1]
+    5ec7:	mov    r9,rdi
+    5eca:	shl    rdi,0x1
+    5ece:	lea    rsi,[rdi+0x1]
+    5ed2:	cmp    rdi,QWORD PTR [r15+0x28]
+    5ed6:	jae    6050 <cap_find_key+0x5470>
+    5edc:	mov    r11,QWORD PTR [r15+0x20]
+    5ee0:	mov    rdx,QWORD PTR [r11+rdi*8]
+    5ee4:	cmp    rsi,QWORD PTR [r15+0x28]
+    5ee8:	jae    6050 <cap_find_key+0x5470>
+    5eee:	mov    r11,QWORD PTR [r15+0x20]
+    5ef2:	mov    rdi,QWORD PTR [r11+rsi*8]
+    5ef6:	mov    rsi,rdx
+    5ef9:	movabs r11,0xffffffffff
+    5f03:	and    rsi,r11
+    5f06:	shr    rdx,0x28
+    5f0a:	mov    QWORD PTR [rbp-0x10],rsi
+    5f0e:	mov    QWORD PTR [rbp-0x18],rdx
+    5f12:	mov    r8,rdi
+    5f15:	cmp    rdx,0x0
+    5f19:	sete   dil
+    5f1d:	movzx  edi,dil
+    5f21:	cmp    rdx,0x1
+    5f25:	sete   sil
+    5f29:	movzx  esi,sil
+    5f2d:	and    edi,0x1
+    5f30:	and    esi,0x1
+    5f33:	imul   rdi,rdi,0x7d
+    5f37:	imul   rsi,rsi,0x5d
+    5f3b:	add    rdi,rsi
+    5f3e:	cmp    rdx,0x2
+    5f42:	sete   sil
+    5f46:	movzx  esi,sil
+    5f4a:	and    esi,0x1
+    5f4d:	shl    rsi,0x8
+    5f51:	add    rdi,rsi
+    5f54:	mov    QWORD PTR [rbp-0x28],rdi
+    5f58:	mov    rax,QWORD PTR [rbp-0x80]
+    5f5c:	test   rax,rax
+    5f5f:	jne    5f6d <cap_find_key+0x538d>
+    5f61:	mov    edi,0x46
+    5f66:	jmp    QWORD PTR [r15+0xe00]
+    5f6d:	dec    rax
+    5f70:	mov    QWORD PTR [rbp-0x80],rax
+    5f74:	jmp    5bcb <cap_find_key+0x4feb>
+    5f79:	mov    rax,QWORD PTR [rbp-0x48]
+    5f7d:	cmp    rax,0x0
+    5f81:	sete   dil
+    5f85:	movzx  edi,dil
+    5f89:	mov    rax,QWORD PTR [rbp-0x50]
+    5f8d:	cmp    rax,r10
+    5f90:	setl   sil
+    5f94:	movzx  esi,sil
+    5f98:	xor    esi,0x1
+    5f9b:	and    rdi,rsi
+    5f9e:	test   rdi,rdi
+    5fa1:	je     5fd2 <cap_find_key+0x53f2>
+    5fa7:	cmp    r9,0x0
+    5fab:	jne    5fc0 <cap_find_key+0x53e0>
+    5fb1:	mov    rdi,r13
+    5fb4:	shl    rdi,0x1
+    5fb8:	mov    rax,rdi
+    5fbb:	jmp    602a <cap_find_key+0x544a>
+    5fc0:	mov    rdi,QWORD PTR [rbp-0x68]
+    5fc4:	or     rdi,0x4
+    5fc8:	xor    eax,eax
+    5fca:	sub    rax,rdi
+    5fcd:	jmp    602a <cap_find_key+0x544a>
+    5fd2:	mov    rdi,QWORD PTR [rbp-0x68]
+    5fd6:	or     rdi,0x1
+    5fda:	xor    eax,eax
+    5fdc:	sub    rax,rdi
+    5fdf:	jmp    602a <cap_find_key+0x544a>
+    5fe4:	mov    rax,QWORD PTR [rbp-0x40]
+    5fe8:	test   rax,rax
+    5feb:	jne    5ff9 <cap_find_key+0x5419>
+    5fed:	mov    edi,0x46
+    5ff2:	jmp    QWORD PTR [r15+0xe00]
+    5ff9:	dec    rax
+    5ffc:	mov    QWORD PTR [rbp-0x40],rax
+    6000:	jmp    550f <cap_find_key+0x492f>
+    6005:	mov    rax,QWORD PTR [rbp-0x38]
+    6009:	test   rax,rax
+    600c:	jne    601a <cap_find_key+0x543a>
+    600e:	mov    edi,0x46
+    6013:	jmp    QWORD PTR [r15+0xe00]
+    601a:	dec    rax
+    601d:	mov    QWORD PTR [rbp-0x38],rax
+    6021:	jmp    5500 <cap_find_key+0x4920>
+    6026:	mov    rax,QWORD PTR [rbp-0x30]
+    602a:	mov    rsp,rbp
+    602d:	pop    rbp
+    602e:	pop    r10
+    6030:	pop    r9
+    6032:	pop    r8
+    6034:	pop    r13
+    6036:	pop    r12
+    6038:	pop    rbx
+    6039:	add    r14,0x400248
+    6040:	ret
+    6041:	nop
+    6042:	nop
+    6043:	nop
+    6044:	nop
+    6045:	nop
+    6046:	nop
+    6047:	nop
+    6048:	nop
+    6049:	nop
+    604a:	nop
+    604b:	nop
+    604c:	nop
+    604d:	nop
+    604e:	nop
+    604f:	nop
+    6050:	mov    edi,0x47
+    6055:	jmp    QWORD PTR [r15+0xe00]
