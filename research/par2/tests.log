@@ -39,3 +39,24 @@ real	3m54.832s
 user	8m12.034s
 sys	1m20.955s
 == ./cmppar out/libbase_par.so out/libfin2.so -s -t4999 /home/user/cap/bench/data/apache_builds.json /home/user/cap/bench/data/canada.json /home/user/cap/bench/data/citm_catalog.json /home/user/cap/bench/data/github_events.json /home/user/cap/bench/data/google_maps_api_compact_response.json /home/user/cap/bench/data/google_maps_api_response.json /home/user/cap/bench/data/gsoc-2018.json /home/user/cap/bench/data/instruments.json /home/user/cap/bench/data/marine_ik.json /home/user/cap/bench/data/mesh.json /home/user/cap/bench/data/mesh.pretty.json /home/user/cap/bench/data/numbers.json /home/user/cap/bench/data/random.json /home/user/cap/bench/data/repeat.json /home/user/cap/bench/data/semanticscholar-corpus.json /home/user/cap/bench/data/tree-pretty.json /home/user/cap/bench/data/twitter.json /home/user/cap/bench/data/twitter_api_compact_response.json /home/user/cap/bench/data/twitter_api_response.json /home/user/cap/bench/data/twitter_timeline.json /home/user/cap/bench/data/twitterescaped.json /home/user/cap/bench/data/update-center.json
+fallback reason -132: 12
+files=22 runs=4840 mismatches=0 par_ok=2162 fallback=2678 seq=0
+
+real	0m57.376s
+user	1m27.701s
+sys	0m2.901s
+== ./rep out/libbase_par.so out/libfin2.so 2000 /home/user/cap/bench/data/canada.json /home/user/cap/bench/data/marine_ik.json /home/user/cap/bench/data/mesh.json /home/user/cap/bench/data/mesh.pretty.json
+/home/user/cap/bench/data/mesh.pretty.json runs=2000 bad=0
+TOTAL runs=8000 mismatches=0 nonpar=0
+
+real	0m24.246s
+user	0m43.847s
+sys	0m9.622s
+== ./rep out/libbase_par.so out/libfint2.so 300 /home/user/cap/bench/data/canada.json /home/user/cap/bench/data/marine_ik.json /home/user/cap/bench/data/mesh.json /home/user/cap/bench/data/mesh.pretty.json /home/user/cap/bench/data/citm_catalog.json /home/user/cap/bench/data/numbers.json
+/home/user/cap/bench/data/numbers.json runs=300 bad=0
+TOTAL runs=1800 mismatches=0 nonpar=0
+
+real	0m14.815s
+user	0m36.547s
+sys	0m0.753s
+ALLDONE

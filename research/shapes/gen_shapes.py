@@ -44,7 +44,7 @@ def build11s(opt, lays):
     b = B(11, 'n')
     b.declare('pd', 'targ', 'nzl')
     if lays:
-        b.declare('cs', 'ai', 'rv', 'cur')
+        b.declare('cs', 'ai', 'rv', 'cur', 'nc', 'sc')
     G, S = b.get, b.set
     X30 = 0x3030303030303030
     X76 = 0x7676767676767676
@@ -114,10 +114,10 @@ def build11s(opt, lays):
         return b.bor(endpos, b.shl(tc, 32)) if opt.get('cn', 1) else endpos
 
     def upd(ik, fc, zc):
-        # general path decoded a decimal: insert its layout id at the front of the candidate list (restoring a list parked by an int)
+        # the generic code decoded a decimal: update the candidate list (move to front / insert) and the confidence score
         if not lays:
             return
-        NC = opt.get('ncand', 3)
+        gate = opt.get('gate', 1)
         idx = b.add(b.shl(b.add(b.shl(ik, 5), fc), 3), zc)
         nid = b.cast(b.emit('lid', 'ConstDataLoad', 'u8x1', a=LUT_SEG, b=idx))
         with b.if_(b.mnot(b.eq(nid, 0))):
@@ -125,7 +125,20 @@ def build11s(opt, lays):
             S('cur', cur)
             with b.if_(b.eq(cur, 0)):
                 S('cur', b.load(1, PRED + 1))
-            b.store(1, PRED, b.bor(b.band(b.shl(G('cur'), 8), (1 << (8 * NC)) - 1), nid))
+            cur = G('cur')
+            c1 = b.band(cur, 255)
+            c2 = b.band(b.shr(cur, 8), 255)
+            c3 = b.band(cur, 0xff0000)
+            sc = b.shr(cur, 24)
+            S('nc', b.bor(b.bor(b.shl(b.band(cur, 0xffff), 8), nid), 0))     # insert at the front (new or c3)
+            with b.if_(b.eq(nid, c2)):
+                S('nc', b.bor(b.bor(nid, b.shl(c1, 8)), c3))
+            with b.if_(b.eq(nid, c1)):
+                S('nc', b.band(cur, 0xffffff))
+                S('sc', b.add(sc, b.sub(1, b.cast(b.eq(sc, 7)))))
+                b.else_()
+                S('sc', b.sub(b.sub(sc, 2), b.mul(b.cast(b.lt(sc, 2)), b.sub(sc, 2))))
+            b.store(1, PRED, b.bor(G('nc'), b.shl(G('sc'), 24)) if gate else G('nc'))
 
     def store_int(val, endpos, tc, ik=None):
         s0g = SS0[0]
@@ -204,14 +217,16 @@ def build11s(opt, lays):
 
     # ======================= layout-specialized fast path =======================
     def spec_block(s0):
-        """entry-level attempts: candidate layout ids (3 bytes of s0, move-to-front list), first hit returns; a miss falls to the generic code"""
+        """entry-level attempts: candidate layout ids (3 bytes of s0, move-to-front list), first hit returns; a miss falls to the
+        generic code.  s0 bits 24..26 = confidence score; attempts only while score >= 2 (s0 == 0: list parked by an int)."""
         K = len(lays)
         NC = opt.get('ncand', 3)
         smask = (1 << (8 * NC)) - 1
-        with b.if_(b.mnot(b.eq(s0, 0))):
+        gate = opt.get('gate', 1)
+        with b.if_(b.mnot(b.ltu(s0, (2 << 24) if gate else 1))):
             with b.block('GEN'):
                 b.brif(b.mnot(b.lt(b.add(wi, 3), b.rlen(0))), 'GEN')
-                S('cs', s0)
+                S('cs', b.band(s0, 0xffffff))
                 S('ai', 0)
                 w2_ = b.load(0, b.add(wi, 2))
                 hoist = dict(w=[w0, w1, w2_], u=[u0, win(w1, w2_)])
@@ -232,15 +247,22 @@ def build11s(opt, lays):
                         S('ai', b.add(G('ai'), 1))
                         b.brif(b.eq(cs2, 0), 'GEN')
                         b.br('ATT')
-                # a layout matched: rv holds the packed result; move the candidate to the front of the list
+                # a layout matched: rv holds the packed result; score / move-to-front update of the candidate list
                 ai = G('ai')
-                with b.if_(b.mnot(b.eq(ai, 0))):
+                with b.if_(b.eq(ai, 0)):
+                    if gate:
+                        with b.if_(b.ltu(s0, 7 << 24)):
+                            b.store(1, PRED, b.add(s0, 1 << 24))
+                    b.else_()
+                    sc = b.shr(s0, 24)
+                    sc1 = b.sub(sc, b.cast(b.ltu(0, sc))) if gate else 0
                     for j in range(1, NC):
                         with b.if_(b.eq(ai, j)):
                             cj = b.band(b.shr(s0, 8 * j), 255)
                             low = b.shl(b.band(s0, (1 << (8 * j)) - 1), 8)
                             hi = b.band(s0, smask & ~((1 << (8 * (j + 1))) - 1))
-                            b.store(1, PRED, b.bor(b.bor(cj, low), hi) if hi != 0 else b.bor(cj, low))
+                            v = b.bor(b.bor(cj, low), hi) if hi != 0 else b.bor(cj, low)
+                            b.store(1, PRED, b.bor(v, b.shl(sc1, 24)) if gate else v)
                 b.ret(G('rv'))
 
     def emit_layout(L, hoist):
@@ -528,7 +550,7 @@ if __name__ == '__main__':
         pass
     K = len(lays)
     if lays:
-        opt['_K'] = 0
+        opt['_K'] = (4 << 24) if opt.get('gate', 1) else 0
     base = open('base0.rls').read()
     txt = replace_func(base, 12, build(opt).text(), 'cap::parse(len)')
     tab = bytearray(256)
