@@ -1,0 +1,36 @@
+[package]
+name = "cap-harness"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Test + benchmark harness for cap (src/cap.rls), a SWAR tape JSON parser in Rul, via the Section 5d C ABI"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+serde = "1"
+serde_stacker = "0.1"
+serde_json = { version = "1", features = ["float_roundtrip", "unbounded_depth", "preserve_order"] }
+
+[dev-dependencies]
+criterion = { version = "0.5", default-features = false }
+simd-json = "0.15"
+sonic-rs = "0.5"
+
+[build-dependencies]
+cc = "1"
+
+[features]
+# Compile simdjson (C++) from SIMDJSON_DIR for the cross-language benchmark.
+simdjson = []
+
+[[bench]]
+name = "parse"
+harness = false
+
+[profile.bench]
+debug = false
+lto = "thin"
+codegen-units = 1
+
+[profile.release]
+codegen-units = 1

@@ -1,0 +1,22 @@
+cap NONE
+import region json.src 0
+import region json.tape 1
+import region json.stack 2
+import func json::parse 0
+c_export 0 func=1 sym="jt_parse" params=buf_mut(0),buf_mut(1),buf_mut(2),i64 ret=i64
+proof 1 rule=region_decl target=0 lo=0 hi=4194304 witness=u8:plain
+proof 2 rule=region_decl target=1 lo=0 hi=4194304 witness=i64:plain
+proof 3 rule=region_decl target=2 lo=0 hi=256 witness=i64:plain
+proof 4 rule=func_sig target=0 lo=1 hi=i64 witness=i64
+proof 5 rule=func_sig target=1 lo=1 hi=i64 witness=i64
+proof 6 rule=func_region_effect func=0 slot=0 pre=owned post=owned
+proof 7 rule=func_region_effect func=0 slot=1 pre=owned post=owned
+proof 8 rule=func_region_effect func=0 slot=2 pre=owned post=owned
+proof 9 rule=func_region_effect func=1 slot=0 pre=owned post=owned
+proof 10 rule=func_region_effect func=1 slot=1 pre=owned post=owned
+proof 11 rule=func_region_effect func=1 slot=2 pre=owned post=owned
+node $f = Func i64x1 a=1 b=0
+node $n = LocalGet i64x1 a=0 b=0
+node $r = Call i64x1 a=0 b=$n c=none
+node $e = End i64x1 a=$r b=1
+output $f
