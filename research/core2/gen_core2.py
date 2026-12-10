@@ -17,6 +17,8 @@ CNTM = (1 << 25) - 1
 ROOTFR = 7 << KSH
 MAXLEN = 16777200
 ESC_SEG = 3
+BT_SEG = 4
+BT_PROOF = 53
 
 OPT = dict(unroll=4, wsw=5, lim=900000, wsx=1)
 assert OPT['unroll'] >= 4
@@ -415,7 +417,7 @@ def build(opt):
                     c = G('c')
                     pos = G('pos')
                     with b.block('VD'):
-                        with b.if_(b.eq(c, 34)):
+                        def case_string():
                             scan()
                             pos_s = G('pos')
                             e = G('sp')
@@ -427,14 +429,31 @@ def build(opt):
                             if opt.get('cn', 1):
                                 S('c', byte_at(q))
                             b.br('VD')
-                        with b.if_(b.ltu(b.sub(c, 48), 10)):
-                            number(0)
-                        with b.if_(b.eq(c, 45)):
-                            number(1)
-                        with b.if_(b.eq(c, 123)):
-                            open_(0)
-                        with b.if_(b.eq(c, 91)):
-                            open_(1)
+                        if opt.get('bt', 0):
+                            sel = b.emit('cls', 'ConstDataLoad', 'u8x1', proof=BT_PROOF, a=BT_SEG, b=b.band(c, 255))
+                            with b.block('BD'):
+                                with b.block('B4'):
+                                    with b.block('B3'):
+                                        with b.block('B2'):
+                                            with b.block('B1'):
+                                                with b.block('B0'):
+                                                    b.emit('bt', 'BrTable', 'i64x1', a=sel, b=0)
+                                                case_string()
+                                            number(0)
+                                        number(1)
+                                    open_(0)
+                                open_(1)
+                        else:
+                            with b.if_(b.eq(c, 34)):
+                                case_string()
+                            with b.if_(b.ltu(b.sub(c, 48), 10)):
+                                number(0)
+                            with b.if_(b.eq(c, 45)):
+                                number(1)
+                            with b.if_(b.eq(c, 123)):
+                                open_(0)
+                            with b.if_(b.eq(c, 91)):
+                                open_(1)
                         # true / false / null
                         wi = b.shr(pos, 3)
                         w0 = b.load(0, wi)
@@ -840,6 +859,16 @@ if __name__ == '__main__':
     tab[ord('u')] = 2
     m = re.search(r'^data seg 2 hex "[0-9a-f]*"\n', txt, re.M)
     txt = txt[:m.end()] + f'# seg {ESC_SEG}: escape class table (1 simple escape char, 2 = u) for the inline escape check\ndata seg {ESC_SEG} hex "{tab.hex()}"\n' + txt[m.end():]
+    if opt.get('bt', 0):
+        cls = bytearray(256)
+        for ch in range(48, 58): cls[ch] = 1
+        cls[34] = 0; cls[45] = 2; cls[123] = 3; cls[91] = 4
+        for ch in range(256):
+            if not (48 <= ch < 58 or ch in (34, 45, 123, 91)): cls[ch] = 5
+        m = re.search(r'^data seg 3 hex "[0-9a-f]*"\n', txt, re.M)
+        txt = txt[:m.end()] + f'# seg {BT_SEG}: value class table (0 string, 1 digit, 2 minus, 3 object, 4 array, 5 other) for BrTable dispatch\ndata seg {BT_SEG} hex "{cls.hex()}"\n' + txt[m.end():]
+        m = re.search(r'^proof 51 .*\n', txt, re.M)
+        txt = txt[:m.end()] + f'br_table 0 default=5 targets=0,1,2,3,4\nproof {BT_PROOF} rule=const_data_in_bounds target={BT_SEG} lo=0 hi=256 witness=0\n' + txt[m.end():]
     if opt.get('num', 1):
         txt = replace_func(txt, 11, build11(opt).text(), 'num_fast(pd, t | neg << 62)')
     if opt.get('utf8', 1):
