@@ -44,7 +44,21 @@ def post(f,MQ,MS,MC,start,jslot,mslot,cislot,ccslot,tailsh):
     E=F3.events(f,MQ,MS,MC,cislot,ccslot,tailsh)
     if COUNTONLY: S(f,jslot,f.add(G(f,jslot),popcnt(f,E)))
     else: extract(f,E,start,jslot,mslot,N)
+SKIP=int(OPT.get('skip',0))
 def block(f,start,jslot,mslot,cislot,ccslot,ceslot,tailsh=None):
+    if SKIP and tailsh is None:
+        orw=None; anyq=None
+        for k in range(8):
+            w=f.load(0,f.add(start,k))
+            x=f.or_(f.sub(H,f.xor(w,rep(0x22))),f.sub(H,f.xor(w,rep(0x5c))))   # quote or backslash present (ASCII block)
+            orw=f.or_(w,orw) if orw is not None else w
+            anyq=x if anyq is None else f.or_(anyq,x)
+        sk=f.or_(f.or_(f.and_(f.or_(orw,anyq),H),f.add(G(f,cislot),1)),G(f,ceslot))
+        f.if_(f.mnot(f.eq(sk,0)))
+        block2(f,start,jslot,mslot,cislot,ccslot,ceslot,tailsh)
+        f.end()
+    else: block2(f,start,jslot,mslot,cislot,ccslot,ceslot,tailsh)
+def block2(f,start,jslot,mslot,cislot,ccslot,ceslot,tailsh=None):
     # fast path computes masks AND the cold-condition from the same loads; cold path recomputes
     MQ,MS,MC,orw,bsx=fast_masks(f,start)
     cond=f.or_(f.and_(f.or_(orw,bsx),H),G(f,ceslot))

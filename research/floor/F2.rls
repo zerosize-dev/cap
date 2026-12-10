@@ -15,13 +15,14 @@ proof 6 rule=func_sig target=2 lo=3 hi=i64,i64,i64 witness=i64
 proof 7 rule=func_sig target=3 lo=1 hi=i64 witness=i64
 proof 8 rule=func_region_effect func=0 slot=2 pre=owned post=owned
 proof 9 rule=func_region_effect func=1 slot=0 pre=leased post=leased
-proof 10 rule=func_region_effect func=1 slot=2 pre=owned post=owned
-proof 11 rule=func_region_effect func=2 slot=0 pre=leased post=leased
-proof 12 rule=func_region_effect func=2 slot=2 pre=owned post=owned
-proof 13 rule=func_region_effect func=3 slot=0 pre=leased post=leased
-proof 14 rule=func_region_effect func=3 slot=1 pre=owned post=owned
-proof 15 rule=func_region_effect func=3 slot=2 pre=owned post=owned
-proof 16 rule=loop_bound target=0 lo=0 hi=1000000 witness=0
+proof 10 rule=func_region_effect func=1 slot=1 pre=owned post=owned
+proof 11 rule=func_region_effect func=1 slot=2 pre=owned post=owned
+proof 12 rule=func_region_effect func=2 slot=0 pre=leased post=leased
+proof 13 rule=func_region_effect func=2 slot=2 pre=owned post=owned
+proof 14 rule=func_region_effect func=3 slot=0 pre=leased post=leased
+proof 15 rule=func_region_effect func=3 slot=1 pre=owned post=owned
+proof 16 rule=func_region_effect func=3 slot=2 pre=owned post=owned
+proof 17 rule=loop_bound target=0 lo=0 hi=1000000 witness=0
 
 data seg 0 hex "0001300239311c033d3a322a261d11043e373b2435332b162d27211e18120c053f2f381b3c292510362334152c20170b2e1a280f22141f0a190e13090d0807060000000000000000"
 
@@ -37,7 +38,7 @@ node $v2 = LocalGet i64x1 a=0 b=0
 node $v3 = ShrU i64x1 a=$v2 b=$k1
 node $v4 = LocalSet i64x1 a=6 b=$v3
 node $v5 = Block i64x1 a=0 b=0
-node $v6 = Loop i64x1 proof=16 a=0 b=0
+node $v6 = Loop i64x1 proof=17 a=0 b=0
 node $v7 = LocalGet i64x1 a=1 b=0
 node $v8 = LocalGet i64x1 a=6 b=0
 node $v9 = CmpLt maskx1 a=$v7 b=$v8
@@ -117,7 +118,7 @@ node $k20 = ConstI64 i64x1 const_i64=56
 node $k21 = ConstI64 i64x1 const_i64=9187201950435737471
 node $v1 = LocalSet i64x1 a=2 b=$k0
 node $v2 = Block i64x1 a=0 b=0
-node $v3 = Loop i64x1 proof=16 a=0 b=0
+node $v3 = Loop i64x1 proof=17 a=0 b=0
 node $v4 = LocalGet i64x1 a=2 b=0
 node $v5 = Shl i64x1 a=$v4 b=$k1
 node $v6 = LocalGet i64x1 a=0 b=0
@@ -270,7 +271,7 @@ node $v152 = Add i64x1 a=$v90 b=$k9
 node $v153 = LocalSet i64x1 a=1 b=$v152
 node $v154 = LocalSet i64x1 a=3 b=$v130
 node $v155 = Block i64x1 a=0 b=0
-node $v156 = Loop i64x1 proof=16 a=0 b=0
+node $v156 = Loop i64x1 proof=17 a=0 b=0
 node $v157 = LocalGet i64x1 a=3 b=0
 node $v158 = CmpEq maskx1 a=$v157 b=$k0
 node $v159 = BrIf i64x1 a=$v158 b=1
@@ -453,7 +454,7 @@ node $v335 = Add i64x1 a=$v273 b=$k9
 node $v336 = LocalSet i64x1 a=1 b=$v335
 node $v337 = LocalSet i64x1 a=3 b=$v313
 node $v338 = Block i64x1 a=0 b=0
-node $v339 = Loop i64x1 proof=16 a=0 b=0
+node $v339 = Loop i64x1 proof=17 a=0 b=0
 node $v340 = LocalGet i64x1 a=3 b=0
 node $v341 = CmpEq maskx1 a=$v340 b=$k0
 node $v342 = BrIf i64x1 a=$v341 b=1
@@ -658,7 +659,7 @@ node $v147 = Add i64x1 a=$v85 b=$k10
 node $v148 = LocalSet i64x1 a=2 b=$v147
 node $v149 = LocalSet i64x1 a=3 b=$v125
 node $v150 = Block i64x1 a=0 b=0
-node $v151 = Loop i64x1 proof=16 a=0 b=0
+node $v151 = Loop i64x1 proof=17 a=0 b=0
 node $v152 = LocalGet i64x1 a=3 b=0
 node $v153 = CmpEq maskx1 a=$v152 b=$k1
 node $v154 = BrIf i64x1 a=$v153 b=1
@@ -842,7 +843,7 @@ node $v331 = Add i64x1 a=$v269 b=$k10
 node $v332 = LocalSet i64x1 a=2 b=$v331
 node $v333 = LocalSet i64x1 a=3 b=$v309
 node $v334 = Block i64x1 a=0 b=0
-node $v335 = Loop i64x1 proof=16 a=0 b=0
+node $v335 = Loop i64x1 proof=17 a=0 b=0
 node $v336 = LocalGet i64x1 a=3 b=0
 node $v337 = CmpEq maskx1 a=$v336 b=$k1
 node $v338 = BrIf i64x1 a=$v337 b=1

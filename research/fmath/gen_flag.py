@@ -130,13 +130,20 @@ def normalize3(k, v):
 
 def hh_of(k, U):
     """exponent-nibble of byte 6 as 2^h (h = e mod 16, e = biased exponent in [512,2047]):
-       binary long division of e-512 by 16 done in the exponent domain (conditional multiply by 2^-S)."""
+       binary long division of e-512 by 16 done in the exponent domain (conditional multiply by 2^-S).
+       (2^-S - 1) is not exact for S>53, so the select uses a mask and its complement: y' = y*(m?2^-S:1)."""
     y = U
     for S in (1024,512,256,128,64,32,16):
-        m = k.gt(y, k.c(2.0**(512+S-1123-1)))          # e >= 512+S  (y = 2^(e-1123) is a power of two)
-        w = k.sel(m, k.c(2.0**-S - 1.0))
-        y = k.fma(y, w, y)
-    return k.mul(y, k.c(2.0**611))                       # 2^h, h in 0..15
+        thr = 2.0**(S-612)
+        m1 = k.gt(y, k.c(thr))                 # e >= 512+S
+        m2 = k.lt(y, k.c(2*thr))               # complement (y is a power of two)
+        if S==1024:   # 2^-1024 is a denormal constant (assists): apply 2^-512 twice
+            f = k.add(k.sel(m1, k.c(2.0**-512)), k.sel(m2, k.c(1.0)))
+            y = k.mul(k.mul(y, f), f)
+        else:
+            f = k.add(k.sel(m1, k.c(2.0**-S)), k.sel(m2, k.c(1.0)))
+            y = k.mul(y, f)
+    return k.mul(y, k.c(2.0**611))              # 2^h, h in 0..15
 
 def flagFull(fid, nsteps=None):
     k=K(fid); v=k.load(0)

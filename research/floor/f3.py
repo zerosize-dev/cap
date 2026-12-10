@@ -76,7 +76,21 @@ def extract(f,E,start,jslot,mslot,N):
     S(f,jslot,f.add(jj,1)); S(f,mslot,r2)
     f.br(0); f.end(); f.end()
     f.end()
+SKIP=int(OPT.get('skip',0))
 def block(f,start,jslot,mslot,cislot,ccslot,tailsh=None):
+    if SKIP and tailsh is None:
+        orw=None; anyq=None
+        for k in range(8):
+            w=f.load(0,f.add(start,k))
+            x=f.sub(H,f.xor(w,rep(0x22)))
+            orw=f.or_(w,orw) if orw is not None else w
+            anyq=x if anyq is None else f.or_(anyq,x)
+        sk=f.or_(f.and_(f.or_(orw,anyq),H),f.add(G(f,cislot),1))
+        f.if_(f.mnot(f.eq(sk,0)))
+        block2(f,start,jslot,mslot,cislot,ccslot,tailsh)
+        f.end()
+    else: block2(f,start,jslot,mslot,cislot,ccslot,tailsh)
+def block2(f,start,jslot,mslot,cislot,ccslot,tailsh=None):
     def go(slow):
         MQ,MS,MC,orw=masks(f,start,slow)
         E=events(f,MQ,MS,MC,cislot,ccslot,tailsh)

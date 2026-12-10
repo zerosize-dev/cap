@@ -1,8 +1,4 @@
-F0      twitter=16.918 citm_catalog=16.710 gsoc-2018=15.633 canada=13.017
-F1      twitter=9.689 citm_catalog=8.919 gsoc-2018=4.655 canada=8.656
-F2      twitter=3.725 citm_catalog=4.375 gsoc-2018=4.365 canada=4.892
-F3cls   twitter=2.397 citm_catalog=2.497 gsoc-2018=2.374 canada=2.474
-F3pos   twitter=1.561 citm_catalog=1.660 gsoc-2018=1.265 canada=1.575
-F3tape  twitter=1.089 citm_catalog=1.220 gsoc-2018=0.897 canada=1.055
-F4pos   twitter=1.085 citm_catalog=1.442 gsoc-2018=1.181 canada=1.296
-F4tape  twitter=0.876 citm_catalog=1.085 gsoc-2018=1.064 canada=0.948
+F0      twitter=16.923 citm_catalog=15.321 gsoc-2018=13.331 canada=15.737
+F1      twitter=9.593 citm_catalog=8.576 gsoc-2018=4.772 canada=6.090
+F2      twitter=3.757 citm_catalog=4.355 gsoc-2018=4.189 canada=5.120
+F2skip 

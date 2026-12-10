@@ -1089,62 +1089,92 @@ node $f22_v73 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v68 b=$f22_v72
 node $f22_v74 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v69 b=$f22_v70
 node $f22_v75 = ConstF64 f64x4 const=1.0576895500643978e+124
 node $f22_v76 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v22 b=$f22_v75
-node $f22_v77 = ConstF64 f64x4 const=-1.0
-node $f22_v78 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v76 b=$f22_v77
-node $f22_v79 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v22 b=$f22_v78 c=$f22_v22
-node $f22_v80 = ConstF64 f64x4 const=7.888609052210118e-31
-node $f22_v81 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v79 b=$f22_v80
-node $f22_v82 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v81 b=$f22_v77
-node $f22_v83 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v79 b=$f22_v82 c=$f22_v79
-node $f22_v84 = ConstF64 f64x4 const=6.812735744013041e-108
-node $f22_v85 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v83 b=$f22_v84
-node $f22_v86 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v85 b=$f22_v77
-node $f22_v87 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v83 b=$f22_v86 c=$f22_v83
-node $f22_v88 = ConstF64 f64x4 const=2.002083095183101e-146
-node $f22_v89 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v87 b=$f22_v88
-node $f22_v90 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v89 b=$f22_v77
-node $f22_v91 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v87 b=$f22_v90 c=$f22_v87
-node $f22_v92 = ConstF64 f64x4 const=1.0853314206470105e-165
-node $f22_v93 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v91 b=$f22_v92
-node $f22_v94 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v93 b=$f22_v77
-node $f22_v95 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v91 b=$f22_v94 c=$f22_v91
-node $f22_v96 = ConstF64 f64x4 const=2.526984132470122e-175
-node $f22_v97 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v95 b=$f22_v96
-node $f22_v98 = ConstF64 f64x4 const=-0.9999999997671694
-node $f22_v99 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v97 b=$f22_v98
-node $f22_v100 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v95 b=$f22_v99 c=$f22_v95
-node $f22_v101 = ConstF64 f64x4 const=3.855871784164615e-180
-node $f22_v102 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v100 b=$f22_v101
-node $f22_v103 = ConstF64 f64x4 const=-0.9999847412109375
-node $f22_v104 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v102 b=$f22_v103
-node $f22_v105 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v100 b=$f22_v104 c=$f22_v100
-node $f22_v106 = ConstF64 f64x4 const=8.498207885068274e+183
-node $f22_v107 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v105 b=$f22_v106
-node $f22_v108 = ConstF64 f64x4 const=16.0
-node $f22_v109 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v107 b=$f22_v108 c=$f22_v43
-node $f22_v110 = ConstF64 f64x4 const=590.0
-node $f22_v111 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v109 b=$f22_v110
-node $f22_v112 = ConstF64 f64x4 const=34584.0
-node $f22_v113 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v109 b=$f22_v111 c=$f22_v112
-node $f22_v114 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v73 b=$f22_v113
-node $f22_v115 = ConstF64 f64x4 const=3.0
-node $f22_v116 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v107 b=$f22_v115
-node $f22_v117 = ConstF64 f64x4 const=129.0
-node $f22_v118 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v107 b=$f22_v117
-node $f22_v119 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v116 b=$f22_v118
-node $f22_v120 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v114 b=$f22_v114
-node $f22_v121 = ConstF64 f64x4 const=0.0
+node $f22_v77 = ConstF64 f64x4 const=2.1153791001287955e+124
+node $f22_v78 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v22 b=$f22_v77
+node $f22_v79 = ConstF64 f64x4 const=7.458340731200207e-155
+node $f22_v80 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v76 b=$f22_v79
+node $f22_v81 = ConstF64 f64x4 const=1.0
+node $f22_v82 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v78 b=$f22_v81
+node $f22_v83 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v80 b=$f22_v82
+node $f22_v84 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v22 b=$f22_v83
+node $f22_v85 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v84 b=$f22_v83
+node $f22_v86 = ConstF64 f64x4 const=7.888609052210118e-31
+node $f22_v87 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v85 b=$f22_v86
+node $f22_v88 = ConstF64 f64x4 const=1.5777218104420236e-30
+node $f22_v89 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v85 b=$f22_v88
+node $f22_v90 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v87 b=$f22_v79
+node $f22_v91 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v89 b=$f22_v81
+node $f22_v92 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v90 b=$f22_v91
+node $f22_v93 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v85 b=$f22_v92
+node $f22_v94 = ConstF64 f64x4 const=6.812735744013041e-108
+node $f22_v95 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v93 b=$f22_v94
+node $f22_v96 = ConstF64 f64x4 const=1.3625471488026082e-107
+node $f22_v97 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v93 b=$f22_v96
+node $f22_v98 = ConstF64 f64x4 const=8.636168555094445e-78
+node $f22_v99 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v95 b=$f22_v98
+node $f22_v100 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v97 b=$f22_v81
+node $f22_v101 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v99 b=$f22_v100
+node $f22_v102 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v93 b=$f22_v101
+node $f22_v103 = ConstF64 f64x4 const=2.002083095183101e-146
+node $f22_v104 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v102 b=$f22_v103
+node $f22_v105 = ConstF64 f64x4 const=4.004166190366202e-146
+node $f22_v106 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v102 b=$f22_v105
+node $f22_v107 = ConstF64 f64x4 const=2.938735877055719e-39
+node $f22_v108 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v104 b=$f22_v107
+node $f22_v109 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v106 b=$f22_v81
+node $f22_v110 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v108 b=$f22_v109
+node $f22_v111 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v102 b=$f22_v110
+node $f22_v112 = ConstF64 f64x4 const=1.0853314206470105e-165
+node $f22_v113 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v111 b=$f22_v112
+node $f22_v114 = ConstF64 f64x4 const=2.170662841294021e-165
+node $f22_v115 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v111 b=$f22_v114
+node $f22_v116 = ConstF64 f64x4 const=5.421010862427522e-20
+node $f22_v117 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v113 b=$f22_v116
+node $f22_v118 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v115 b=$f22_v81
+node $f22_v119 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v117 b=$f22_v118
+node $f22_v120 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v111 b=$f22_v119
+node $f22_v121 = ConstF64 f64x4 const=2.526984132470122e-175
 node $f22_v122 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v120 b=$f22_v121
-node $f22_v123 = ConstF64 f64x4 const=95.5
-node $f22_v124 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v74 b=$f22_v123
-node $f22_v125 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v122 b=$f22_v124
-node $f22_v126 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v119 b=$f22_v15
-node $f22_v127 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v125 b=$f22_v126
-node $f22_v128 = ConstF64 f64x4 const=1.0
-node $f22_v129 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v127 b=$f22_v128
-node $f22_v130 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f22_n c=$f22_v129
-node $f22_v131 = ConstF64 f64x1 const=0.0
-node $f22_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f22_v131 b=0
+node $f22_v123 = ConstF64 f64x4 const=5.053968264940244e-175
+node $f22_v124 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v120 b=$f22_v123
+node $f22_v125 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v122 b=$f22_v36
+node $f22_v126 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v124 b=$f22_v81
+node $f22_v127 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v125 b=$f22_v126
+node $f22_v128 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v120 b=$f22_v127
+node $f22_v129 = ConstF64 f64x4 const=3.855871784164615e-180
+node $f22_v130 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v128 b=$f22_v129
+node $f22_v131 = ConstF64 f64x4 const=7.71174356832923e-180
+node $f22_v132 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v128 b=$f22_v131
+node $f22_v133 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v130 b=$f22_v30
+node $f22_v134 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v132 b=$f22_v81
+node $f22_v135 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v133 b=$f22_v134
+node $f22_v136 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v128 b=$f22_v135
+node $f22_v137 = ConstF64 f64x4 const=8.498207885068274e+183
+node $f22_v138 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v136 b=$f22_v137
+node $f22_v139 = ConstF64 f64x4 const=16.0
+node $f22_v140 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v138 b=$f22_v139 c=$f22_v43
+node $f22_v141 = ConstF64 f64x4 const=590.0
+node $f22_v142 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v140 b=$f22_v141
+node $f22_v143 = ConstF64 f64x4 const=34584.0
+node $f22_v144 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v140 b=$f22_v142 c=$f22_v143
+node $f22_v145 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v73 b=$f22_v144
+node $f22_v146 = ConstF64 f64x4 const=3.0
+node $f22_v147 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v138 b=$f22_v146
+node $f22_v148 = ConstF64 f64x4 const=129.0
+node $f22_v149 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v138 b=$f22_v148
+node $f22_v150 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v147 b=$f22_v149
+node $f22_v151 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v145 b=$f22_v145
+node $f22_v152 = ConstF64 f64x4 const=0.0
+node $f22_v153 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v151 b=$f22_v152
+node $f22_v154 = ConstF64 f64x4 const=95.5
+node $f22_v155 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v74 b=$f22_v154
+node $f22_v156 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v153 b=$f22_v155
+node $f22_v157 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v150 b=$f22_v15
+node $f22_v158 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f22_v156 b=$f22_v157
+node $f22_v159 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f22_v158 b=$f22_v81
+node $f22_v160 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f22_n c=$f22_v159
+node $f22_v161 = ConstF64 f64x1 const=0.0
+node $f22_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f22_v161 b=0
 node $f22_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
 node $fn_23 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=23 b=0
 node $f23_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
@@ -1162,39 +1192,72 @@ node $f23_v11 = ConstF64 f64x4 const=-4538921977389088.0
 node $f23_v12 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v9 b=$f23_v10 c=$f23_v11
 node $f23_v13 = ConstF64 f64x4 const=1.0576895500643978e+124
 node $f23_v14 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v8 b=$f23_v13
-node $f23_v15 = ConstF64 f64x4 const=-1.0
-node $f23_v16 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v14 b=$f23_v15
-node $f23_v17 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v8 b=$f23_v16 c=$f23_v8
-node $f23_v18 = ConstF64 f64x4 const=7.888609052210118e-31
-node $f23_v19 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v17 b=$f23_v18
-node $f23_v20 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v19 b=$f23_v15
-node $f23_v21 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v17 b=$f23_v20 c=$f23_v17
-node $f23_v22 = ConstF64 f64x4 const=6.812735744013041e-108
-node $f23_v23 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v21 b=$f23_v22
-node $f23_v24 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v23 b=$f23_v15
-node $f23_v25 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v21 b=$f23_v24 c=$f23_v21
-node $f23_v26 = ConstF64 f64x4 const=2.002083095183101e-146
-node $f23_v27 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v25 b=$f23_v26
-node $f23_v28 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v27 b=$f23_v15
-node $f23_v29 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v25 b=$f23_v28 c=$f23_v25
-node $f23_v30 = ConstF64 f64x4 const=1.0853314206470105e-165
-node $f23_v31 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v29 b=$f23_v30
-node $f23_v32 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v31 b=$f23_v15
-node $f23_v33 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v29 b=$f23_v32 c=$f23_v29
-node $f23_v34 = ConstF64 f64x4 const=2.526984132470122e-175
-node $f23_v35 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v33 b=$f23_v34
-node $f23_v36 = ConstF64 f64x4 const=-0.9999999997671694
-node $f23_v37 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v35 b=$f23_v36
-node $f23_v38 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v33 b=$f23_v37 c=$f23_v33
-node $f23_v39 = ConstF64 f64x4 const=3.855871784164615e-180
-node $f23_v40 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v38 b=$f23_v39
-node $f23_v41 = ConstF64 f64x4 const=-0.9999847412109375
-node $f23_v42 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v40 b=$f23_v41
-node $f23_v43 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v38 b=$f23_v42 c=$f23_v38
-node $f23_v44 = ConstF64 f64x4 const=8.498207885068274e+183
-node $f23_v45 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v43 b=$f23_v44
-node $f23_v46 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f23_n c=$f23_v45
-node $f23_v47 = ConstF64 f64x1 const=0.0
-node $f23_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f23_v47 b=0
+node $f23_v15 = ConstF64 f64x4 const=2.1153791001287955e+124
+node $f23_v16 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v8 b=$f23_v15
+node $f23_v17 = ConstF64 f64x4 const=7.458340731200207e-155
+node $f23_v18 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v14 b=$f23_v17
+node $f23_v19 = ConstF64 f64x4 const=1.0
+node $f23_v20 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v16 b=$f23_v19
+node $f23_v21 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v18 b=$f23_v20
+node $f23_v22 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v8 b=$f23_v21
+node $f23_v23 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v22 b=$f23_v21
+node $f23_v24 = ConstF64 f64x4 const=7.888609052210118e-31
+node $f23_v25 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v23 b=$f23_v24
+node $f23_v26 = ConstF64 f64x4 const=1.5777218104420236e-30
+node $f23_v27 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v23 b=$f23_v26
+node $f23_v28 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v25 b=$f23_v17
+node $f23_v29 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v27 b=$f23_v19
+node $f23_v30 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v28 b=$f23_v29
+node $f23_v31 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v23 b=$f23_v30
+node $f23_v32 = ConstF64 f64x4 const=6.812735744013041e-108
+node $f23_v33 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v31 b=$f23_v32
+node $f23_v34 = ConstF64 f64x4 const=1.3625471488026082e-107
+node $f23_v35 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v31 b=$f23_v34
+node $f23_v36 = ConstF64 f64x4 const=8.636168555094445e-78
+node $f23_v37 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v33 b=$f23_v36
+node $f23_v38 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v35 b=$f23_v19
+node $f23_v39 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v37 b=$f23_v38
+node $f23_v40 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v31 b=$f23_v39
+node $f23_v41 = ConstF64 f64x4 const=2.002083095183101e-146
+node $f23_v42 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v40 b=$f23_v41
+node $f23_v43 = ConstF64 f64x4 const=4.004166190366202e-146
+node $f23_v44 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v40 b=$f23_v43
+node $f23_v45 = ConstF64 f64x4 const=2.938735877055719e-39
+node $f23_v46 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v42 b=$f23_v45
+node $f23_v47 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v44 b=$f23_v19
+node $f23_v48 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v46 b=$f23_v47
+node $f23_v49 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v40 b=$f23_v48
+node $f23_v50 = ConstF64 f64x4 const=1.0853314206470105e-165
+node $f23_v51 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v49 b=$f23_v50
+node $f23_v52 = ConstF64 f64x4 const=2.170662841294021e-165
+node $f23_v53 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v49 b=$f23_v52
+node $f23_v54 = ConstF64 f64x4 const=5.421010862427522e-20
+node $f23_v55 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v51 b=$f23_v54
+node $f23_v56 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v53 b=$f23_v19
+node $f23_v57 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v55 b=$f23_v56
+node $f23_v58 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v49 b=$f23_v57
+node $f23_v59 = ConstF64 f64x4 const=2.526984132470122e-175
+node $f23_v60 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v58 b=$f23_v59
+node $f23_v61 = ConstF64 f64x4 const=5.053968264940244e-175
+node $f23_v62 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v58 b=$f23_v61
+node $f23_v63 = ConstF64 f64x4 const=2.3283064365386963e-10
+node $f23_v64 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v60 b=$f23_v63
+node $f23_v65 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v62 b=$f23_v19
+node $f23_v66 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v64 b=$f23_v65
+node $f23_v67 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v58 b=$f23_v66
+node $f23_v68 = ConstF64 f64x4 const=3.855871784164615e-180
+node $f23_v69 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v67 b=$f23_v68
+node $f23_v70 = ConstF64 f64x4 const=7.71174356832923e-180
+node $f23_v71 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f23_v67 b=$f23_v70
+node $f23_v72 = ConstF64 f64x4 const=1.52587890625e-05
+node $f23_v73 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v69 b=$f23_v72
+node $f23_v74 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v71 b=$f23_v19
+node $f23_v75 = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v73 b=$f23_v74
+node $f23_v76 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v67 b=$f23_v75
+node $f23_v77 = ConstF64 f64x4 const=8.498207885068274e+183
+node $f23_v78 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f23_v76 b=$f23_v77
+node $f23_v79 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f23_n c=$f23_v78
+node $f23_v80 = ConstF64 f64x1 const=0.0
+node $f23_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f23_v80 b=0
 node $f23_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
 output $fn_23

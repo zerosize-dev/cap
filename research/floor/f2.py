@@ -2,7 +2,7 @@ import sys; from lib import *
 NAME=sys.argv[1]; OPT=dict(a.split('=') for a in sys.argv[2:])
 N=int(OPT.get('n',8)); GUARD=int(OPT.get('guard',1)); FIX=int(OPT.get('fix',1)); FU=int(OPT.get('fu',4))
 TAG=1<<60
-MEM=int(OPT.get('mem',0))
+MEM=int(OPT.get('mem',0)); SKIP=int(OPT.get('skip',0))
 def G(f,s): return f.load(1,f.c(int(s[1:]))) if isinstance(s,str) else f.get(s)
 def S(f,s,v):
     if isinstance(s,str): f.store(1,f.c(int(s[1:])),v)
@@ -56,6 +56,18 @@ def build():
         f.br(0); f.end(); f.end()
         f.end()
     def block(f,start,jslot,mslot,tail_mask=None):
+        if SKIP and tail_mask is None:
+            orw=None; anyq=None
+            for k in range(8):
+                w=f.load(0,f.add(start,k))
+                x=f.sub(H,f.xor(w,rep(0x22)))
+                orw=f.or_(w,orw) if orw is not None else w
+                anyq=x if anyq is None else f.or_(anyq,x)
+            f.if_(f.mnot(f.eq(f.and_(f.or_(orw,anyq),H),0)))
+            block2(f,start,jslot,mslot,tail_mask)
+            f.end()
+        else: block2(f,start,jslot,mslot,tail_mask)
+    def block2(f,start,jslot,mslot,tail_mask=None):
         M,orw=mask_of(f,start,False)
         if GUARD:
             f.if_(f.eq(f.and_(orw,H),0))

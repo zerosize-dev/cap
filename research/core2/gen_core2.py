@@ -347,7 +347,11 @@ def build(opt):
         with b.if_(b.lt(r, 0)):
             err(ERR_NUMBER)
         S('t', b.add(t, 1))
-        S('pos', r)
+        if opt.get('cn', 1):
+            S('pos', b.band(r, 0xffffffff))
+            S('c', b.shr(r, 32))
+        else:
+            S('pos', r)
         b.br('VD')
 
     def open_(kind):
@@ -418,7 +422,10 @@ def build(opt):
                             ps = b.add(pos_s, 1)
                             hdr = b.bor(b.bor(TAG_STRING, b.shl(G('esc'), 48)), ps)
                             rec(TAG_STRING, hdr, b.sub(e, ps))
-                            S('pos', b.add(e, 1))
+                            q = b.add(e, 1)
+                            S('pos', q)
+                            if opt.get('cn', 1):
+                                S('c', byte_at(q))
                             b.br('VD')
                         with b.if_(b.ltu(b.sub(c, 48), 10)):
                             number(0)
@@ -443,11 +450,17 @@ def build(opt):
                         with b.if_(istf):
                             bv = b.cast(istrue)
                             rec(TAG_BOOL, b.bor(TAG_BOOL, bv), 0)
-                            S('pos', b.add(pos, b.sub(5, bv)))
+                            np2 = b.add(pos, b.sub(5, bv))
+                            S('pos', np2)
+                            if opt.get('cn', 1):
+                                S('c', byte_at(np2))
                             b.br('VD')
                         with b.if_(isnull):
                             rec(TAG_NULL, TAG_NULL, 0)
-                            S('pos', b.add(pos, 4))
+                            np2 = b.add(pos, 4)
+                            S('pos', np2)
+                            if opt.get('cn', 1):
+                                S('c', byte_at(np2))
                             b.br('VD')
                         # anything else: syntax / unclosed / empty
                         veof = b.mand(b.eq(c, 0), b.mnot(b.lt(pos, G('len'))))
@@ -459,8 +472,9 @@ def build(opt):
                     with b.block('AB'):
                         with b.loop('AL', proof=51):
                             pos = G('pos')
-                            c = byte_at(pos)
-                            S('c', c)
+                            c = G('c') if opt.get('cn', 1) else byte_at(pos)
+                            if not opt.get('cn', 1):
+                                S('c', c)
                             with b.if_(b.ltu(c, 33)):
                                 ws()
                             c = G('c')
@@ -490,7 +504,10 @@ def build(opt):
                                 b.store(2, o2, b.bor(b.add(TAG_OBJ_START, ks), t))
                                 b.store(2, b.add(o2, 1), cnt)
                                 S('t', b.add(t, 1))
-                                S('pos', b.add(pos, 1))
+                                np2 = b.add(pos, 1)
+                                S('pos', np2)
+                                if opt.get('cn', 1):
+                                    S('c', byte_at(np2))
                                 d1 = b.sub(G('dep'), 1)
                                 S('dep', d1)
                                 S('fr', b.load(1, d1))
@@ -513,6 +530,8 @@ def build(opt):
                                             err_at(p0, ERR_NUMBER)
                                         with b.if_(b.lt(pos, r)):
                                             S('pos', r)
+                                            if opt.get('cn', 1):
+                                                S('c', byte_at(r))
                                             b.br('AL')
                             err_at(pos, ERR_SYNTAX)
                     b.br('VL')
@@ -659,20 +678,23 @@ def build11(opt):
     def win(wa, wb):
         return b.bor(b.shr(wa, sh), b.shl(b.shl(wb, rs), 1))
 
-    def store_int(val, endpos):
+    def packed(endpos, tc):
+        return b.bor(endpos, b.shl(tc, 32)) if opt.get('cn', 1) else endpos
+
+    def store_int(val, endpos, tc):
         nm = b.sub(0, neg)
         pay = b.sub(b.bxor(val, nm), nm)
         b.store(2, t2, hdr)
         b.store(2, t21, pay)
-        b.ret(endpos)
+        b.ret(packed(endpos, tc))
 
-    def conv(wv, ntot, fc, pe):
+    def conv(wv, ntot, fc, pe, tc):
         """decimal w * 10^-fc (ntot digits incl. leading zeros): writes the f64 record, returns pe"""
         def fin(bits):
             fv = b.bor(bits, b.shl(neg, 63))
             b.store(2, t2, b.bor(hdr, 1 << 49))
             b.store(2, t21, fv)
-            b.ret(pe)
+            b.ret(packed(pe, tc))
         with b.if_(b.mnot(b.eq(wv, 0))):
             nsig = b.sub(ntot, b.cast(lz))
             bm = b.shr(b.mul(b.sub(nsig, 1), 217706), 16)
@@ -727,7 +749,7 @@ def build11(opt):
                 with b.if_(lz):
                     b.brif(b.mnot(b.eq(k0, 1)), 'SL')
                     b.brif(b.eq(neg, 1), 'SL')
-                store_int(cascade(b.shl(x0, b.shl(b.sub(8, k0), 3))), b.add(pd, k0))
+                store_int(cascade(b.shl(x0, b.shl(b.sub(8, k0), 3))), b.add(pd, k0), c0)
             # ---- decimal: k0 integer digits, '.', fraction digits ----
             with b.if_(lz):
                 b.brif(b.mnot(b.eq(k0, 1)), 'SL')
@@ -743,7 +765,7 @@ def build11(opt):
                     n = first_k(nm0)
                     b.brif(b.mnot(b.lt(k0, n)), 'SL')          # fc = n - k0 >= 1
                     chkE(byte_k(m0, n))
-                    conv(cascade(b.shl(xm0, b.shl(b.sub(8, n), 3))), n, b.sub(n, k0), b.add(b.add(pd, n), 1))
+                    conv(cascade(b.shl(xm0, b.shl(b.sub(8, n), 3))), n, b.sub(n, k0), b.add(b.add(pd, n), 1), byte_k(m0, n))
                 m1 = b.bor(b.shr(u1, 8), b.shl(b.shr(w2, sh), 56))
                 xm1 = b.bxor(m1, X30)
                 nm1 = nondigit(xm1)
@@ -751,7 +773,7 @@ def build11(opt):
                     k1 = first_k(nm1)
                     chkE(byte_k(m1, k1))
                     n = b.add(k1, 8)
-                    conv(b.add(b.mul(cascade(xm0), pow10(k1)), tailpart(xm1, k1)), n, b.sub(n, k0), b.add(b.add(pd, n), 1))
+                    conv(b.add(b.mul(cascade(xm0), pow10(k1)), tailpart(xm1, k1)), n, b.sub(n, k0), b.add(b.add(pd, n), 1), byte_k(m1, k1))
                 # 16..19 digits
                 b.brif(b.mnot(b.lt(b.add(wi, 3), b.rlen(0))), 'SL')
                 w3 = b.load(0, b.add(wi, 3))
@@ -763,7 +785,7 @@ def build11(opt):
                 chkE(byte_k(m2, k2))
                 n = b.add(k2, 16)
                 w16 = b.add(b.mul(cascade(xm0), 100000000), cascade(xm1))
-                conv(b.add(b.mul(w16, pow10(k2)), tailpart(xm2, k2)), n, b.sub(n, k0), b.add(b.add(pd, n), 1))
+                conv(b.add(b.mul(w16, pow10(k2)), tailpart(xm2, k2)), n, b.sub(n, k0), b.add(b.add(pd, n), 1), byte_k(m2, k2))
             b.br('SL')
         # ---- integers of 8..15 digits ----
         w2 = b.load(0, b.add(wi, 2))
@@ -776,9 +798,16 @@ def build11(opt):
         term = byte_k(u1, k1)
         b.brif(b.eq(term, 46), 'SL')
         chkE(term)
-        store_int(b.add(b.mul(cascade(x0), pow10(k1)), tailpart(x1, k1)), b.add(b.add(pd, 8), k1))
+        store_int(b.add(b.mul(cascade(x0), pow10(k1)), tailpart(x1, k1)), b.add(b.add(pd, 8), k1), term)
     slow = b.call(8, p0, t)
-    b.finish(slow)
+    if opt.get('cn', 1):
+        with b.if_(b.lt(slow, 0)):
+            b.ret(slow)
+        wsl = b.load(0, b.shr(slow, 3))
+        b.ret(b.bor(slow, b.shl(b.band(b.shr(wsl, b.shl(b.band(slow, 7), 3)), 255), 32)))
+        b.finish(0)
+    else:
+        b.finish(slow)
     return b
 
 def replace_func(base_text, n, fn_text, label):
