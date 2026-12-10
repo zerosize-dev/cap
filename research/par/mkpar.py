@@ -292,11 +292,19 @@ def build_worker(w, o={}):
         offp = b.band(aw, -512)
         lenp = b.add(b.sub(aw, offp), cnt)
         lenp = b.band(b.add(lenp, 511), -512)
+        S('i', lenp)
+        with b.if_(b.lt(b.sub(nwv, offp), G('i'))):
+            S('i', b.sub(nwv, offp))
+        lenp = G('i')
         fbp = b.emit('fbp', 'FfiBuf', 'i64x1', a=0, b='ptr_mut', c=offp, d=lenp)
         b.emit('mp', 'FfiCall', 'i64x1', a=2, b=fbp, c=b.shl(lenp, 3), d=b.k(23))
     if o['pop']:
         # pre-fault the expected tape range with one madvise(MADV_POPULATE_WRITE)
         tn = b.band(b.add(b.shr(b.mul(b.sub(G('Eb'), G('Ns')), o['pop']), 4), 511), -512)   # words
+        S('i', tn)
+        with b.if_(b.lt(b.sub(tw, 2048), G('i'))):
+            S('i', b.sub(tw, 2048))
+        tn = G('i')
         fbt = b.emit('fbt', 'FfiBuf', 'i64x1', a=2, b='ptr_mut', c=b.k(2048), d=tn)
         b.emit('mt', 'FfiCall', 'i64x1', a=2, b=fbt, c=b.shl(tn, 3), d=b.k(23))
     fb = b.emit('fb', 'FfiBuf', 'i64x1', a=0, b='ptr_mut', c=aw, d=cnt)
@@ -395,8 +403,9 @@ def build_stitch():
             mb = b.add(b.shl(G('L'), 1), b.mul(w, MSTR))
             S('mb', mb)
             mb = G('mb')
-            with b.if_(b.mnot(b.eq(b.load(2, b.add(mb, 7)), 0))):
-                b.ret(-1)
+            S('hdr', b.load(2, b.add(mb, 7)))
+            with b.if_(b.mnot(b.eq(G('hdr'), 0))):
+                b.ret(b.sub(-100, b.add(G('hdr'), b.mul(G('w'), 10))))
             S('nrec', b.load(2, mb))
             S('stop', b.load(2, b.add(mb, 1)))
             S('m', b.load(2, b.add(mb, 2)))
