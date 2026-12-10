@@ -346,6 +346,17 @@ def build(opt):
             r = G('wp')
         else:
             r = b.call(11, pd, ta)
+        if opt.get('leaf11', 1):
+            with b.if_(b.eq(r, -2)):
+                # not handled by the fast path: the generic parser (func 8) writes the record
+                r2 = b.call(8, b.sub(pd, 1) if neg else pd, t)
+                with b.if_(b.lt(r2, 0)):
+                    err(ERR_NUMBER)
+                S('t', b.add(t, 1))
+                S('pos', r2)
+                if opt.get('cn', 1):
+                    S('c', byte_at(r2))
+                b.br('VD')
         with b.if_(b.lt(r, 0)):
             err(ERR_NUMBER)
         S('t', b.add(t, 1))
@@ -717,7 +728,7 @@ def build11(opt):
         with b.if_(b.mnot(b.eq(wv, 0))):
             nsig = b.sub(ntot, b.cast(lz))
             bm = b.shr(b.mul(b.sub(nsig, 1), 217706), 16)
-            cm = b.shr(b.mul(fc, 217706), 16)
+            cm = b.shr(b.mul(fc, 217706 if opt.get('mut') != 1 else 217000), 16)
             Mx = b.add(b.sub(53, bm), cm)
             with b.if_(b.ltu(Mx, 125)):
                 P = b.fcast(b.emit('pw', 'ConstDataLoad', 'i64x1', a=1, b=b.shl(fc, 3)))
@@ -745,8 +756,10 @@ def build11(opt):
                         dd = b.fop('Mul', b.fop('Sub', wl, rp), ip)
                         v1 = b.fop('Fma', dd, b.fk(1.0 + 2.0 ** -44), q)
                         v2 = b.fop('Fma', dd, b.fk(1.0 - 2.0 ** -44), q)
-                        with b.if_(b.emit('feq', 'CmpEq', 'maskx1', a=v1, b=v2)):
+                        with b.if_(b.emit('feq', 'CmpEq', 'maskx1', a=v1, b=(v1 if opt.get('bug') else v2))):
                             extract(v1)
+            if opt.get('leaf11', 1):
+                b.ret(-2)
             fin(b.call(3, wv, b.sub(0, fc)))
         fin(0)
 
@@ -775,7 +788,7 @@ def build11(opt):
             b.brif(b.mnot(b.lt(b.add(wi, 2), b.rlen(0))), 'SL')
             w2 = b.load(0, b.add(wi, 2))
             u1 = win(w1, w2)
-            lowm = b.sub(b.shl(1, b.shl(k0, 3)), 1)
+            lowm = b.sub(b.shl(1, b.shl(k0, 3)), 1 if opt.get('mut') != 2 else 3)
             m0 = b.bor(b.bor(b.band(u0, lowm), b.band(b.shr(u0, 8), b.bxor(lowm, -1))), b.shl(u1, 56))
             xm0 = b.bxor(m0, X30)
             nm0 = nondigit(xm0)
@@ -800,7 +813,7 @@ def build11(opt):
                 xm2 = b.bxor(m2, X30)
                 nm2 = nondigit(xm2)
                 k2 = first_k(nm2)
-                b.brif(b.gt(k2, 3), 'SL')
+                b.brif(b.gt(k2, 3 if opt.get('mut') != 3 else 4), 'SL')
                 chkE(byte_k(m2, k2))
                 n = b.add(k2, 16)
                 w16 = b.add(b.mul(cascade(xm0), 100000000), cascade(xm1))
@@ -818,6 +831,9 @@ def build11(opt):
         b.brif(b.eq(term, 46), 'SL')
         chkE(term)
         store_int(b.add(b.mul(cascade(x0), pow10(k1)), tailpart(x1, k1)), b.add(b.add(pd, 8), k1), term)
+    if opt.get('leaf11', 1):
+        b.finish(-2)
+        return b
     slow = b.call(8, p0, t)
     if opt.get('cn', 1):
         with b.if_(b.lt(slow, 0)):

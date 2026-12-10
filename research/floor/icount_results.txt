@@ -1,12 +1,15 @@
 F0      twitter=0.91 citm_catalog=0.91 gsoc-2018=0.91 canada=0.91
 F1      twitter=2.31 citm_catalog=2.31 gsoc-2018=2.31 canada=2.31
 F2      twitter=5.76 citm_catalog=4.61 gsoc-2018=4.56 canada=4.19
-F3cls   twitter=8.81 citm_catalog=8.67 gsoc-2018=8.67 canada=8.67
-F3pos   twitter=12.70 citm_catalog=12.06 gsoc-2018=13.52 canada=12.70
-F3tape  twitter=17.47 citm_catalog=16.06 gsoc-2018=19.62 canada=18.71
-F4pos   twitter=16.86 citm_catalog=13.37 gsoc-2018=15.32 canada=14.18
-F4tape  twitter=21.47 citm_catalog=17.37 gsoc-2018=16.73 canada=20.18
+F2skip  twitter=7.24 citm_catalog=5.65 gsoc-2018=3.29 canada=1.69
+F3cls   twitter=8.41 citm_catalog=8.27 gsoc-2018=8.27 canada=8.27
+F3pos   twitter=10.95 citm_catalog=9.95 gsoc-2018=12.42 canada=11.22
+F3tape  twitter=15.72 citm_catalog=13.95 gsoc-2018=18.52 canada=17.23
+F4pos   twitter=14.52 citm_catalog=11.31 gsoc-2018=12.88 canada=12.55
+F4posskip twitter=16.92 citm_catalog=13.81 gsoc-2018=9.44 canada=15.05
+F4tape  twitter=19.13 citm_catalog=15.31 gsoc-2018=14.29 canada=18.55
+F4tapeskip twitter=21.53 citm_catalog=17.81 gsoc-2018=10.85 canada=21.05
 
-real	0m15.341s
-user	0m14.304s
-sys	0m1.139s
+real	0m23.823s
+user	0m21.991s
+sys	0m1.915s
