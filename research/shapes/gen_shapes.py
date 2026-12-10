@@ -19,15 +19,16 @@ def make_layouts(opt):
     L = []
     imax = opt.get('imax', 4)
     nmax = opt.get('nmax', 18)
+    nmin = opt.get('nmin', 1)
     fmax = opt.get('fmax', 17)
     ints = opt.get('ints', 0)
     for I in range(1, imax + 1):
         for F in range(1, fmax + 1):
-            if I + F <= nmax:
+            if nmin <= I + F <= nmax:
                 L.append(dict(I=I, F=F, z=-1))
     for z in range(0, opt.get('zmax', 2) + 1):
         for F in range(z + 1, fmax + 1):
-            if 1 + F <= nmax:
+            if nmin <= 1 + F <= nmax:
                 L.append(dict(I=1, F=F, z=z))
     for I in range(1, ints + 1):
         L.append(dict(I=I, F=0, z=-1))
@@ -141,7 +142,8 @@ def build11s(opt, lays):
                 S('nc', b.bor(b.bor(nid, b.shl(c1, 8)), c3))
             with b.if_(b.eq(nid, c1)):
                 S('nc', b.band(cur, 0xffffff))
-                S('sc', b.add(sc, b.sub(1, b.cast(b.eq(sc, 7)))))
+                t_ = b.add(sc, 2)
+                S('sc', b.sub(t_, b.mul(b.cast(b.gt(t_, 15)), b.sub(t_, 15))))
                 b.else_()
                 S('sc', b.sub(b.sub(sc, 3), b.mul(b.cast(b.lt(sc, 3)), b.sub(sc, 3))))
             if gate:
@@ -266,11 +268,11 @@ def build11s(opt, lays):
                 HOLD = opt.get('hold', 32)
                 with b.if_(b.eq(ai, 0)):
                     if gate:
-                        with b.if_(b.ltu(s0, 7 << 24)):
-                            b.store(1, PRED, b.add(s0, 1 << 24))
+                        with b.if_(b.ltu(s0, 14 << 24)):
+                            b.store(1, PRED, b.add(s0, 2 << 24))
                     b.else_()
                     sc = b.shr(s0, 24)
-                    sc1 = b.sub(sc, b.cast(b.ltu(0, sc))) if gate else 0
+                    sc1 = b.sub(sc, 1) if gate else 0
                     for j in range(1, NC):
                         with b.if_(b.eq(ai, j)):
                             cj = b.band(b.shr(s0, 8 * j), 255)
@@ -561,6 +563,7 @@ def lut_bytes(lays):
 
 
 OPT = dict(OPT3)
+OPT.update(gate=0, nmin=13, ncand=3, skip=1)
 
 if __name__ == '__main__':
     out = sys.argv[1]
@@ -573,7 +576,7 @@ if __name__ == '__main__':
         pass
     K = len(lays)
     if lays:
-        opt['_K'] = (4 << 24) if opt.get('gate', 1) else 0
+        opt['_K'] = (8 << 24) if opt.get('gate', 1) else 0
     base = open('base0.rls').read()
     txt = replace_func(base, 12, build(opt).text(), 'cap::parse(len)')
     tab = bytearray(256)
