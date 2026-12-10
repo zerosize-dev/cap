@@ -19,8 +19,25 @@ class Fn:
             self.consts[v] = nm
             self.cl.append(f"node {nm} = ConstI64 i64x1 const_i64={v}")
         return self.consts[v]
+    constmode = "imm"      # imm | local : how big 64-bit constants are materialised
+    def kl(self, v):
+        """loop-invariant constant: as ConstI64 (imm) or as SSA LocalGet defined in the prologue"""
+        v = s64(v)
+        if self.constmode == "imm" or -2**31 <= v < 2**31:
+            return self.c(v)
+        key = ("L", v)
+        if key not in self.consts:
+            slot = 20 + len([k for k in self.consts if isinstance(k, tuple)])
+            kc = self.c(v)
+            nm = f"$kl{slot}"
+            self.consts[key] = nm
+            self.cl.append(f"node $kls{slot} = LocalSet i64x1 a={slot} b={kc}")
+            self.cl.append(f"node {nm} = LocalGet i64x1 a={slot} b=0")
+        return self.consts[key]
     def _o(self, x):
-        return self.c(x) if isinstance(x, int) else x
+        if isinstance(x, int):
+            return self.kl(x)
+        return x
     def emit(self, op, lane="i64x1", a=0, b=0, extra="", dest=True, c=None):
         nm = self.name()
         s = f"node {nm} = {op} {lane}{(' ' + extra) if extra else ''} a={a} b={b}"
