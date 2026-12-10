@@ -674,26 +674,38 @@ def build11(opt):
             b.store(2, t21, fv)
             b.ret(pe)
         with b.if_(b.mnot(b.eq(wv, 0))):
-            with b.if_(b.ltu(wv, 1 << 53)):
-                nsig = b.sub(ntot, b.cast(lz))
-                bm = b.shr(b.mul(b.sub(nsig, 1), 217706), 16)
-                cm = b.shr(b.mul(fc, 217706), 16)
-                Mx = b.add(b.sub(53, bm), cm)
-                with b.if_(b.ltu(Mx, 125)):
-                    df = b.emit('df', 'Cast', 'f64x1', a=wv, b=0)
-                    pf = b.emit('pf', 'Cast', 'f64x1', a=b.emit('pw', 'ConstDataLoad', 'i64x1', a=1, b=b.shl(fc, 3)), b=0)
-                    d = b.emit('d', 'Div', 'f64x1', a=df, b=pf)
-                    af = b.emit('af', 'Cast', 'f64x1', a=b.shl(1, b.shr(Mx, 1)), b=0)
-                    cf = b.emit('cf', 'Cast', 'f64x1', a=b.shl(1, b.band(Mx, 1)), b=0)
-                    y1 = b.emit('y1', 'Mul', 'f64x1', a=d, b=af)
-                    y2 = b.emit('y2', 'Mul', 'f64x1', a=y1, b=af)
-                    y3 = b.emit('y3', 'Mul', 'f64x1', a=y2, b=cf)
-                    sv = b.emit('sv', 'Cast', 'i64x1', a=y3, b=0)
-                    with b.if_(b.mnot(b.ltu(sv, 1 << 52))):
+            nsig = b.sub(ntot, b.cast(lz))
+            bm = b.shr(b.mul(b.sub(nsig, 1), 217706), 16)
+            cm = b.shr(b.mul(fc, 217706), 16)
+            Mx = b.add(b.sub(53, bm), cm)
+            with b.if_(b.ltu(Mx, 125)):
+                P = b.fcast(b.emit('pw', 'ConstDataLoad', 'i64x1', a=1, b=b.shl(fc, 3)))
+                af = b.fcast(b.shl(1, b.shr(Mx, 1)))
+                cf = b.fcast(b.shl(1, b.band(Mx, 1)))
+
+                def extract(v):
+                    y3 = b.fop('Mul', b.fop('Mul', b.fop('Mul', v, af), af), cf)
+                    sv = b.icast(y3)
+                    with b.if_(b.ltu(b.sub(sv, 1 << 52), (1 << 58) - (1 << 52))):
                         j = b.emit('j', 'ConstDataLoad', 'i64x1', a=2, b=b.shl(b.shr(sv, 53), 3))
                         mf = b.sub(b.shr(sv, j), 1 << 52)
                         e1 = b.sub(b.add(1075, j), Mx)
                         fin(b.bor(b.shl(e1, 52), mf))
+                with b.if_(b.ltu(wv, 1 << 53)):
+                    extract(b.fop('Div', b.fcast(wv), P))          # Clinger: both operands exact
+                if opt.get('dd', 1):
+                    with b.if_(b.ltu(wv, 1000000000000000000)):
+                        # double-double: x = (wh + wl) / P = q + (wl - rp) / P with q = wh * (1/P), rp = q*P - wh exact
+                        wh = b.fcast(wv)
+                        wl = b.fcast(b.sub(wv, b.icast(wh)))
+                        ip = b.fop('Div', b.fk(1.0), P)
+                        q = b.fop('Mul', wh, ip)
+                        rp = b.fop('Fma', q, P, b.fop('Sub', b.fk(0.0), wh))
+                        dd = b.fop('Mul', b.fop('Sub', wl, rp), ip)
+                        v1 = b.fop('Fma', dd, b.fk(1.0 + 2.0 ** -44), q)
+                        v2 = b.fop('Fma', dd, b.fk(1.0 - 2.0 ** -44), q)
+                        with b.if_(b.emit('feq', 'CmpEq', 'maskx1', a=v1, b=v2)):
+                            extract(v1)
             fin(b.call(3, wv, b.sub(0, fc)))
         fin(0)
 

@@ -2,6 +2,11 @@
 import sys; from lib import *
 NAME=sys.argv[1]; OPT=dict(a.split('=') for a in sys.argv[2:])
 SEP=int(OPT.get('sep',0)); N=int(OPT.get('n',8)); GUARD=int(OPT.get('guard',1)); COUNTONLY=int(OPT.get('count',0))
+def G(f,s): return f.load(1,f.c(int(s[1:]))) if isinstance(s,str) else f.get(s)
+def S(f,s,v):
+    if isinstance(s,str): f.store(1,f.c(int(s[1:])),v)
+    else: f.set(s,v)
+MEM=int(OPT.get('mem',0))
 H7=rep(0x1f); K66=rep(0x66); K53=rep(0x53)
 def pxor(f,p):
     for s in (1,2,4,8,16,32): p=f.xor(p,f.shl(p,s))
@@ -44,38 +49,38 @@ def events(f,MQ,MS,MC,cislot,ccslot,tailsh=None):
         lowmask=f.shl(-1,tailsh)
         MQ=f.and_(MQ,lowmask); MS=f.and_(MS,lowmask); MC=f.and_(MC,lowmask)
     p=pxor(f,MQ)
-    I=f.xor(p,f.get(cislot))
-    f.set(cislot,f.sar(I,63))
+    I=f.xor(p,G(f,cislot))
+    S(f,cislot,f.sar(I,63))
     nI=f.xor(I,-1)
     SO=f.and_(MS,nI)
     Cs=f.and_(MC,nI)
-    if tailsh is None: prev=f.or_(f.shl(Cs,1),f.get(ccslot))
-    else: prev=f.or_(f.shl(Cs,1),f.shl(f.get(ccslot),tailsh))
-    f.set(ccslot,f.shr(Cs,63))
+    if tailsh is None: prev=f.or_(f.shl(Cs,1),G(f,ccslot))
+    else: prev=f.or_(f.shl(Cs,1),f.shl(G(f,ccslot),tailsh))
+    S(f,ccslot,f.shr(Cs,63))
     st=f.and_(Cs,f.xor(prev,-1))
     return f.or_(f.or_(MQ,SO),st)
 def extract(f,E,start,jslot,mslot,N):
-    j=f.get(jslot); m=E
+    j=G(f,jslot); m=E
     for s in range(N):
         pos,m=tzstep(f,m)
         f.store(2,f.add(j,s),f.add(f.shl(start,3),pos))
     f.if_(f.eq(m,0))
-    f.set(jslot,f.add(j,popcnt(f,E)))
+    S(f,jslot,f.add(j,popcnt(f,E)))
     f.else_()
-    f.set(jslot,f.add(j,N)); f.set(mslot,m)
+    S(f,jslot,f.add(j,N)); S(f,mslot,m)
     f.block(); f.loop("PROOF_LB")
-    r=f.get(mslot); f.brif(f.eq(r,0),1)
+    r=G(f,mslot); f.brif(f.eq(r,0),1)
     pos,r2=tzstep(f,r)
-    jj=f.get(jslot)
+    jj=G(f,jslot)
     f.store(2,jj,f.add(f.shl(start,3),pos))
-    f.set(jslot,f.add(jj,1)); f.set(mslot,r2)
+    S(f,jslot,f.add(jj,1)); S(f,mslot,r2)
     f.br(0); f.end(); f.end()
     f.end()
 def block(f,start,jslot,mslot,cislot,ccslot,tailsh=None):
     def go(slow):
         MQ,MS,MC,orw=masks(f,start,slow)
         E=events(f,MQ,MS,MC,cislot,ccslot,tailsh)
-        if COUNTONLY: f.set(jslot,f.add(f.get(jslot),popcnt(f,E)))
+        if COUNTONLY: S(f,jslot,f.add(G(f,jslot),popcnt(f,E)))
         else: extract(f,E,start,jslot,mslot,N)
         return orw
     if GUARD:
@@ -90,19 +95,22 @@ def block(f,start,jslot,mslot,cislot,ccslot,tailsh=None):
         f.end()
     else: go(False)
 def build():
-    # locals hot: 0=lim 1=j 2=i 3=m 4=cI 5=cC
+    # hot: locals 0=lim 1=j 2=i 3=m 4=cI 5=cC ; MEM: j,m,cI,cC live in stack-region slots 16..19
+    J,M,CI,CC=(1,3,4,5) if not MEM else ("m18","m19","m16","m17")
     f1=Fn(0,2)
-    f1.set(2,0); f1.set(4,0); f1.set(5,0)
+    f1.set(2,0)
+    S(f1,CI,f1.c(0)) if MEM else f1.set(4,0)
+    S(f1,CC,f1.c(0)) if MEM else f1.set(5,0)
+    if MEM: S(f1,J,f1.get(1))
     f1.block(); f1.loop("PROOF_LB")
     i=f1.get(2)
     f1.brif(f1.mnot(f1.lt(f1.shl(i,3),f1.get(0))),1)
-    block(f1,i,1,3,4,5)
+    block(f1,i,J,M,CI,CC)
     f1.set(2,f1.add(i,8))
     f1.br(0)
     f1.end(); f1.end()
-    f1.store(1,f1.c(0),f1.get(4)); f1.store(1,f1.c(1),f1.get(5))   # carries to stack region
-    f1.end(f1.get(1),1)
-    # tail: locals 0=start 1=shift 2=j 3=m 4=cI 5=cC
+    f1.store(1,f1.c(0),G(f1,CI)); f1.store(1,f1.c(1),G(f1,CC))
+    f1.end(G(f1,J),1)
     f2=Fn(1,3)
     f2.set(4,f2.load(1,f2.c(0))); f2.set(5,f2.load(1,f2.c(1)))
     block(f2,f2.get(0),2,3,4,5,tailsh=f2.get(1))

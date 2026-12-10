@@ -1,7 +1,7 @@
 # F4a: F3a + backslash-escape correct quotes + non-ASCII/backslash blocks branch to an exact cold path
 import sys; from lib import *
 import f3 as F3
-from f3 import pxor, classify, extract
+from f3 import pxor, classify, extract, G, S, MEM
 NAME=F3.NAME; OPT=F3.OPT; N=F3.N; COUNTONLY=F3.COUNTONLY
 E5=s64(0x5555555555555555); EA=s64(0xaaaaaaaaaaaaaaaa)
 def masks4(f,start):
@@ -14,13 +14,13 @@ def masks4(f,start):
         mq=gather(f,q,mq,k); ms=gather(f,s,ms,k); mc=gather(f,c,mc,k); mb=gather(f,b,mb,k)
     return mq,ms,mc,mb
 def escaped_quotes(f,MQ,MB,ceslot,tailsh):
-    nie = f.get(ceslot) if tailsh is None else f.shl(f.get(ceslot),tailsh)
+    nie = G(f,ceslot) if tailsh is None else f.shl(G(f,ceslot),tailsh)
     bs=f.and_(MB,f.xor(nie,-1))
     follows=f.or_(f.shl(bs,1),nie)
     starts=f.and_(f.and_(bs,E5 ^ -1 if False else EA),f.xor(follows,-1))   # bs & ~0x5555.. & ~follows  (~0x5555.. = 0xAAAA..)
     sm=f.add(starts,bs)
     carry=f.cast(f.cmp("CmpLtU",sm,bs))
-    f.set(ceslot,carry)
+    S(f,ceslot,carry)
     inv=f.shl(sm,1)
     esc=f.and_(f.xor(inv,E5),follows)
     return f.and_(MQ,f.xor(esc,-1))
@@ -42,12 +42,12 @@ def fast_masks(f,start):
     return mq,ms,mc,orw,bsx
 def post(f,MQ,MS,MC,start,jslot,mslot,cislot,ccslot,tailsh):
     E=F3.events(f,MQ,MS,MC,cislot,ccslot,tailsh)
-    if COUNTONLY: f.set(jslot,f.add(f.get(jslot),popcnt(f,E)))
+    if COUNTONLY: S(f,jslot,f.add(G(f,jslot),popcnt(f,E)))
     else: extract(f,E,start,jslot,mslot,N)
 def block(f,start,jslot,mslot,cislot,ccslot,ceslot,tailsh=None):
     # fast path computes masks AND the cold-condition from the same loads; cold path recomputes
     MQ,MS,MC,orw,bsx=fast_masks(f,start)
-    cond=f.or_(f.and_(f.or_(orw,bsx),H),f.get(ceslot))
+    cond=f.or_(f.and_(f.or_(orw,bsx),H),G(f,ceslot))
     f.if_(f.eq(cond,0))
     post(f,MQ,MS,MC,start,jslot,mslot,cislot,ccslot,tailsh)
     f.else_()
@@ -55,18 +55,20 @@ def block(f,start,jslot,mslot,cislot,ccslot,ceslot,tailsh=None):
     post(f,MQ2,MS2,MC2,start,jslot,mslot,cislot,ccslot,tailsh)
     f.end()
 def build():
-    # hot: 0=lim 1=j 2=i 3=m 4=cI 5=cC 6=cE
+    J,M,CI,CC,CE=(1,3,4,5,6) if not MEM else ("m18","m19","m16","m17","m20")
     f1=Fn(0,2)
-    f1.set(2,0); f1.set(4,0); f1.set(5,0); f1.set(6,0)
+    f1.set(2,0)
+    for sl in (CI,CC,CE): S(f1,sl,f1.c(0))
+    if MEM: S(f1,J,f1.get(1))
     f1.block(); f1.loop("PROOF_LB")
     i=f1.get(2)
     f1.brif(f1.mnot(f1.lt(f1.shl(i,3),f1.get(0))),1)
-    block(f1,i,1,3,4,5,6)
+    block(f1,i,J,M,CI,CC,CE)
     f1.set(2,f1.add(i,8))
     f1.br(0)
     f1.end(); f1.end()
-    f1.store(1,f1.c(0),f1.get(4)); f1.store(1,f1.c(1),f1.get(5)); f1.store(1,f1.c(2),f1.get(6))
-    f1.end(f1.get(1),1)
+    f1.store(1,f1.c(0),G(f1,CI)); f1.store(1,f1.c(1),G(f1,CC)); f1.store(1,f1.c(2),G(f1,CE))
+    f1.end(G(f1,J),1)
     f2=Fn(1,3)
     f2.set(4,f2.load(1,f2.c(0))); f2.set(5,f2.load(1,f2.c(1))); f2.set(6,f2.load(1,f2.c(2)))
     block(f2,f2.get(0),2,3,4,5,6,tailsh=f2.get(1))

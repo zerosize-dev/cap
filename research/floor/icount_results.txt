@@ -1,0 +1,12 @@
+F0      twitter=0.91 citm_catalog=0.91 gsoc-2018=0.91 canada=0.91
+F1      twitter=2.31 citm_catalog=2.31 gsoc-2018=2.31 canada=2.31
+F2      twitter=5.76 citm_catalog=4.61 gsoc-2018=4.56 canada=4.19
+F3cls   twitter=8.81 citm_catalog=8.67 gsoc-2018=8.67 canada=8.67
+F3pos   twitter=12.70 citm_catalog=12.06 gsoc-2018=13.52 canada=12.70
+F3tape  twitter=17.47 citm_catalog=16.06 gsoc-2018=19.62 canada=18.71
+F4pos   twitter=16.86 citm_catalog=13.37 gsoc-2018=15.32 canada=14.18
+F4tape  twitter=21.47 citm_catalog=17.37 gsoc-2018=16.73 canada=20.18
+
+real	0m15.341s
+user	0m14.304s
+sys	0m1.139s

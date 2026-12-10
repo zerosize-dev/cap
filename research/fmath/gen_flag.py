@@ -121,10 +121,51 @@ def dbgd(fid,j):
     for i in range(1,7): f.append(k.floor(k.mul(m,k.c(2.0**(-8*i)))))
     k.store(1,k.fma(f[j+1],k.c(-256.0),f[j])); k.finish(); return k
 
+def normalize3(k, v):
+    """like normalize2 but also returns U' = ufp(v)*2^-100"""
+    v = k.mx(v, k.c(DMIN))
+    q = k.mul(v, k.c(PHI)); r = k.mul(q, k.c(ONEMU)); U = k.sub(q, r)
+    t = k.div(v, U)
+    return k.fma(t, k.c(2.0**-48), k.c(-(2.0**52)-KSUB)), U
+
+def hh_of(k, U):
+    """exponent-nibble of byte 6 as 2^h (h = e mod 16, e = biased exponent in [512,2047]):
+       binary long division of e-512 by 16 done in the exponent domain (conditional multiply by 2^-S)."""
+    y = U
+    for S in (1024,512,256,128,64,32,16):
+        m = k.gt(y, k.c(2.0**(512+S-1123-1)))          # e >= 512+S  (y = 2^(e-1123) is a power of two)
+        w = k.sel(m, k.c(2.0**-S - 1.0))
+        y = k.fma(y, w, y)
+    return k.mul(y, k.c(2.0**611))                       # 2^h, h in 0..15
+
+def flagFull(fid, nsteps=None):
+    k=K(fid); v=k.load(0)
+    q7=quiet7b(k,v)
+    m,U=normalize3(k,v)
+    f=[m]
+    for j in range(1,7): f.append(k.floor(k.mul(m,k.c(2.0**(-8*j)))))
+    P=None; mx=None
+    for j in range(6):
+        d=k.fma(f[j+1],k.c(-256.0),f[j])
+        Q=k.fma(d,k.sub(d,k.c(62.0)),k.c(120.0))
+        P=Q if P is None else k.mul(P,Q)
+        mx=d if mx is None else k.mx(mx,d)
+    hh=hh_of(k,U)
+    cv=k.fma(hh,k.c(16.0),f[6])                         # 16*2^h + n6 ; quote -> 66, backslash -> 524
+    Q6=k.fma(cv,k.sub(cv,k.c(590.0)),k.c(66.0*524.0))
+    P=k.mul(P,Q6)
+    q6=k.mand(k.gt(hh,k.c(3.0)),k.lt(hh,k.c(129.0)))
+    qm=k.mand(k.mand(k.gt(k.mul(P,P),k.c(0.0)), k.lt(mx,k.c(95.5))), k.mand(q6,q7))
+    k.store(1,k.sel(qm,k.c(1.0))); k.finish(); return k
+
 if __name__=="__main__":
     ks=[("copy",copyk(0)),("flagA",flagA(1)),("flag7",flag7only(2)),("norm",norm_only(3)),
         ("dm",dbg(4,"m")),("du",dbg(5,"u")),("dn6",dbg(6,"n6"))]
     for j in range(6): ks.append((f"db{j}",dbg(7+j,f"b{j}")))
     ks+= [("flagA2",flagA2(13)),("flagA3",flagA3(14)),("flagB",flagB(15))]
     for j in range(6): ks.append((f"dd{j}",dbgd(16+j,j)))
+    ks.append(("flagFull",flagFull(22)))
+    def dh(fid):
+        k=K(fid); v=k.load(0); m,U=normalize3(k,v); k.store(1,hh_of(k,U)); k.finish(); return k
+    ks.append(("dhh",dh(23)))
     build(ks,"flag.rls")

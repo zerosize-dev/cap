@@ -40,6 +40,22 @@ class B:
             self.cl.append(f'node {nm} = ConstI64 i64x1 const_i64={v}')
         return self.consts[v]
 
+    def fk(self, v):
+        key = ('f', v)
+        if key not in self.consts:
+            nm = f'${self.pre}kf{len(self.consts)}'
+            self.consts[key] = nm
+            self.cl.append(f'node {nm} = ConstF64 f64x1 const={v!r}')
+        return self.consts[key]
+
+    def fop(self, op, a, b, c=None):
+        if c is None:
+            return self.emit(op.lower(), op, 'f64x1', a=a, b=b)
+        return self.emit(op.lower(), op, 'f64x1', a=a, b=b, c=c)
+
+    def fcast(self, a): return self.emit('fcast', 'Cast', 'f64x1', a=a, b=0)
+    def icast(self, a): return self.emit('icast', 'Cast', 'i64x1', a=a, b=0)
+
     def _a(self, x):
         return self.k(x) if isinstance(x, int) else x
 

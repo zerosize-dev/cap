@@ -17,6 +17,9 @@ int main(int argc,char**argv){
   uint64_t*src=(uint64_t*)buf; double*out=calloc(W+16,8);
   rs a={buf,W*8+64}; rsm o={out,(W+16)*8};
   rr r=fa(&a,&o,W); if(r.status){printf("A status %d\n",r.status);return 1;}
+  if(argc>3){ kfa ff=(kfa)dlsym(H,"k_flagFull"); memset(out,0,(W+16)*8); r=ff(&a,&o,W); if(r.status){printf("F status %d\n",r.status);return 1;}
+    long fn=0,fpp=0,att=0;for(long i=0;i<W;i++){int ref=0;for(int j=0;j<8;j++)if(attn_byte((src[i]>>(8*j))&255))ref=1;int got=(out[i]==0.0);att+=ref;if(ref&&!got){fn++;if(fn<4)printf("FN %016lx\n",src[i]);}if(!ref&&got)fpp++;}
+    printf("flagFull %s: words %ld attention %ld (%.1f%%) false-neg %ld false-pos %ld %s\n",argv[2],W,att,100.0*att/W,fn,fpp,fn?"FAIL":"OK"); return fn!=0;}
   rs a7={buf+7,W*8+64-7}; rsm o8={out+1,(W+15)*8};
   r=fb(&a7,&o8,W-1); if(r.status){printf("B status %d\n",r.status);return 1;}
   long fn=0,fpp=0,att=0;
