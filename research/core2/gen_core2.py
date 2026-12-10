@@ -18,7 +18,7 @@ ROOTFR = 7 << KSH
 MAXLEN = 16777200
 ESC_SEG = 3
 
-OPT = dict(unroll=4, wsw=3, lim=900000)
+OPT = dict(unroll=4, wsw=5, lim=900000, wsx=1)
 assert OPT['unroll'] >= 4
 
 
@@ -120,10 +120,17 @@ def build(opt):
                     if i:
                         wi = b.add(wi, 1)
                         w = b.load(0, wi)
-                        ns = nonspace(w)
+                    if opt.get('wsx', 1):
+                        xx = b.bxor(w, S20)
+                        if not i:
+                            xx = b.band(xx, keep)
+                        cond = b.mnot(b.eq(xx, 0))
                     else:
-                        ns = b.band(nonspace(w), keep)
-                    with b.if_(b.mnot(b.eq(ns, 0))):
+                        ns = nonspace(w) if i else b.band(nonspace(w), keep)
+                        cond = b.mnot(b.eq(ns, 0))
+                    with b.if_(cond):
+                        if opt.get('wsx', 1):
+                            ns = b.band(b.bor(b.add(b.band(xx, M), M), xx), H)
                         iso, k = first_k(ns)
                         pp = b.add(b.shl(wi, 3), k)
                         cc = b.band(b.shr(w, b.shl(k, 3)), 255)
