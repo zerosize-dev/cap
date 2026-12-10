@@ -563,7 +563,7 @@ def lut_bytes(lays):
 
 
 OPT = dict(OPT3)
-OPT.update(gate=0, nmin=13, ncand=3, skip=1)
+OPT.update(gate=0, nmin=13, ncand=3, skip=1, zmax=0)
 
 if __name__ == '__main__':
     out = sys.argv[1]
