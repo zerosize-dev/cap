@@ -1,0 +1,29 @@
+# shared helpers for the floor ladder generators
+import sys; from rg import *
+H=s64(0x8080808080808080); M7=0x7f7f7f7f7f7f7f7f; ONES=0x0101010101010101
+TOP=s64(0xff00000000000000)
+G=0x0002040810204081      # lane-hibit -> top-byte gather multiplier
+DB=0x03f79d71b4cb0a89     # de Bruijn 64
+def rep(b): return int.from_bytes(bytes([b])*8,'little')
+def dbtab():
+    t=[0]*64
+    for p in range(64):
+        t[(((1<<p)*DB)&((1<<64)-1))>>58]=p
+    return bytes(t).hex()
+def gather(f,r,acc,k):
+    """r: lanes with hibit flags (clean).  returns acc with byte k = 8 flags (k=0 first word). chain form acc=(acc>>8)|(p&TOP)"""
+    p=f.mul(r,G)
+    t=f.and_(p,TOP)
+    if acc is None: return t
+    return f.or_(f.shr(acc,8),t)
+def popcnt(f,x):
+    x=f.sub(x,f.and_(f.shr(x,1),0x5555555555555555))
+    x=f.add(f.and_(x,0x3333333333333333),f.and_(f.shr(x,2),0x3333333333333333))
+    x=f.and_(f.add(x,f.shr(x,4)),0x0f0f0f0f0f0f0f0f)
+    return f.shr(f.mul(x,ONES),56)
+def tzstep(f,m):
+    """returns (pos, iso, m_next)"""
+    iso=f.and_(m,f.neg(m))
+    idx=f.shr(f.mul(iso,DB),58)
+    pos=f.cast_u8(f.cdl(0,idx,"u8x1")) if hasattr(f,'cast_u8') else f.emit("Cast","i64x1",f.cdl(0,idx,"u8x1"),0)
+    return pos, f.xor(m,iso)
