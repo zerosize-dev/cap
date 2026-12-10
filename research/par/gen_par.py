@@ -417,7 +417,7 @@ def build(opt, frag=False, fid=12, pre='p'):
 
     # ---------------- main ----------------
     V0INIT = 6 << KSH
-    HDR = 2400
+    HDR = 1100
 
     def finish(retpos):
         b.store(1, HDR, G('t'))
@@ -476,6 +476,9 @@ def build(opt, frag=False, fid=12, pre='p'):
             S('fr', V0INIT)
             S('dlim', 1088)
         S('c', byte_at(G('pos')))
+        if opt.get('probes'):
+            with b.if_(b.eq(G('stop'), 1001)):
+                b.ret(1)
     else:
         # --- argument / arena checks (as the original) ---
         ln = G('len')
@@ -508,6 +511,9 @@ def build(opt, frag=False, fid=12, pre='p'):
                 with b.loop('VL', proof=51):
                     pos = G('pos')
                     b.brif(b.mnot(b.lt(pos, G('lim'))), 'VB')
+                    if frag and opt.get('probes'):
+                        with b.if_(b.eq(G('stop'), 1002)):
+                            b.ret(2)
                     # ===== VALUE =====
                     with b.if_(b.ltu(G('c'), 33)):
                         ws()
@@ -602,6 +608,9 @@ def build(opt, frag=False, fid=12, pre='p'):
                     # ===== AFTER a value =====
                     with b.block('AB'):
                         with b.loop('AL', proof=51):
+                            if frag and opt.get('probes'):
+                                with b.if_(b.eq(G('stop'), 1003)):
+                                    b.ret(3)
                             pos = G('pos')
                             c = G('c') if opt.get('cn', 1) else byte_at(pos)
                             if not opt.get('cn', 1):
@@ -611,6 +620,9 @@ def build(opt, frag=False, fid=12, pre='p'):
                             c = G('c')
                             pos = G('pos')
                             fr = G('fr')
+                            if frag and opt.get('probes'):
+                                with b.if_(b.eq(G('stop'), 1004)):
+                                    b.ret(4)
                             with b.if_(b.eq(c, 44)):
                                 if frag:
                                     with b.if_(b.mnot(b.lt(pos, G('stop')))):
@@ -656,6 +668,24 @@ def build(opt, frag=False, fid=12, pre='p'):
                             with b.if_(b.eq(c, 0)):
                                 with b.if_(b.mnot(b.lt(pos, G('len')))):
                                     if frag:
+                                        if opt.get('probes'):
+                                            with b.if_(b.eq(G('stop'), 1005)):
+                                                b.ret(5)
+                                            with b.if_(b.eq(G('stop'), 1007)):
+                                                finish(pos)
+                                            with b.if_(b.eq(G('stop'), 1008)):
+                                                b.store(1, 1100, G('t'))
+                                                b.store(1, 1101, G('dep'))
+                                                b.store(1, 1102, G('fr'))
+                                                b.ret(8)
+                                            with b.if_(b.eq(G('stop'), 1009)):
+                                                b.store(1, 1100, G('t'))
+                                                b.store(1, 1101, G('dep'))
+                                                b.store(1, 1102, G('fr'))
+                                                b.ret(pos)
+                                            with b.if_(b.eq(G('stop'), 1006)):
+                                                b.store(1, 1100, G('t'))
+                                                b.ret(6)
                                         finish(pos)
                                     with b.if_(b.eq(G('dep'), 0)):
                                         b.ret(b.shl(G('t'), 1))
