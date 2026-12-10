@@ -1,0 +1,83 @@
+cap TASK|DIVERGE
+export func t1::nop 0
+export func t1::spawn1 2
+export func t1::spawn3 3
+c_export 0 func=0 sym="t_nop" params=i64 ret=i64
+c_export 1 func=2 sym="t_spawn1" params=i64 ret=i64
+c_export 2 func=3 sym="t_spawn3" params=i64 ret=i64
+proof 1 rule=func_sig target=0 lo=1 hi=i64 witness=i64
+proof 2 rule=func_sig target=1 lo=1 hi=i64 witness=i64
+proof 3 rule=func_sig target=2 lo=1 hi=i64 witness=i64
+proof 4 rule=func_sig target=3 lo=1 hi=i64 witness=i64
+proof 5 rule=func_region_effect func=0 slot=none pre=owned post=owned
+proof 6 rule=func_region_effect func=1 slot=none pre=owned post=owned
+proof 7 rule=func_region_effect func=2 slot=none pre=owned post=owned
+proof 8 rule=func_region_effect func=3 slot=none pre=owned post=owned
+
+# fn 0: nop(x) -> x
+node $f0 = Func i64x1 a=0 b=0
+node $x0 = LocalGet i64x1 a=0 b=0
+node $e0 = End i64x1 a=$x0 b=1
+
+# fn 1: worker(x) -> x+1
+node $f1 = Func i64x1 a=1 b=0
+node $x1 = LocalGet i64x1 a=0 b=0
+node $k1 = ConstI64 i64x1 const_i64=1
+node $r1 = Add i64x1 a=$x1 b=$k1
+node $e1 = End i64x1 a=$r1 b=1
+
+# fn 2: spawn1(n) -> n iterations of spawn+join one worker, returns sum
+node $f2 = Func i64x1 a=2 b=0
+node $n2 = LocalGet i64x1 a=0 b=0
+node $z2 = ConstI64 i64x1 const_i64=0
+node $o2 = ConstI64 i64x1 const_i64=1
+node $i2s = LocalSet i64x1 a=1 b=$z2
+node $a2s = LocalSet i64x1 a=2 b=$z2
+node $b2 = Block i64x1 a=0 b=0
+node $l2 = Loop i64x1 a=0 b=0
+node $i2 = LocalGet i64x1 a=1 b=0
+node $d2 = CmpEq maskx1 a=$i2 b=$n2
+node $br2 = BrIf i64x1 a=$d2 b=1
+node $h2 = TaskSpawn i64x1 a=1 b=$i2 c=none
+node $j2 = TaskJoin i64x1 a=$h2 b=0
+node $ac2 = LocalGet i64x1 a=2 b=0
+node $na2 = Add i64x1 a=$ac2 b=$j2
+node $sa2 = LocalSet i64x1 a=2 b=$na2
+node $ni2 = Add i64x1 a=$i2 b=$o2
+node $si2 = LocalSet i64x1 a=1 b=$ni2
+node $bk2 = Br i64x1 a=0 b=0
+node $el2 = End i64x1 a=0 b=0
+node $eb2 = End i64x1 a=0 b=0
+node $rv2 = LocalGet i64x1 a=2 b=0
+node $e2 = End i64x1 a=$rv2 b=1
+
+# fn 3: spawn3(n)
+node $f3 = Func i64x1 a=3 b=0
+node $n3 = LocalGet i64x1 a=0 b=0
+node $z3 = ConstI64 i64x1 const_i64=0
+node $o3 = ConstI64 i64x1 const_i64=1
+node $i3s = LocalSet i64x1 a=1 b=$z3
+node $a3s = LocalSet i64x1 a=2 b=$z3
+node $b3 = Block i64x1 a=0 b=0
+node $l3 = Loop i64x1 a=0 b=0
+node $i3 = LocalGet i64x1 a=1 b=0
+node $d3 = CmpEq maskx1 a=$i3 b=$n3
+node $br3 = BrIf i64x1 a=$d3 b=1
+node $h3a = TaskSpawn i64x1 a=1 b=$i3 c=none
+node $h3b = TaskSpawn i64x1 a=1 b=$i3 c=none
+node $h3c = TaskSpawn i64x1 a=1 b=$i3 c=none
+node $j3a = TaskJoin i64x1 a=$h3a b=0
+node $j3b = TaskJoin i64x1 a=$h3b b=0
+node $j3c = TaskJoin i64x1 a=$h3c b=0
+node $ac3 = LocalGet i64x1 a=2 b=0
+node $s31 = Add i64x1 a=$j3a b=$j3b
+node $s32 = Add i64x1 a=$s31 b=$j3c
+node $na3 = Add i64x1 a=$ac3 b=$s32
+node $sa3 = LocalSet i64x1 a=2 b=$na3
+node $ni3 = Add i64x1 a=$i3 b=$o3
+node $si3 = LocalSet i64x1 a=1 b=$ni3
+node $bk3 = Br i64x1 a=0 b=0
+node $el3 = End i64x1 a=0 b=0
+node $eb3 = End i64x1 a=0 b=0
+node $rv3 = LocalGet i64x1 a=2 b=0
+node $e3 = End i64x1 a=$rv3 b=1

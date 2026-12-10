@@ -1,0 +1,23 @@
+# E1: columnar kernel: out_bool[i] = (x_f64[i] == c)  over an F64 region, store to BoolMask region.
+cap NONE
+export region e1.x 0
+export region e1.out 1
+export func e1::eq 0
+c_export 0 func=0 sym="e1_eq" params=buf_ro(0),buf_mut(1),i64 ret=f64
+proof 1 rule=region_decl target=0 lo=0 hi=16777216 witness=f64:plain
+proof 2 rule=region_decl target=1 lo=0 hi=16777216 witness=u8:plain
+proof 3 rule=func_sig target=0 lo=1 hi=i64 witness=f64
+proof 4 rule=func_region_effect func=0 slot=0 pre=leased post=leased
+proof 5 rule=func_region_effect func=0 slot=1 pre=owned post=owned
+node $fn_0 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $c = ConstF64 f64x4 const=34.0
+node $x = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$n
+node $m = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$x b=$c
+node $st = RegionColumnStore maskx4 fg=1 pol=simd proof=0 tok=pure a=1 b=$n c=$m
+node $one = ConstF64 f64x4 const=1.0
+node $sel = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$m b=$one
+node $sum = ReduceSum f64x1 fg=1 pol=simd proof=0 tok=pure a=$sel b=0
+node $ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$sum b=0
+node $end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+output $fn_0
