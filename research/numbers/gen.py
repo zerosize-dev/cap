@@ -201,6 +201,8 @@ def gen_numrun(fid=12, lim=48):
     g.openif(isdot,'IFDOT')
     # ---- float path
     pf0=g.add(g.add(pd,k0),1)
+    nwords=g.e('RegionLen','i64x1',a=0,b=0)
+    g.brif(g.mnot(g.lt(g.add(g.shr(pf0,3),2),nwords)),'BAIL')
     Wa,Wb=ldw2(pf0)
     xf,ixf=mk(Wa)
     x1,ix1=mk(Wb)
@@ -230,10 +232,11 @@ def gen_numrun(fid=12, lim=48):
         nw=g.sub(0,w)
         wh=g.fcast(w); nwh=g.fcast(nw)
         wi_=g.icast(wh); wl=g.sub(w,wi_); wlf=g.fcast(wl)
-        q=g.F('Div',wh,pf64)
+        ip=g.F('Div',g.fconst(1.0),pf64)
+        q=g.F('Mul',wh,ip)
         rp=g.fma(q,pf64,nwh)
         s_=g.F('Sub',wlf,rp)
-        d=g.F('Div',s_,pf64)
+        d=g.F('Mul',s_,ip)
         dA=g.fconst(1.0+2.0**-44); dB=g.fconst(1.0-2.0**-44)
         v1_=g.fma(d,dA,q); v2_=g.fma(d,dB,q)
         okv=g.e('CmpEq','maskx1',a=v1_,b=v2_)
@@ -281,6 +284,62 @@ def gen_numrun(fid=12, lim=48):
     g.e('End','i64x1',a=res,b=1)
     assert not g.scopes
     lines=['# func 12: num_run(pd, t | neg<<62 | arr<<61) -> -1 | endpos | count<<32',
+           'node $fn_nr = Func i64x1 a=%d b=0'%fid]
+    lines+=g.text()
+    return '\n'.join(lines)+'\n'
+
+def gen_numrun2(fid=12, lim=48):
+    """chain wrapper around the existing num_fast (func 11)"""
+    g=G('nr')
+    pd0=g.lg(0); targ=g.lg(1)
+    t0=g.and_(targ,(1<<56)-1)
+    neg0=g.and_(g.shr(targ,62),1)
+    arr0=g.and_(g.shr(targ,61),1)
+    g.ls(2,pd0); g.ls(3,neg0); g.ls(4,t0); g.ls(5,0); g.ls(6,arr0); g.ls(11,0)
+    g.open('Block','OUT')
+    g.open('Loop','LOOP',proof=50)
+    g.open('Block','BAIL')
+    def ldw(P):
+        wi=g.shr(P,3); w0=g.rl(0,wi); wi1=g.add(wi,1); w1=g.rl(0,wi1)
+        sh=g.and_(g.shl(P,3),56); lo=g.I('ShrU',w0,sh)
+        mc=g.cd(SEG_HM,sh); hi=g.mul(w1,mc)
+        return g.or_(lo,hi)
+    pd=g.lg(2); neg=g.lg(3); t=g.lg(4)
+    ta=g.or_(t,g.shl(neg,62))
+    r=g.e('Call','i64x1',a=11,b=pd,c=ta)
+    g.brif(g.lt(r,0),'BAIL')
+    g.ls(4,g.add(t,1))
+    n1=g.add(g.lg(5),1); g.ls(5,n1)
+    g.ls(11,r)
+    Wq=ldw(r)
+    cc0=g.and_(Wq,255); cc1r=g.and_(g.shr(Wq,8),255); cc2=g.and_(g.shr(Wq,16),255)
+    spi=g.tint(g.eq(cc1r,32))
+    cc1=g.add(cc1r,g.mul(spi,g.sub(cc2,cc1r)))
+    isc=g.eq(cc0,44)
+    isd=g.ltu(g.sub(cc1,48),10)
+    ism=g.eq(cc1,45)
+    cond=g.mand(g.mand(isc,g.mor(isd,ism)),g.eq(g.lg(6),1))
+    cond=g.mand(cond,g.lt(n1,lim))
+    g.openif(cond,'IFC')
+    mi=g.tint(ism)
+    g.ls(3,mi)
+    g.ls(2,g.add(g.add(g.add(r,1),spi),mi))
+    g.br('LOOP')
+    g.close()
+    g.br('OUT')
+    g.close()  # BAIL
+    g.br('OUT')
+    g.close()  # LOOP
+    g.close()  # OUT
+    n=g.lg(5)
+    isz=g.eq(n,0)
+    g.openif(isz,'IFZ')
+    g.ret(g.C(-1))
+    g.close()
+    res=g.or_(g.lg(11),g.shl(n,32))
+    g.e('End','i64x1',a=res,b=1)
+    assert not g.scopes
+    lines=['# func 12: num_run2',
            'node $fn_nr = Func i64x1 a=%d b=0'%fid]
     lines+=g.text()
     return '\n'.join(lines)+'\n'

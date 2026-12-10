@@ -1,9 +1,9 @@
-import re,sys
+import re,sys,os
 sys.path.insert(0,'.')
 import gen
 def make(out, lim=48, patch=True, extra_proof=True):
     t=open('skeleton.rls').read()
-    t=t.replace('@@NEWF@@','# ---------------------------------------------------------------------------------------------\n'+gen.gen_numrun(lim=lim))
+    t=t.replace('@@NEWF@@','# ---------------------------------------------------------------------------------------------\n'+(gen.gen_numrun2(lim=lim) if os.environ.get('RUN2') else gen.gen_numrun(lim=lim)))
     t=t.replace('node $fn_12 = Func i64x1 a=12 b=0','node $fn_12 = Func i64x1 a=17 b=0')
     t=t.replace('export func cap::parse 12','export func cap::parse 17')
     t=t.replace('c_export 0 func=12','c_export 0 func=17')

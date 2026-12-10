@@ -1833,21 +1833,22 @@ node $nrk25 = ConstI64 i64x1 const_i64=64
 node $nrk26 = ConstI64 i64x1 const_i64=18
 node $nrk27 = ConstI64 i64x1 const_i64=9187201950435737471
 node $nrk28 = ConstI64 i64x1 const_i64=248
-node $nrkf29 = ConstF64 f64x1 const=1.0000000000000568
-node $nrkf30 = ConstF64 f64x1 const=0.9999999999999432
-node $nrk31 = ConstI64 i64x1 const_i64=-1
-node $nrk32 = ConstI64 i64x1 const_i64=120
-node $nrk33 = ConstI64 i64x1 const_i64=144115188075855872
-node $nrk34 = ConstI64 i64x1 const_i64=4467570830351532032
-node $nrk35 = ConstI64 i64x1 const_i64=57
-node $nrk36 = ConstI64 i64x1 const_i64=52
-node $nrk37 = ConstI64 i64x1 const_i64=63
-node $nrk38 = ConstI64 i64x1 const_i64=562949953421312
-node $nrk39 = ConstI64 i64x1 const_i64=101
-node $nrk40 = ConstI64 i64x1 const_i64=44
-node $nrk41 = ConstI64 i64x1 const_i64=48
-node $nrk42 = ConstI64 i64x1 const_i64=10
-node $nrk43 = ConstI64 i64x1 const_i64=45
+node $nrkf29 = ConstF64 f64x1 const=1.0
+node $nrkf30 = ConstF64 f64x1 const=1.0000000000000568
+node $nrkf31 = ConstF64 f64x1 const=0.9999999999999432
+node $nrk32 = ConstI64 i64x1 const_i64=-1
+node $nrk33 = ConstI64 i64x1 const_i64=120
+node $nrk34 = ConstI64 i64x1 const_i64=144115188075855872
+node $nrk35 = ConstI64 i64x1 const_i64=4467570830351532032
+node $nrk36 = ConstI64 i64x1 const_i64=57
+node $nrk37 = ConstI64 i64x1 const_i64=52
+node $nrk38 = ConstI64 i64x1 const_i64=63
+node $nrk39 = ConstI64 i64x1 const_i64=562949953421312
+node $nrk40 = ConstI64 i64x1 const_i64=101
+node $nrk41 = ConstI64 i64x1 const_i64=44
+node $nrk42 = ConstI64 i64x1 const_i64=48
+node $nrk43 = ConstI64 i64x1 const_i64=10
+node $nrk44 = ConstI64 i64x1 const_i64=45
 node $nr0 = LocalGet i64x1 a=0 b=0
 node $nr1 = LocalGet i64x1 a=1 b=0
 node $nr2 = BitAnd i64x1 a=$nr1 b=$nrk0
@@ -1914,272 +1915,295 @@ node $nr62 = BitOr i64x1 a=$nrk23 b=$nr61
 node $nr63 = If i64x1 a=$nr60 b=0
 node $nr64 = Add i64x1 a=$nr16 b=$nr59
 node $nr65 = Add i64x1 a=$nr64 b=$nrk2
-node $nr66 = ShrU i64x1 a=$nr65 b=$nrk5
-node $nr67 = RegionLoad i64x1 a=0 b=$nr66
-node $nr68 = Add i64x1 a=$nr66 b=$nrk2
-node $nr69 = RegionLoad i64x1 a=0 b=$nr68
-node $nr70 = Add i64x1 a=$nr66 b=$nrk24
-node $nr71 = RegionLoad i64x1 a=0 b=$nr70
-node $nr72 = Shl i64x1 a=$nr65 b=$nrk5
-node $nr73 = BitAnd i64x1 a=$nr72 b=$nrk6
-node $nr74 = ConstDataLoad i64x1 proof=58 a=6 b=$nr73
-node $nr75 = ShrU i64x1 a=$nr67 b=$nr73
-node $nr76 = Mul i64x1 a=$nr69 b=$nr74
-node $nr77 = BitOr i64x1 a=$nr75 b=$nr76
-node $nr78 = ShrU i64x1 a=$nr69 b=$nr73
-node $nr79 = Mul i64x1 a=$nr71 b=$nr74
-node $nr80 = BitOr i64x1 a=$nr78 b=$nr79
-node $nr81 = BitXor i64x1 a=$nr77 b=$nrk7
-node $nr82 = Add i64x1 a=$nr81 b=$nrk8
-node $nr83 = BitOr i64x1 a=$nr82 b=$nr81
-node $nr84 = BitAnd i64x1 a=$nr83 b=$nrk9
-node $nr85 = Sub i64x1 a=$nrk4 b=$nr84
-node $nr86 = BitAnd i64x1 a=$nr84 b=$nr85
-node $nr87 = Mul i64x1 a=$nr86 b=$nrk10
-node $nr88 = ShrU i64x1 a=$nr87 b=$nrk11
-node $nr89 = BitAnd i64x1 a=$nr88 b=$nrk12
-node $nr90 = BitXor i64x1 a=$nr80 b=$nrk7
-node $nr91 = Add i64x1 a=$nr90 b=$nrk8
-node $nr92 = BitOr i64x1 a=$nr91 b=$nr90
-node $nr93 = BitAnd i64x1 a=$nr92 b=$nrk9
-node $nr94 = Sub i64x1 a=$nrk4 b=$nr93
-node $nr95 = BitAnd i64x1 a=$nr93 b=$nr94
-node $nr96 = Mul i64x1 a=$nr95 b=$nrk10
-node $nr97 = ShrU i64x1 a=$nr96 b=$nrk11
-node $nr98 = BitAnd i64x1 a=$nr97 b=$nrk12
-node $nr99 = ConstDataLoad i64x1 proof=57 a=5 b=$nr89
-node $nr100 = ConstDataLoad i64x1 proof=57 a=5 b=$nr98
-node $nr101 = ConstDataLoad i64x1 proof=55 a=3 b=$nr89
-node $nr102 = Mul i64x1 a=$nr81 b=$nr101
-node $nr103 = Mul i64x1 a=$nr102 b=$nrk14
-node $nr104 = ShrU i64x1 a=$nr103 b=$nrk13
-node $nr105 = BitAnd i64x1 a=$nr104 b=$nrk15
-node $nr106 = Mul i64x1 a=$nr105 b=$nrk16
-node $nr107 = ShrU i64x1 a=$nr106 b=$nrk17
-node $nr108 = BitAnd i64x1 a=$nr107 b=$nrk18
-node $nr109 = Mul i64x1 a=$nr108 b=$nrk19
-node $nr110 = ShrU i64x1 a=$nr109 b=$nrk20
-node $nr111 = ConstDataLoad i64x1 proof=55 a=3 b=$nr98
-node $nr112 = Mul i64x1 a=$nr90 b=$nr111
-node $nr113 = Mul i64x1 a=$nr112 b=$nrk14
-node $nr114 = ShrU i64x1 a=$nr113 b=$nrk13
-node $nr115 = BitAnd i64x1 a=$nr114 b=$nrk15
-node $nr116 = Mul i64x1 a=$nr115 b=$nrk16
-node $nr117 = ShrU i64x1 a=$nr116 b=$nrk17
-node $nr118 = BitAnd i64x1 a=$nr117 b=$nrk18
-node $nr119 = Mul i64x1 a=$nr118 b=$nrk19
-node $nr120 = ShrU i64x1 a=$nr119 b=$nrk20
-node $nr121 = CmpEq maskx1 a=$nr99 b=$nrk25
-node $nr122 = Cast i64x1 a=$nr121 b=0
-node $nr123 = CmpEq maskx1 a=$nr100 b=$nrk25
-node $nr124 = MaskAnd maskx1 a=$nr121 b=$nr123
-node $nr125 = BrIf i64x1 a=$nr124 b=1
-node $nr126 = ConstDataLoad i64x1 proof=56 a=4 b=$nr89
-node $nr127 = Mul i64x1 a=$nr51 b=$nr126
-node $nr128 = Add i64x1 a=$nr127 b=$nr110
-node $nr129 = ConstDataLoad i64x1 proof=56 a=4 b=$nr98
-node $nr130 = Sub i64x1 a=$nr129 b=$nrk2
-node $nr131 = Mul i64x1 a=$nr130 b=$nr122
-node $nr132 = Add i64x1 a=$nr131 b=$nrk2
-node $nr133 = Mul i64x1 a=$nr128 b=$nr132
-node $nr134 = Mul i64x1 a=$nr120 b=$nr122
-node $nr135 = Add i64x1 a=$nr133 b=$nr134
-node $nr136 = ShrU i64x1 a=$nr99 b=$nrk5
-node $nr137 = ShrU i64x1 a=$nr100 b=$nrk5
-node $nr138 = Mul i64x1 a=$nr137 b=$nr122
-node $nr139 = Add i64x1 a=$nr136 b=$nr138
-node $nr140 = CmpEq maskx1 a=$nr139 b=$nrk4
-node $nr141 = BrIf i64x1 a=$nr140 b=1
-node $nr142 = Add i64x1 a=$nr59 b=$nr139
-node $nr143 = CmpGt maskx1 a=$nr142 b=$nrk26
-node $nr144 = BrIf i64x1 a=$nr143 b=1
-node $nr145 = Add i64x1 a=$nr81 b=$nrk27
-node $nr146 = BitOr i64x1 a=$nr145 b=$nr81
-node $nr147 = BitAnd i64x1 a=$nr146 b=$nrk9
-node $nr148 = Sub i64x1 a=$nrk4 b=$nr147
-node $nr149 = BitAnd i64x1 a=$nr147 b=$nr148
-node $nr150 = Mul i64x1 a=$nr149 b=$nrk10
-node $nr151 = ShrU i64x1 a=$nr150 b=$nrk11
-node $nr152 = BitAnd i64x1 a=$nr151 b=$nrk12
-node $nr153 = ConstDataLoad i64x1 proof=57 a=5 b=$nr152
-node $nr154 = Shl i64x1 a=$nr139 b=$nrk5
-node $nr155 = BitAnd i64x1 a=$nr154 b=$nrk28
-node $nr156 = ConstDataLoad i64x1 proof=63 a=11 b=$nr155
-node $nr157 = Cast f64x1 a=$nr156 b=0
-node $nr158 = Sub i64x1 a=$nrk4 b=$nr135
-node $nr159 = Cast f64x1 a=$nr135 b=0
-node $nr160 = Cast f64x1 a=$nr158 b=0
-node $nr161 = Cast i64x1 a=$nr159 b=0
-node $nr162 = Sub i64x1 a=$nr135 b=$nr161
+node $nr66 = RegionLen i64x1 a=0 b=0
+node $nr67 = ShrU i64x1 a=$nr65 b=$nrk5
+node $nr68 = Add i64x1 a=$nr67 b=$nrk24
+node $nr69 = CmpLt maskx1 a=$nr68 b=$nr66
+node $nr70 = MaskNot maskx1 a=$nr69 b=0
+node $nr71 = BrIf i64x1 a=$nr70 b=1
+node $nr72 = ShrU i64x1 a=$nr65 b=$nrk5
+node $nr73 = RegionLoad i64x1 a=0 b=$nr72
+node $nr74 = Add i64x1 a=$nr72 b=$nrk2
+node $nr75 = RegionLoad i64x1 a=0 b=$nr74
+node $nr76 = Add i64x1 a=$nr72 b=$nrk24
+node $nr77 = RegionLoad i64x1 a=0 b=$nr76
+node $nr78 = Shl i64x1 a=$nr65 b=$nrk5
+node $nr79 = BitAnd i64x1 a=$nr78 b=$nrk6
+node $nr80 = ConstDataLoad i64x1 proof=58 a=6 b=$nr79
+node $nr81 = ShrU i64x1 a=$nr73 b=$nr79
+node $nr82 = Mul i64x1 a=$nr75 b=$nr80
+node $nr83 = BitOr i64x1 a=$nr81 b=$nr82
+node $nr84 = ShrU i64x1 a=$nr75 b=$nr79
+node $nr85 = Mul i64x1 a=$nr77 b=$nr80
+node $nr86 = BitOr i64x1 a=$nr84 b=$nr85
+node $nr87 = BitXor i64x1 a=$nr83 b=$nrk7
+node $nr88 = Add i64x1 a=$nr87 b=$nrk8
+node $nr89 = BitOr i64x1 a=$nr88 b=$nr87
+node $nr90 = BitAnd i64x1 a=$nr89 b=$nrk9
+node $nr91 = Sub i64x1 a=$nrk4 b=$nr90
+node $nr92 = BitAnd i64x1 a=$nr90 b=$nr91
+node $nr93 = Mul i64x1 a=$nr92 b=$nrk10
+node $nr94 = ShrU i64x1 a=$nr93 b=$nrk11
+node $nr95 = BitAnd i64x1 a=$nr94 b=$nrk12
+node $nr96 = BitXor i64x1 a=$nr86 b=$nrk7
+node $nr97 = Add i64x1 a=$nr96 b=$nrk8
+node $nr98 = BitOr i64x1 a=$nr97 b=$nr96
+node $nr99 = BitAnd i64x1 a=$nr98 b=$nrk9
+node $nr100 = Sub i64x1 a=$nrk4 b=$nr99
+node $nr101 = BitAnd i64x1 a=$nr99 b=$nr100
+node $nr102 = Mul i64x1 a=$nr101 b=$nrk10
+node $nr103 = ShrU i64x1 a=$nr102 b=$nrk11
+node $nr104 = BitAnd i64x1 a=$nr103 b=$nrk12
+node $nr105 = ConstDataLoad i64x1 proof=57 a=5 b=$nr95
+node $nr106 = ConstDataLoad i64x1 proof=57 a=5 b=$nr104
+node $nr107 = ConstDataLoad i64x1 proof=55 a=3 b=$nr95
+node $nr108 = Mul i64x1 a=$nr87 b=$nr107
+node $nr109 = Mul i64x1 a=$nr108 b=$nrk14
+node $nr110 = ShrU i64x1 a=$nr109 b=$nrk13
+node $nr111 = BitAnd i64x1 a=$nr110 b=$nrk15
+node $nr112 = Mul i64x1 a=$nr111 b=$nrk16
+node $nr113 = ShrU i64x1 a=$nr112 b=$nrk17
+node $nr114 = BitAnd i64x1 a=$nr113 b=$nrk18
+node $nr115 = Mul i64x1 a=$nr114 b=$nrk19
+node $nr116 = ShrU i64x1 a=$nr115 b=$nrk20
+node $nr117 = ConstDataLoad i64x1 proof=55 a=3 b=$nr104
+node $nr118 = Mul i64x1 a=$nr96 b=$nr117
+node $nr119 = Mul i64x1 a=$nr118 b=$nrk14
+node $nr120 = ShrU i64x1 a=$nr119 b=$nrk13
+node $nr121 = BitAnd i64x1 a=$nr120 b=$nrk15
+node $nr122 = Mul i64x1 a=$nr121 b=$nrk16
+node $nr123 = ShrU i64x1 a=$nr122 b=$nrk17
+node $nr124 = BitAnd i64x1 a=$nr123 b=$nrk18
+node $nr125 = Mul i64x1 a=$nr124 b=$nrk19
+node $nr126 = ShrU i64x1 a=$nr125 b=$nrk20
+node $nr127 = CmpEq maskx1 a=$nr105 b=$nrk25
+node $nr128 = Cast i64x1 a=$nr127 b=0
+node $nr129 = CmpEq maskx1 a=$nr106 b=$nrk25
+node $nr130 = MaskAnd maskx1 a=$nr127 b=$nr129
+node $nr131 = BrIf i64x1 a=$nr130 b=1
+node $nr132 = ConstDataLoad i64x1 proof=56 a=4 b=$nr95
+node $nr133 = Mul i64x1 a=$nr51 b=$nr132
+node $nr134 = Add i64x1 a=$nr133 b=$nr116
+node $nr135 = ConstDataLoad i64x1 proof=56 a=4 b=$nr104
+node $nr136 = Sub i64x1 a=$nr135 b=$nrk2
+node $nr137 = Mul i64x1 a=$nr136 b=$nr128
+node $nr138 = Add i64x1 a=$nr137 b=$nrk2
+node $nr139 = Mul i64x1 a=$nr134 b=$nr138
+node $nr140 = Mul i64x1 a=$nr126 b=$nr128
+node $nr141 = Add i64x1 a=$nr139 b=$nr140
+node $nr142 = ShrU i64x1 a=$nr105 b=$nrk5
+node $nr143 = ShrU i64x1 a=$nr106 b=$nrk5
+node $nr144 = Mul i64x1 a=$nr143 b=$nr128
+node $nr145 = Add i64x1 a=$nr142 b=$nr144
+node $nr146 = CmpEq maskx1 a=$nr145 b=$nrk4
+node $nr147 = BrIf i64x1 a=$nr146 b=1
+node $nr148 = Add i64x1 a=$nr59 b=$nr145
+node $nr149 = CmpGt maskx1 a=$nr148 b=$nrk26
+node $nr150 = BrIf i64x1 a=$nr149 b=1
+node $nr151 = Add i64x1 a=$nr87 b=$nrk27
+node $nr152 = BitOr i64x1 a=$nr151 b=$nr87
+node $nr153 = BitAnd i64x1 a=$nr152 b=$nrk9
+node $nr154 = Sub i64x1 a=$nrk4 b=$nr153
+node $nr155 = BitAnd i64x1 a=$nr153 b=$nr154
+node $nr156 = Mul i64x1 a=$nr155 b=$nrk10
+node $nr157 = ShrU i64x1 a=$nr156 b=$nrk11
+node $nr158 = BitAnd i64x1 a=$nr157 b=$nrk12
+node $nr159 = ConstDataLoad i64x1 proof=57 a=5 b=$nr158
+node $nr160 = Shl i64x1 a=$nr145 b=$nrk5
+node $nr161 = BitAnd i64x1 a=$nr160 b=$nrk28
+node $nr162 = ConstDataLoad i64x1 proof=63 a=11 b=$nr161
 node $nr163 = Cast f64x1 a=$nr162 b=0
-node $nr164 = Div f64x1 a=$nr159 b=$nr157
-node $nr165 = Fma f64x1 a=$nr164 b=$nr157 c=$nr160
-node $nr166 = Sub f64x1 a=$nr163 b=$nr165
-node $nr167 = Div f64x1 a=$nr166 b=$nr157
-node $nr168 = Fma f64x1 a=$nr167 b=$nrkf29 c=$nr164
-node $nr169 = Fma f64x1 a=$nr167 b=$nrkf30 c=$nr164
-node $nr170 = CmpEq maskx1 a=$nr168 b=$nr169
-node $nr171 = MaskNot maskx1 a=$nr170 b=0
-node $nr172 = BrIf i64x1 a=$nr171 b=1
-node $nr173 = ShrU i64x1 a=$nr153 b=$nrk5
-node $nr174 = BitXor i64x1 a=$nr173 b=$nrk31
-node $nr175 = Sub i64x1 a=$nr59 b=$nrk2
-node $nr176 = Cast i64x1 a=$nr55 b=0
-node $nr177 = Sub i64x1 a=$nr174 b=$nr175
-node $nr178 = Mul i64x1 a=$nr176 b=$nr177
-node $nr179 = Add i64x1 a=$nr175 b=$nr178
-node $nr180 = CmpEq maskx1 a=$nr153 b=$nrk25
-node $nr181 = MaskAnd maskx1 a=$nr55 b=$nr180
-node $nr182 = BrIf i64x1 a=$nr181 b=1
-node $nr183 = Add i64x1 a=$nr179 b=$nrk13
-node $nr184 = Shl i64x1 a=$nr183 b=$nrk5
-node $nr185 = BitAnd i64x1 a=$nr184 b=$nrk32
-node $nr186 = ConstDataLoad i64x1 proof=59 a=7 b=$nr185
-node $nr187 = Cast f64x1 a=$nr186 b=0
-node $nr188 = ConstDataLoad i64x1 proof=60 a=8 b=$nr185
-node $nr189 = Cast f64x1 a=$nr188 b=0
-node $nr190 = Mul f64x1 a=$nr168 b=$nr187
-node $nr191 = Mul f64x1 a=$nr190 b=$nr189
-node $nr192 = Cast i64x1 a=$nr191 b=0
-node $nr193 = Sub i64x1 a=$nr192 b=$nrk33
-node $nr194 = CmpLtU maskx1 a=$nr193 b=$nrk34
-node $nr195 = MaskNot maskx1 a=$nr194 b=0
-node $nr196 = BrIf i64x1 a=$nr195 b=1
-node $nr197 = ShrU i64x1 a=$nr192 b=$nrk35
-node $nr198 = Shl i64x1 a=$nr197 b=$nrk5
-node $nr199 = BitAnd i64x1 a=$nr198 b=$nrk28
-node $nr200 = ConstDataLoad i64x1 proof=62 a=10 b=$nr199
-node $nr201 = ShrU i64x1 a=$nr192 b=$nr200
-node $nr202 = ConstDataLoad i64x1 proof=61 a=9 b=$nr185
-node $nr203 = Add i64x1 a=$nr202 b=$nr200
-node $nr204 = Shl i64x1 a=$nr203 b=$nrk36
-node $nr205 = Add i64x1 a=$nr204 b=$nr201
-node $nr206 = CmpEq maskx1 a=$nr135 b=$nrk4
-node $nr207 = Cast i64x1 a=$nr206 b=0
-node $nr208 = Sub i64x1 a=$nrk2 b=$nr207
-node $nr209 = Mul i64x1 a=$nr205 b=$nr208
-node $nr210 = Shl i64x1 a=$nr17 b=$nrk37
-node $nr211 = BitOr i64x1 a=$nr209 b=$nr210
-node $nr212 = BitOr i64x1 a=$nr62 b=$nrk38
-node $nr213 = Add i64x1 a=$nr65 b=$nr139
-node $nr214 = ShrU i64x1 a=$nr213 b=$nrk5
-node $nr215 = RegionLoad i64x1 a=0 b=$nr214
-node $nr216 = Add i64x1 a=$nr214 b=$nrk2
-node $nr217 = RegionLoad i64x1 a=0 b=$nr216
-node $nr218 = Shl i64x1 a=$nr213 b=$nrk5
-node $nr219 = BitAnd i64x1 a=$nr218 b=$nrk6
-node $nr220 = ShrU i64x1 a=$nr215 b=$nr219
-node $nr221 = ConstDataLoad i64x1 proof=58 a=6 b=$nr219
-node $nr222 = Mul i64x1 a=$nr217 b=$nr221
-node $nr223 = BitOr i64x1 a=$nr220 b=$nr222
-node $nr224 = BitAnd i64x1 a=$nr223 b=$nrk21
-node $nr225 = ShrU i64x1 a=$nr223 b=$nrk13
-node $nr226 = BitAnd i64x1 a=$nr225 b=$nrk21
-node $nr227 = BitOr i64x1 a=$nr224 b=$nrk20
-node $nr228 = CmpEq maskx1 a=$nr227 b=$nrk39
-node $nr229 = BrIf i64x1 a=$nr228 b=1
-node $nr230 = LocalGet i64x1 a=4 b=0
-node $nr231 = Shl i64x1 a=$nr230 b=$nrk2
-node $nr232 = Add i64x1 a=$nr231 b=$nrk2
-node $nr233 = RegionStore i64x1 a=2 b=$nr231 c=$nr212
-node $nr234 = RegionStore i64x1 a=2 b=$nr232 c=$nr211
-node $nr235 = Add i64x1 a=$nr230 b=$nrk2
-node $nr236 = LocalSet i64x1 a=4 b=$nr235
-node $nr237 = LocalGet i64x1 a=5 b=0
-node $nr238 = Add i64x1 a=$nr237 b=$nrk2
-node $nr239 = LocalSet i64x1 a=5 b=$nr238
-node $nr240 = LocalSet i64x1 a=11 b=$nr213
-node $nr241 = CmpEq maskx1 a=$nr224 b=$nrk40
-node $nr242 = Sub i64x1 a=$nr226 b=$nrk41
-node $nr243 = CmpLtU maskx1 a=$nr242 b=$nrk42
-node $nr244 = CmpEq maskx1 a=$nr226 b=$nrk43
-node $nr245 = MaskOr maskx1 a=$nr243 b=$nr244
-node $nr246 = MaskAnd maskx1 a=$nr241 b=$nr245
-node $nr247 = LocalGet i64x1 a=6 b=0
-node $nr248 = CmpEq maskx1 a=$nr247 b=$nrk2
-node $nr249 = MaskAnd maskx1 a=$nr246 b=$nr248
-node $nr250 = CmpLt maskx1 a=$nr238 b=$nrk41
-node $nr251 = MaskAnd maskx1 a=$nr249 b=$nr250
-node $nr252 = If i64x1 a=$nr251 b=0
-node $nr253 = Cast i64x1 a=$nr244 b=0
-node $nr254 = LocalSet i64x1 a=3 b=$nr253
-node $nr255 = Add i64x1 a=$nr213 b=$nrk2
-node $nr256 = Add i64x1 a=$nr255 b=$nr253
-node $nr257 = LocalSet i64x1 a=2 b=$nr256
-node $nr258 = Br i64x1 a=3 b=0
-node $nr259 = End i64x1 a=0 b=0
-node $nr260 = Br i64x1 a=3 b=0
-node $nr261 = Else i64x1 a=0 b=0
-node $nr262 = CmpEq maskx1 a=$nr51 b=$nrk4
-node $nr263 = CmpEq maskx1 a=$nr17 b=$nrk2
-node $nr264 = MaskAnd maskx1 a=$nr262 b=$nr263
-node $nr265 = BrIf i64x1 a=$nr264 b=1
-node $nr266 = Sub i64x1 a=$nrk4 b=$nr17
-node $nr267 = BitXor i64x1 a=$nr51 b=$nr266
-node $nr268 = Add i64x1 a=$nr267 b=$nr17
-node $nr269 = Add i64x1 a=$nr16 b=$nr59
-node $nr270 = ShrU i64x1 a=$nr269 b=$nrk5
-node $nr271 = RegionLoad i64x1 a=0 b=$nr270
-node $nr272 = Add i64x1 a=$nr270 b=$nrk2
-node $nr273 = RegionLoad i64x1 a=0 b=$nr272
-node $nr274 = Shl i64x1 a=$nr269 b=$nrk5
-node $nr275 = BitAnd i64x1 a=$nr274 b=$nrk6
-node $nr276 = ShrU i64x1 a=$nr271 b=$nr275
-node $nr277 = ConstDataLoad i64x1 proof=58 a=6 b=$nr275
-node $nr278 = Mul i64x1 a=$nr273 b=$nr277
-node $nr279 = BitOr i64x1 a=$nr276 b=$nr278
-node $nr280 = BitAnd i64x1 a=$nr279 b=$nrk21
-node $nr281 = ShrU i64x1 a=$nr279 b=$nrk13
-node $nr282 = BitAnd i64x1 a=$nr281 b=$nrk21
-node $nr283 = BitOr i64x1 a=$nr280 b=$nrk20
-node $nr284 = CmpEq maskx1 a=$nr283 b=$nrk39
-node $nr285 = BrIf i64x1 a=$nr284 b=1
-node $nr286 = LocalGet i64x1 a=4 b=0
-node $nr287 = Shl i64x1 a=$nr286 b=$nrk2
-node $nr288 = Add i64x1 a=$nr287 b=$nrk2
-node $nr289 = RegionStore i64x1 a=2 b=$nr287 c=$nr62
-node $nr290 = RegionStore i64x1 a=2 b=$nr288 c=$nr268
-node $nr291 = Add i64x1 a=$nr286 b=$nrk2
-node $nr292 = LocalSet i64x1 a=4 b=$nr291
-node $nr293 = LocalGet i64x1 a=5 b=0
-node $nr294 = Add i64x1 a=$nr293 b=$nrk2
-node $nr295 = LocalSet i64x1 a=5 b=$nr294
-node $nr296 = LocalSet i64x1 a=11 b=$nr269
-node $nr297 = CmpEq maskx1 a=$nr280 b=$nrk40
-node $nr298 = Sub i64x1 a=$nr282 b=$nrk41
-node $nr299 = CmpLtU maskx1 a=$nr298 b=$nrk42
-node $nr300 = CmpEq maskx1 a=$nr282 b=$nrk43
-node $nr301 = MaskOr maskx1 a=$nr299 b=$nr300
-node $nr302 = MaskAnd maskx1 a=$nr297 b=$nr301
-node $nr303 = LocalGet i64x1 a=6 b=0
-node $nr304 = CmpEq maskx1 a=$nr303 b=$nrk2
-node $nr305 = MaskAnd maskx1 a=$nr302 b=$nr304
-node $nr306 = CmpLt maskx1 a=$nr294 b=$nrk41
-node $nr307 = MaskAnd maskx1 a=$nr305 b=$nr306
-node $nr308 = If i64x1 a=$nr307 b=0
-node $nr309 = Cast i64x1 a=$nr300 b=0
-node $nr310 = LocalSet i64x1 a=3 b=$nr309
-node $nr311 = Add i64x1 a=$nr269 b=$nrk2
-node $nr312 = Add i64x1 a=$nr311 b=$nr309
-node $nr313 = LocalSet i64x1 a=2 b=$nr312
-node $nr314 = Br i64x1 a=3 b=0
-node $nr315 = End i64x1 a=0 b=0
-node $nr316 = Br i64x1 a=3 b=0
-node $nr317 = End i64x1 a=0 b=0
-node $nr318 = Br i64x1 a=2 b=0
-node $nr319 = End i64x1 a=0 b=0
-node $nr320 = Br i64x1 a=1 b=0
-node $nr321 = End i64x1 a=0 b=0
-node $nr322 = End i64x1 a=0 b=0
-node $nr323 = LocalGet i64x1 a=5 b=0
-node $nr324 = CmpEq maskx1 a=$nr323 b=$nrk4
-node $nr325 = If i64x1 a=$nr324 b=0
-node $nr326 = Return i64x1 a=$nrk31 b=0
-node $nr327 = End i64x1 a=0 b=0
-node $nr328 = LocalGet i64x1 a=11 b=0
-node $nr329 = Shl i64x1 a=$nr323 b=$nrk20
-node $nr330 = BitOr i64x1 a=$nr328 b=$nr329
-node $nr331 = End i64x1 a=$nr330 b=1
+node $nr164 = Sub i64x1 a=$nrk4 b=$nr141
+node $nr165 = Cast f64x1 a=$nr141 b=0
+node $nr166 = Cast f64x1 a=$nr164 b=0
+node $nr167 = Cast i64x1 a=$nr165 b=0
+node $nr168 = Sub i64x1 a=$nr141 b=$nr167
+node $nr169 = Cast f64x1 a=$nr168 b=0
+node $nr170 = Div f64x1 a=$nrkf29 b=$nr163
+node $nr171 = Mul f64x1 a=$nr165 b=$nr170
+node $nr172 = Fma f64x1 a=$nr171 b=$nr163 c=$nr166
+node $nr173 = Sub f64x1 a=$nr169 b=$nr172
+node $nr174 = Mul f64x1 a=$nr173 b=$nr170
+node $nr175 = Fma f64x1 a=$nr174 b=$nrkf30 c=$nr171
+node $nr176 = Fma f64x1 a=$nr174 b=$nrkf31 c=$nr171
+node $nr177 = CmpEq maskx1 a=$nr175 b=$nr176
+node $nr178 = MaskNot maskx1 a=$nr177 b=0
+node $nr179 = BrIf i64x1 a=$nr178 b=1
+node $nr180 = ShrU i64x1 a=$nr159 b=$nrk5
+node $nr181 = BitXor i64x1 a=$nr180 b=$nrk32
+node $nr182 = Sub i64x1 a=$nr59 b=$nrk2
+node $nr183 = Cast i64x1 a=$nr55 b=0
+node $nr184 = Sub i64x1 a=$nr181 b=$nr182
+node $nr185 = Mul i64x1 a=$nr183 b=$nr184
+node $nr186 = Add i64x1 a=$nr182 b=$nr185
+node $nr187 = CmpEq maskx1 a=$nr159 b=$nrk25
+node $nr188 = MaskAnd maskx1 a=$nr55 b=$nr187
+node $nr189 = BrIf i64x1 a=$nr188 b=1
+node $nr190 = Add i64x1 a=$nr186 b=$nrk13
+node $nr191 = Shl i64x1 a=$nr190 b=$nrk5
+node $nr192 = BitAnd i64x1 a=$nr191 b=$nrk33
+node $nr193 = ConstDataLoad i64x1 proof=59 a=7 b=$nr192
+node $nr194 = Cast f64x1 a=$nr193 b=0
+node $nr195 = ConstDataLoad i64x1 proof=60 a=8 b=$nr192
+node $nr196 = Cast f64x1 a=$nr195 b=0
+node $nr197 = Mul f64x1 a=$nr175 b=$nr194
+node $nr198 = Mul f64x1 a=$nr197 b=$nr196
+node $nr199 = Cast i64x1 a=$nr198 b=0
+node $nr200 = Sub i64x1 a=$nr199 b=$nrk34
+node $nr201 = CmpLtU maskx1 a=$nr200 b=$nrk35
+node $nr202 = MaskNot maskx1 a=$nr201 b=0
+node $nr203 = BrIf i64x1 a=$nr202 b=1
+node $nr204 = ShrU i64x1 a=$nr199 b=$nrk36
+node $nr205 = Shl i64x1 a=$nr204 b=$nrk5
+node $nr206 = BitAnd i64x1 a=$nr205 b=$nrk28
+node $nr207 = ConstDataLoad i64x1 proof=62 a=10 b=$nr206
+node $nr208 = ShrU i64x1 a=$nr199 b=$nr207
+node $nr209 = ConstDataLoad i64x1 proof=61 a=9 b=$nr192
+node $nr210 = Add i64x1 a=$nr209 b=$nr207
+node $nr211 = Shl i64x1 a=$nr210 b=$nrk37
+node $nr212 = Add i64x1 a=$nr211 b=$nr208
+node $nr213 = CmpEq maskx1 a=$nr141 b=$nrk4
+node $nr214 = Cast i64x1 a=$nr213 b=0
+node $nr215 = Sub i64x1 a=$nrk2 b=$nr214
+node $nr216 = Mul i64x1 a=$nr212 b=$nr215
+node $nr217 = Shl i64x1 a=$nr17 b=$nrk38
+node $nr218 = BitOr i64x1 a=$nr216 b=$nr217
+node $nr219 = BitOr i64x1 a=$nr62 b=$nrk39
+node $nr220 = Add i64x1 a=$nr65 b=$nr145
+node $nr221 = ShrU i64x1 a=$nr220 b=$nrk5
+node $nr222 = RegionLoad i64x1 a=0 b=$nr221
+node $nr223 = Add i64x1 a=$nr221 b=$nrk2
+node $nr224 = RegionLoad i64x1 a=0 b=$nr223
+node $nr225 = Shl i64x1 a=$nr220 b=$nrk5
+node $nr226 = BitAnd i64x1 a=$nr225 b=$nrk6
+node $nr227 = ShrU i64x1 a=$nr222 b=$nr226
+node $nr228 = ConstDataLoad i64x1 proof=58 a=6 b=$nr226
+node $nr229 = Mul i64x1 a=$nr224 b=$nr228
+node $nr230 = BitOr i64x1 a=$nr227 b=$nr229
+node $nr231 = BitAnd i64x1 a=$nr230 b=$nrk21
+node $nr232 = ShrU i64x1 a=$nr230 b=$nrk13
+node $nr233 = BitAnd i64x1 a=$nr232 b=$nrk21
+node $nr234 = ShrU i64x1 a=$nr230 b=$nrk17
+node $nr235 = BitAnd i64x1 a=$nr234 b=$nrk21
+node $nr236 = CmpEq maskx1 a=$nr233 b=$nrk20
+node $nr237 = Cast i64x1 a=$nr236 b=0
+node $nr238 = Sub i64x1 a=$nr235 b=$nr233
+node $nr239 = Mul i64x1 a=$nr237 b=$nr238
+node $nr240 = Add i64x1 a=$nr233 b=$nr239
+node $nr241 = BitOr i64x1 a=$nr231 b=$nrk20
+node $nr242 = CmpEq maskx1 a=$nr241 b=$nrk40
+node $nr243 = BrIf i64x1 a=$nr242 b=1
+node $nr244 = LocalGet i64x1 a=4 b=0
+node $nr245 = Shl i64x1 a=$nr244 b=$nrk2
+node $nr246 = Add i64x1 a=$nr245 b=$nrk2
+node $nr247 = RegionStore i64x1 a=2 b=$nr245 c=$nr219
+node $nr248 = RegionStore i64x1 a=2 b=$nr246 c=$nr218
+node $nr249 = Add i64x1 a=$nr244 b=$nrk2
+node $nr250 = LocalSet i64x1 a=4 b=$nr249
+node $nr251 = LocalGet i64x1 a=5 b=0
+node $nr252 = Add i64x1 a=$nr251 b=$nrk2
+node $nr253 = LocalSet i64x1 a=5 b=$nr252
+node $nr254 = LocalSet i64x1 a=11 b=$nr220
+node $nr255 = CmpEq maskx1 a=$nr231 b=$nrk41
+node $nr256 = Sub i64x1 a=$nr240 b=$nrk42
+node $nr257 = CmpLtU maskx1 a=$nr256 b=$nrk43
+node $nr258 = CmpEq maskx1 a=$nr240 b=$nrk44
+node $nr259 = MaskOr maskx1 a=$nr257 b=$nr258
+node $nr260 = MaskAnd maskx1 a=$nr255 b=$nr259
+node $nr261 = LocalGet i64x1 a=6 b=0
+node $nr262 = CmpEq maskx1 a=$nr261 b=$nrk2
+node $nr263 = MaskAnd maskx1 a=$nr260 b=$nr262
+node $nr264 = CmpLt maskx1 a=$nr252 b=$nrk42
+node $nr265 = MaskAnd maskx1 a=$nr263 b=$nr264
+node $nr266 = If i64x1 a=$nr265 b=0
+node $nr267 = Cast i64x1 a=$nr258 b=0
+node $nr268 = LocalSet i64x1 a=3 b=$nr267
+node $nr269 = Add i64x1 a=$nr220 b=$nrk2
+node $nr270 = Add i64x1 a=$nr269 b=$nr237
+node $nr271 = Add i64x1 a=$nr270 b=$nr267
+node $nr272 = LocalSet i64x1 a=2 b=$nr271
+node $nr273 = Br i64x1 a=3 b=0
+node $nr274 = End i64x1 a=0 b=0
+node $nr275 = Br i64x1 a=3 b=0
+node $nr276 = Else i64x1 a=0 b=0
+node $nr277 = CmpEq maskx1 a=$nr51 b=$nrk4
+node $nr278 = CmpEq maskx1 a=$nr17 b=$nrk2
+node $nr279 = MaskAnd maskx1 a=$nr277 b=$nr278
+node $nr280 = BrIf i64x1 a=$nr279 b=1
+node $nr281 = Sub i64x1 a=$nrk4 b=$nr17
+node $nr282 = BitXor i64x1 a=$nr51 b=$nr281
+node $nr283 = Add i64x1 a=$nr282 b=$nr17
+node $nr284 = Add i64x1 a=$nr16 b=$nr59
+node $nr285 = ShrU i64x1 a=$nr284 b=$nrk5
+node $nr286 = RegionLoad i64x1 a=0 b=$nr285
+node $nr287 = Add i64x1 a=$nr285 b=$nrk2
+node $nr288 = RegionLoad i64x1 a=0 b=$nr287
+node $nr289 = Shl i64x1 a=$nr284 b=$nrk5
+node $nr290 = BitAnd i64x1 a=$nr289 b=$nrk6
+node $nr291 = ShrU i64x1 a=$nr286 b=$nr290
+node $nr292 = ConstDataLoad i64x1 proof=58 a=6 b=$nr290
+node $nr293 = Mul i64x1 a=$nr288 b=$nr292
+node $nr294 = BitOr i64x1 a=$nr291 b=$nr293
+node $nr295 = BitAnd i64x1 a=$nr294 b=$nrk21
+node $nr296 = ShrU i64x1 a=$nr294 b=$nrk13
+node $nr297 = BitAnd i64x1 a=$nr296 b=$nrk21
+node $nr298 = ShrU i64x1 a=$nr294 b=$nrk17
+node $nr299 = BitAnd i64x1 a=$nr298 b=$nrk21
+node $nr300 = CmpEq maskx1 a=$nr297 b=$nrk20
+node $nr301 = Cast i64x1 a=$nr300 b=0
+node $nr302 = Sub i64x1 a=$nr299 b=$nr297
+node $nr303 = Mul i64x1 a=$nr301 b=$nr302
+node $nr304 = Add i64x1 a=$nr297 b=$nr303
+node $nr305 = BitOr i64x1 a=$nr295 b=$nrk20
+node $nr306 = CmpEq maskx1 a=$nr305 b=$nrk40
+node $nr307 = BrIf i64x1 a=$nr306 b=1
+node $nr308 = LocalGet i64x1 a=4 b=0
+node $nr309 = Shl i64x1 a=$nr308 b=$nrk2
+node $nr310 = Add i64x1 a=$nr309 b=$nrk2
+node $nr311 = RegionStore i64x1 a=2 b=$nr309 c=$nr62
+node $nr312 = RegionStore i64x1 a=2 b=$nr310 c=$nr283
+node $nr313 = Add i64x1 a=$nr308 b=$nrk2
+node $nr314 = LocalSet i64x1 a=4 b=$nr313
+node $nr315 = LocalGet i64x1 a=5 b=0
+node $nr316 = Add i64x1 a=$nr315 b=$nrk2
+node $nr317 = LocalSet i64x1 a=5 b=$nr316
+node $nr318 = LocalSet i64x1 a=11 b=$nr284
+node $nr319 = CmpEq maskx1 a=$nr295 b=$nrk41
+node $nr320 = Sub i64x1 a=$nr304 b=$nrk42
+node $nr321 = CmpLtU maskx1 a=$nr320 b=$nrk43
+node $nr322 = CmpEq maskx1 a=$nr304 b=$nrk44
+node $nr323 = MaskOr maskx1 a=$nr321 b=$nr322
+node $nr324 = MaskAnd maskx1 a=$nr319 b=$nr323
+node $nr325 = LocalGet i64x1 a=6 b=0
+node $nr326 = CmpEq maskx1 a=$nr325 b=$nrk2
+node $nr327 = MaskAnd maskx1 a=$nr324 b=$nr326
+node $nr328 = CmpLt maskx1 a=$nr316 b=$nrk42
+node $nr329 = MaskAnd maskx1 a=$nr327 b=$nr328
+node $nr330 = If i64x1 a=$nr329 b=0
+node $nr331 = Cast i64x1 a=$nr322 b=0
+node $nr332 = LocalSet i64x1 a=3 b=$nr331
+node $nr333 = Add i64x1 a=$nr284 b=$nrk2
+node $nr334 = Add i64x1 a=$nr333 b=$nr301
+node $nr335 = Add i64x1 a=$nr334 b=$nr331
+node $nr336 = LocalSet i64x1 a=2 b=$nr335
+node $nr337 = Br i64x1 a=3 b=0
+node $nr338 = End i64x1 a=0 b=0
+node $nr339 = Br i64x1 a=3 b=0
+node $nr340 = End i64x1 a=0 b=0
+node $nr341 = Br i64x1 a=2 b=0
+node $nr342 = End i64x1 a=0 b=0
+node $nr343 = Br i64x1 a=1 b=0
+node $nr344 = End i64x1 a=0 b=0
+node $nr345 = End i64x1 a=0 b=0
+node $nr346 = LocalGet i64x1 a=5 b=0
+node $nr347 = CmpEq maskx1 a=$nr346 b=$nrk4
+node $nr348 = If i64x1 a=$nr347 b=0
+node $nr349 = Return i64x1 a=$nrk32 b=0
+node $nr350 = End i64x1 a=0 b=0
+node $nr351 = LocalGet i64x1 a=11 b=0
+node $nr352 = Shl i64x1 a=$nr346 b=$nrk20
+node $nr353 = BitOr i64x1 a=$nr351 b=$nr352
+node $nr354 = End i64x1 a=$nr353 b=1
 
 # ---------------------------------------------------------------------------------------------
 # func 13: dec(p) -> the escape sequence at p (a backslash) decoded to UTF-8, packed as
