@@ -81,8 +81,13 @@ class Fn:
     def br(self, d): return self.emit("Br", "i64x1", d, 0)
     def brif(self, m, d): return self.emit("BrIf", "i64x1", m, d)
     def ret(self, v): return self.emit("Return", "i64x1", v, 0)
-    def call(self, fid, a=None, b=None):
-        return self.emit("Call", "i64x1", a if a is not None else "none", b if b is not None else "none", extra="")
+    def call(self, fid, *args):
+        args=[self._o(x) if isinstance(x,int) else x for x in args]
+        if len(args)>2:
+            self.body.append(f"node {self.name()} = CallArg i64x1 a={args[2]} b={args[3] if len(args)>3 else 'none'}")
+        nm=self.name()
+        self.body.append(f"node {nm} = Call i64x1 a={fid} b={args[0] if args else 'none'} c={args[1] if len(args)>1 else 'none'}")
+        return nm
     def render(self):
         out = [f"node $fn_{self.fid} = Func i64x1 a={self.fid} b=0"]
         out += self.cl + self.body
