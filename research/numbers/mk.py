@@ -11,7 +11,7 @@ def make(out, lim=48, patch=True, extra_proof=True):
     t=t.replace('func_region_effect func=12 ','func_region_effect func=17 ')
     k='proof 51 rule=loop_bound target=0 lo=0 hi=1000000 witness=0\n'
     add="proof 52 rule=func_sig target=12 lo=2 hi=i64,i64 witness=i64\nproof 53 rule=func_region_effect func=12 slot=0 pre=leased post=leased\nproof 54 rule=func_region_effect func=12 slot=2 pre=owned post=owned\n"
-    t=t.replace(k,k+add)
+    t=t.replace(k,k+add+gen.cd_proofs())
     # data segs after seg 2 line
     m=re.search(r'^data seg 2 hex "[0-9a-f]*"\n',t,re.M)
     t=t[:m.end()]+gen.data_text()+t[m.end():]
