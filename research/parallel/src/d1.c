@@ -6,7 +6,7 @@
 typedef struct { int32_t status; uint32_t r; uint64_t bits; } rr;
 typedef rr (*f1)(int64_t);
 static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+t.tv_nsec*1e-9;}
-int main(int argc,char**argv){
+int main(int argc,char**argv){ setvbuf(stdout,0,_IONBF,0);
   void*h=dlopen(argv[1],RTLD_NOW); if(!h){puts(dlerror());return 1;}
   const char*names[]={"t_nop","t_spawn1","t_spawn3"}; long iters[]={20000000,20000,20000};
   for(int k=0;k<3;k++){
