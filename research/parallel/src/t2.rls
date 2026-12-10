@@ -1,0 +1,183 @@
+cap TASK|DIVERGE|FFI
+ffi 0 lib="libc.so.6" sym="memcpy" params=ptr_mut,i64,i64 ret=i64 worker_safe=true
+proof 1 rule=region_decl target=0 lo=0 hi=33554432 witness=i64:plain
+proof 2 rule=func_sig target=0 lo=3 hi=i64,i64,i64 witness=i64
+export func t2::scan1 1
+c_export 0 func=1 sym="t_scan1" params=i64,i64,i64 ret=i64
+proof 3 rule=func_sig target=1 lo=3 hi=i64,i64,i64 witness=i64
+export func t2::scan2 2
+c_export 1 func=2 sym="t_scan2" params=i64,i64,i64 ret=i64
+proof 4 rule=func_sig target=2 lo=3 hi=i64,i64,i64 witness=i64
+export func t2::scan3 3
+c_export 2 func=3 sym="t_scan3" params=i64,i64,i64 ret=i64
+proof 5 rule=func_sig target=3 lo=3 hi=i64,i64,i64 witness=i64
+export func t2::scan4 4
+c_export 3 func=4 sym="t_scan4" params=i64,i64,i64 ret=i64
+proof 6 rule=func_sig target=4 lo=3 hi=i64,i64,i64 witness=i64
+proof 20 rule=func_region_effect func=0 slot=0 pre=moved post=moved
+proof 21 rule=func_region_effect func=1 slot=none pre=owned post=owned
+proof 22 rule=func_region_effect func=2 slot=none pre=owned post=owned
+proof 23 rule=func_region_effect func=3 slot=none pre=owned post=owned
+proof 24 rule=func_region_effect func=4 slot=none pre=owned post=owned
+
+node $f0 = Func i64x1 a=0 b=0
+node $addr = LocalGet i64x1 a=0 b=0
+node $nw = LocalGet i64x1 a=1 b=0
+node $ps = LocalGet i64x1 a=2 b=0
+node $z = ConstI64 i64x1 const_i64=0
+node $o = ConstI64 i64x1 const_i64=1
+node $k3 = ConstI64 i64x1 const_i64=3
+node $k4 = ConstI64 i64x1 const_i64=4
+node $nb = Shl i64x1 a=$nw b=$k3
+node $rn = RegionNew i64x1 a=0 b=$nw
+node $fb = FfiBuf i64x1 a=0 b=ptr_mut c=$z d=$nw
+node $mc = FfiCall i64x1 a=0 b=$fb c=$addr d=$nb
+node $acc0 = LocalSet i64x1 a=3 b=$z
+node $p0 = LocalSet i64x1 a=4 b=$z
+node $bo = Block i64x1 a=0 b=0
+node $lo = Loop i64x1 a=0 b=0
+node $pi = LocalGet i64x1 a=4 b=0
+node $pd = CmpEq maskx1 a=$pi b=$ps
+node $pb = BrIf i64x1 a=$pd b=1
+node $i0 = LocalSet i64x1 a=5 b=$z
+node $bi = Block i64x1 a=0 b=0
+node $li = Loop i64x1 a=0 b=0
+node $ii = LocalGet i64x1 a=5 b=0
+node $id = CmpEq maskx1 a=$ii b=$nw
+node $ib = BrIf i64x1 a=$id b=1
+node $v0 = RegionLoad i64x1 a=0 b=$ii
+node $ca = LocalGet i64x1 a=3 b=0
+node $x0 = BitXor i64x1 a=$ca b=$v0
+node $sa = LocalSet i64x1 a=3 b=$x0
+node $ni = Add i64x1 a=$ii b=$o
+node $si = LocalSet i64x1 a=5 b=$ni
+node $bki = Br i64x1 a=0 b=0
+node $eli = End i64x1 a=0 b=0
+node $ebi = End i64x1 a=0 b=0
+node $np = Add i64x1 a=$pi b=$o
+node $sp = LocalSet i64x1 a=4 b=$np
+node $bko = Br i64x1 a=0 b=0
+node $elo = End i64x1 a=0 b=0
+node $ebo = End i64x1 a=0 b=0
+node $dr = RegionDrop i64x1 a=0 b=0
+node $rv = LocalGet i64x1 a=3 b=0
+node $e0 = End i64x1 a=$rv b=1
+
+
+node $F1 = Func i64x1 a=1 b=0
+node $A1 = LocalGet i64x1 a=0 b=0
+node $B1 = LocalGet i64x1 a=1 b=0
+node $P1 = LocalGet i64x1 a=2 b=0
+node $K3_1 = ConstI64 i64x1 const_i64=3
+node $Nn_1 = ConstI64 i64x1 const_i64=1
+node $W1 = ShrU i64x1 a=$B1 b=$K3_1
+node $C1 = Div i64x1 a=$W1 b=$Nn_1
+node $CB1 = Shl i64x1 a=$C1 b=$K3_1
+node $ko1_0 = ConstI64 i64x1 const_i64=0
+node $off1_0 = Mul i64x1 a=$CB1 b=$ko1_0
+node $ad1_0 = Add i64x1 a=$A1 b=$off1_0
+node $ca1_0 = CallArg i64x1 a=$P1 b=none
+node $h1_0 = TaskSpawn i64x1 a=0 b=$ad1_0 c=$C1
+node $s1_acc = ConstI64 i64x1 const_i64=0
+node $j1_0 = TaskJoin i64x1 a=$h1_0 b=0
+node $x1_0 = BitXor i64x1 a=$s1_acc b=$j1_0
+node $E1 = End i64x1 a=$x1_0 b=1
+
+node $F2 = Func i64x1 a=2 b=0
+node $A2 = LocalGet i64x1 a=0 b=0
+node $B2 = LocalGet i64x1 a=1 b=0
+node $P2 = LocalGet i64x1 a=2 b=0
+node $K3_2 = ConstI64 i64x1 const_i64=3
+node $Nn_2 = ConstI64 i64x1 const_i64=2
+node $W2 = ShrU i64x1 a=$B2 b=$K3_2
+node $C2 = Div i64x1 a=$W2 b=$Nn_2
+node $CB2 = Shl i64x1 a=$C2 b=$K3_2
+node $ko2_0 = ConstI64 i64x1 const_i64=0
+node $off2_0 = Mul i64x1 a=$CB2 b=$ko2_0
+node $ad2_0 = Add i64x1 a=$A2 b=$off2_0
+node $ca2_0 = CallArg i64x1 a=$P2 b=none
+node $h2_0 = TaskSpawn i64x1 a=0 b=$ad2_0 c=$C2
+node $ko2_1 = ConstI64 i64x1 const_i64=1
+node $off2_1 = Mul i64x1 a=$CB2 b=$ko2_1
+node $ad2_1 = Add i64x1 a=$A2 b=$off2_1
+node $ca2_1 = CallArg i64x1 a=$P2 b=none
+node $h2_1 = TaskSpawn i64x1 a=0 b=$ad2_1 c=$C2
+node $s2_acc = ConstI64 i64x1 const_i64=0
+node $j2_0 = TaskJoin i64x1 a=$h2_0 b=0
+node $x2_0 = BitXor i64x1 a=$s2_acc b=$j2_0
+node $j2_1 = TaskJoin i64x1 a=$h2_1 b=0
+node $x2_1 = BitXor i64x1 a=$x2_0 b=$j2_1
+node $E2 = End i64x1 a=$x2_1 b=1
+
+node $F3 = Func i64x1 a=3 b=0
+node $A3 = LocalGet i64x1 a=0 b=0
+node $B3 = LocalGet i64x1 a=1 b=0
+node $P3 = LocalGet i64x1 a=2 b=0
+node $K3_3 = ConstI64 i64x1 const_i64=3
+node $Nn_3 = ConstI64 i64x1 const_i64=3
+node $W3 = ShrU i64x1 a=$B3 b=$K3_3
+node $C3 = Div i64x1 a=$W3 b=$Nn_3
+node $CB3 = Shl i64x1 a=$C3 b=$K3_3
+node $ko3_0 = ConstI64 i64x1 const_i64=0
+node $off3_0 = Mul i64x1 a=$CB3 b=$ko3_0
+node $ad3_0 = Add i64x1 a=$A3 b=$off3_0
+node $ca3_0 = CallArg i64x1 a=$P3 b=none
+node $h3_0 = TaskSpawn i64x1 a=0 b=$ad3_0 c=$C3
+node $ko3_1 = ConstI64 i64x1 const_i64=1
+node $off3_1 = Mul i64x1 a=$CB3 b=$ko3_1
+node $ad3_1 = Add i64x1 a=$A3 b=$off3_1
+node $ca3_1 = CallArg i64x1 a=$P3 b=none
+node $h3_1 = TaskSpawn i64x1 a=0 b=$ad3_1 c=$C3
+node $ko3_2 = ConstI64 i64x1 const_i64=2
+node $off3_2 = Mul i64x1 a=$CB3 b=$ko3_2
+node $ad3_2 = Add i64x1 a=$A3 b=$off3_2
+node $ca3_2 = CallArg i64x1 a=$P3 b=none
+node $h3_2 = TaskSpawn i64x1 a=0 b=$ad3_2 c=$C3
+node $s3_acc = ConstI64 i64x1 const_i64=0
+node $j3_0 = TaskJoin i64x1 a=$h3_0 b=0
+node $x3_0 = BitXor i64x1 a=$s3_acc b=$j3_0
+node $j3_1 = TaskJoin i64x1 a=$h3_1 b=0
+node $x3_1 = BitXor i64x1 a=$x3_0 b=$j3_1
+node $j3_2 = TaskJoin i64x1 a=$h3_2 b=0
+node $x3_2 = BitXor i64x1 a=$x3_1 b=$j3_2
+node $E3 = End i64x1 a=$x3_2 b=1
+
+node $F4 = Func i64x1 a=4 b=0
+node $A4 = LocalGet i64x1 a=0 b=0
+node $B4 = LocalGet i64x1 a=1 b=0
+node $P4 = LocalGet i64x1 a=2 b=0
+node $K3_4 = ConstI64 i64x1 const_i64=3
+node $Nn_4 = ConstI64 i64x1 const_i64=4
+node $W4 = ShrU i64x1 a=$B4 b=$K3_4
+node $C4 = Div i64x1 a=$W4 b=$Nn_4
+node $CB4 = Shl i64x1 a=$C4 b=$K3_4
+node $ko4_0 = ConstI64 i64x1 const_i64=0
+node $off4_0 = Mul i64x1 a=$CB4 b=$ko4_0
+node $ad4_0 = Add i64x1 a=$A4 b=$off4_0
+node $ca4_0 = CallArg i64x1 a=$P4 b=none
+node $h4_0 = TaskSpawn i64x1 a=0 b=$ad4_0 c=$C4
+node $ko4_1 = ConstI64 i64x1 const_i64=1
+node $off4_1 = Mul i64x1 a=$CB4 b=$ko4_1
+node $ad4_1 = Add i64x1 a=$A4 b=$off4_1
+node $ca4_1 = CallArg i64x1 a=$P4 b=none
+node $h4_1 = TaskSpawn i64x1 a=0 b=$ad4_1 c=$C4
+node $ko4_2 = ConstI64 i64x1 const_i64=2
+node $off4_2 = Mul i64x1 a=$CB4 b=$ko4_2
+node $ad4_2 = Add i64x1 a=$A4 b=$off4_2
+node $ca4_2 = CallArg i64x1 a=$P4 b=none
+node $h4_2 = TaskSpawn i64x1 a=0 b=$ad4_2 c=$C4
+node $ko4_3 = ConstI64 i64x1 const_i64=3
+node $off4_3 = Mul i64x1 a=$CB4 b=$ko4_3
+node $ad4_3 = Add i64x1 a=$A4 b=$off4_3
+node $ca4_3 = CallArg i64x1 a=$P4 b=none
+node $h4_3 = TaskSpawn i64x1 a=0 b=$ad4_3 c=$C4
+node $s4_acc = ConstI64 i64x1 const_i64=0
+node $j4_0 = TaskJoin i64x1 a=$h4_0 b=0
+node $x4_0 = BitXor i64x1 a=$s4_acc b=$j4_0
+node $j4_1 = TaskJoin i64x1 a=$h4_1 b=0
+node $x4_1 = BitXor i64x1 a=$x4_0 b=$j4_1
+node $j4_2 = TaskJoin i64x1 a=$h4_2 b=0
+node $x4_2 = BitXor i64x1 a=$x4_1 b=$j4_2
+node $j4_3 = TaskJoin i64x1 a=$h4_3 b=0
+node $x4_3 = BitXor i64x1 a=$x4_2 b=$j4_3
+node $E4 = End i64x1 a=$x4_3 b=1

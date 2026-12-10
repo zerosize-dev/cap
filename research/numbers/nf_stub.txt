@@ -1,0 +1,6 @@
+# ---------------------------------------------------------------------------------------------
+# func 12: num_run (stub)
+node $fn_nr = Func i64x1 a=12 b=0
+node $nr_m1 = ConstI64 i64x1 const_i64=-1
+node $nr_end = End i64x1 a=$nr_m1 b=1
+

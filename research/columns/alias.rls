@@ -1,0 +1,35 @@
+# Aliasing legality test: the SAME C buffer bound to an i64 region (slot 0) and an f64 region (slot 1)
+# in ONE c_export. Scalar func stores ints into slot 0, then calls a columnar kernel that reads slot 1
+# (same memory) and writes doubled values to slot 2.
+cap NONE
+export region a.i 0
+export region a.f 1
+export region a.o 2
+export func a::pipe 1
+c_export 0 func=1 sym="a_pipe" params=buf_mut(0),buf_mut(1),buf_mut(2),i64 ret=f64
+proof 1 rule=region_decl target=0 lo=0 hi=33554432 witness=i64:plain
+proof 2 rule=region_decl target=1 lo=0 hi=33554432 witness=f64:plain
+proof 3 rule=region_decl target=2 lo=0 hi=33554432 witness=f64:plain
+proof 4 rule=func_sig target=0 lo=1 hi=i64 witness=f64
+proof 5 rule=func_sig target=1 lo=1 hi=i64 witness=f64
+proof 6 rule=func_region_effect func=0 slot=1 pre=owned post=owned
+proof 7 rule=func_region_effect func=0 slot=2 pre=owned post=owned
+proof 8 rule=func_region_effect func=1 slot=0 pre=owned post=owned
+proof 9 rule=func_region_effect func=1 slot=1 pre=owned post=owned
+proof 10 rule=func_region_effect func=1 slot=2 pre=owned post=owned
+node $fn_0 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $k_n = LocalGet i64x1 a=0 b=0
+node $k_x = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$k_n
+node $k_y = Add f64x4 fg=1 pol=simd proof=0 tok=pure a=$k_x b=$k_x
+node $k_st = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=2 b=$k_n c=$k_y
+node $k_r = ConstF64 f64x1 const=0.0
+node $k_ret = Return f64x1 a=$k_r b=0
+node $k_end = End i64x1 a=0 b=0
+node $fn_1 = Func f64x1 a=1 b=0
+node $p_n = LocalGet i64x1 a=0 b=0
+node $p_z = ConstI64 i64x1 const_i64=0
+node $p_v = ConstI64 i64x1 const_i64=21
+node $p_s = RegionStore i64x1 a=0 b=$p_z c=$p_v
+node $p_k = Call f64x1 a=0 b=$p_n c=none
+node $p_e = End f64x1 a=$p_k b=1
+output $fn_1

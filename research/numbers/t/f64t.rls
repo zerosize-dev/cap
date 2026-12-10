@@ -1,0 +1,23 @@
+cap NONE
+export region t.a 0
+export func t::f 0
+c_export 0 func=0 sym="t_f" params=buf_mut(0),i64 ret=i64
+proof 1 rule=region_decl target=0 lo=0 hi=1024 witness=f64:plain
+proof 2 rule=func_sig target=0 lo=1 hi=i64 witness=i64
+proof 3 rule=func_region_effect func=0 slot=0 pre=owned post=owned
+node $f0 = Func i64x1 a=0 b=0
+node $n = LocalGet i64x1 a=0 b=0
+node $k0 = ConstI64 i64x1 const_i64=0
+node $k1 = ConstI64 i64x1 const_i64=1
+node $k2 = ConstI64 i64x1 const_i64=2
+node $k5 = ConstI64 i64x1 const_i64=5
+node $x = Cast f64x1 a=$k5 b=0
+node $dn = ConstF64 f64x1 const=4.9406564584124654e-324
+node $y = Mul f64x1 a=$x b=$dn
+node $st = RegionStore f64x1 a=0 b=$k0 c=$y
+# header tag 7 aux 2 value 0x123456 : E=0x072 -> 2^(114-1075)
+node $m = ConstI64 i64x1 const_i64=4503599628599382
+node $mf = Cast f64x1 a=$m b=0
+node $sc = ConstF64 f64x1 const=1.0e-289
+node $e = End i64x1 a=$k0 b=1
+output $f0

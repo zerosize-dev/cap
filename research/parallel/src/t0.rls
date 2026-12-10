@@ -1,0 +1,8 @@
+cap NONE
+export func t0::nop 0
+c_export 0 func=0 sym="t_nop" params=i64 ret=i64
+proof 1 rule=func_sig target=0 lo=1 hi=i64 witness=i64
+proof 5 rule=func_region_effect func=0 slot=none pre=owned post=owned
+node $f0 = Func i64x1 a=0 b=0
+node $x0 = LocalGet i64x1 a=0 b=0
+node $e0 = End i64x1 a=$x0 b=1

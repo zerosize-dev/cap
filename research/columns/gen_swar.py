@@ -61,7 +61,7 @@ def module(variants):
     for i, (name, gs) in enumerate(variants):
         groups = []
         for ch in gs:
-            groups.append(CL[ch])
+            groups.append(CL[ch] if isinstance(ch, str) else ch)
         # for qs: groups = [Q], [S]; qbsw: [Q],[B],[S],[W]
         fs.append((name, gen_func(i, groups)))
     for i, (name, _) in enumerate(fs):
@@ -81,7 +81,7 @@ def module(variants):
 
 if __name__ == "__main__":
     # loop proof ids must be known before emitting bodies: fixed by construction (nf funcs)
-    variants = [("q", "Q"), ("qs", "QS"), ("qbsw", "QBSW")]
+    variants = [("q", "Q"), ("qs", "QS"), ("qbsw", "QBSW"), ("u7", [[0x22,0x7B,0x7D,0x5B,0x5D,0x3A,0x2C]]), ("u10", [[0x22,0x7B,0x7D,0x5B,0x5D,0x3A,0x2C,0x5C,0x20,0x0A]])]
     nf = len(variants)
     lp_outer = 3 + nf + 2 * nf  # next free proof id
     import rg

@@ -1,0 +1,117 @@
+cap TASK|DIVERGE
+chan 0 cap=4 kind=i64
+chan 1 cap=4 kind=i64
+export func t3::pingpong 1
+export func t3::pingspin 3
+c_export 0 func=1 sym="t_pingpong" params=i64 ret=i64
+c_export 1 func=3 sym="t_pingspin" params=i64 ret=i64
+proof 1 rule=func_sig target=0 lo=0 hi=none witness=i64
+proof 2 rule=func_sig target=1 lo=1 hi=i64 witness=i64
+proof 3 rule=func_sig target=2 lo=0 hi=none witness=i64
+proof 4 rule=func_sig target=3 lo=1 hi=i64 witness=i64
+proof 5 rule=func_region_effect func=0 slot=none pre=owned post=owned
+proof 6 rule=func_region_effect func=1 slot=none pre=owned post=owned
+proof 7 rule=func_region_effect func=2 slot=none pre=owned post=owned
+proof 8 rule=func_region_effect func=3 slot=none pre=owned post=owned
+
+node $fw0 = Func i64x1 a=0 b=0
+node $zw0 = ConstI64 i64x1 const_i64=0
+node $ow0 = ConstI64 i64x1 const_i64=1
+node $mw0 = ConstI64 i64x1 const_i64=-11
+node $bw0 = Block i64x1 a=0 b=0
+node $lw0 = Loop i64x1 a=0 b=0
+node $rw0 = ChanRecv i64x1 a=0 b=0
+node $cw0 = CmpEq maskx1 a=$rw0 b=$zw0
+node $biw0 = BrIf i64x1 a=$cw0 b=1
+node $vw0 = ChanRecvVal i64x1 a=0 b=0
+node $ww0 = Add i64x1 a=$vw0 b=$ow0
+node $sw0 = ChanSend i64x1 a=1 b=$ww0
+node $bkw0 = Br i64x1 a=0 b=0
+node $elw0 = End i64x1 a=0 b=0
+node $ebw0 = End i64x1 a=0 b=0
+node $ew0 = End i64x1 a=$zw0 b=1
+
+node $fm1 = Func i64x1 a=1 b=0
+node $nm1 = LocalGet i64x1 a=0 b=0
+node $zm1 = ConstI64 i64x1 const_i64=0
+node $om1 = ConstI64 i64x1 const_i64=1
+node $mm1 = ConstI64 i64x1 const_i64=-11
+node $hm1 = TaskSpawn i64x1 a=0 b=none c=none
+node $ism1 = LocalSet i64x1 a=1 b=$zm1
+node $asm1 = LocalSet i64x1 a=2 b=$zm1
+node $bm1 = Block i64x1 a=0 b=0
+node $lm1 = Loop i64x1 a=0 b=0
+node $im1 = LocalGet i64x1 a=1 b=0
+node $dm1 = CmpEq maskx1 a=$im1 b=$nm1
+node $brm1 = BrIf i64x1 a=$dm1 b=1
+node $sm1 = ChanSend i64x1 a=0 b=$im1
+node $rm1 = ChanRecv i64x1 a=1 b=0
+node $vm1 = ChanRecvVal i64x1 a=0 b=0
+node $acm1 = LocalGet i64x1 a=2 b=0
+node $nam1 = Add i64x1 a=$acm1 b=$vm1
+node $sam1 = LocalSet i64x1 a=2 b=$nam1
+node $nim1 = Add i64x1 a=$im1 b=$om1
+node $sim1 = LocalSet i64x1 a=1 b=$nim1
+node $bkm1 = Br i64x1 a=0 b=0
+node $elm1 = End i64x1 a=0 b=0
+node $ebm1 = End i64x1 a=0 b=0
+node $clm1 = ChanClose i64x1 a=0 b=0
+node $jm1 = TaskJoin i64x1 a=$hm1 b=0
+node $rvm1 = LocalGet i64x1 a=2 b=0
+node $em1 = End i64x1 a=$rvm1 b=1
+
+node $fw2 = Func i64x1 a=2 b=0
+node $zw2 = ConstI64 i64x1 const_i64=0
+node $ow2 = ConstI64 i64x1 const_i64=1
+node $mw2 = ConstI64 i64x1 const_i64=-11
+node $bw2 = Block i64x1 a=0 b=0
+node $lw2 = Loop i64x1 a=0 b=0
+node $rw2 = ChanTryRecv i64x1 a=0 b=0
+node $cw2 = CmpEq maskx1 a=$rw2 b=$zw2
+node $biw2 = BrIf i64x1 a=$cw2 b=1
+node $agw2 = CmpEq maskx1 a=$rw2 b=$mw2
+node $bgw2 = BrIf i64x1 a=$agw2 b=0
+node $vw2 = ChanRecvVal i64x1 a=0 b=0
+node $ww2 = Add i64x1 a=$vw2 b=$ow2
+node $sw2 = ChanSend i64x1 a=1 b=$ww2
+node $bkw2 = Br i64x1 a=0 b=0
+node $elw2 = End i64x1 a=0 b=0
+node $ebw2 = End i64x1 a=0 b=0
+node $ew2 = End i64x1 a=$zw2 b=1
+
+node $fm3 = Func i64x1 a=3 b=0
+node $nm3 = LocalGet i64x1 a=0 b=0
+node $zm3 = ConstI64 i64x1 const_i64=0
+node $om3 = ConstI64 i64x1 const_i64=1
+node $mm3 = ConstI64 i64x1 const_i64=-11
+node $hm3 = TaskSpawn i64x1 a=2 b=none c=none
+node $ism3 = LocalSet i64x1 a=1 b=$zm3
+node $asm3 = LocalSet i64x1 a=2 b=$zm3
+node $bm3 = Block i64x1 a=0 b=0
+node $lm3 = Loop i64x1 a=0 b=0
+node $im3 = LocalGet i64x1 a=1 b=0
+node $dm3 = CmpEq maskx1 a=$im3 b=$nm3
+node $brm3 = BrIf i64x1 a=$dm3 b=1
+node $sm3 = ChanSend i64x1 a=0 b=$im3
+node $bwm3 = Block i64x1 a=0 b=0
+node $lwm3 = Loop i64x1 a=0 b=0
+node $rm3 = ChanTryRecv i64x1 a=1 b=0
+node $agm3 = CmpEq maskx1 a=$rm3 b=$mm3
+node $nagm3 = MaskNot maskx1 a=$agm3 b=0
+node $bgwm3 = BrIf i64x1 a=$nagm3 b=1
+node $bkwm3 = Br i64x1 a=0 b=0
+node $elwm3 = End i64x1 a=0 b=0
+node $ebwm3 = End i64x1 a=0 b=0
+node $vm3 = ChanRecvVal i64x1 a=0 b=0
+node $acm3 = LocalGet i64x1 a=2 b=0
+node $nam3 = Add i64x1 a=$acm3 b=$vm3
+node $sam3 = LocalSet i64x1 a=2 b=$nam3
+node $nim3 = Add i64x1 a=$im3 b=$om3
+node $sim3 = LocalSet i64x1 a=1 b=$nim3
+node $bkm3 = Br i64x1 a=0 b=0
+node $elm3 = End i64x1 a=0 b=0
+node $ebm3 = End i64x1 a=0 b=0
+node $clm3 = ChanClose i64x1 a=0 b=0
+node $jm3 = TaskJoin i64x1 a=$hm3 b=0
+node $rvm3 = LocalGet i64x1 a=2 b=0
+node $em3 = End i64x1 a=$rvm3 b=1

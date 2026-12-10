@@ -1,0 +1,19 @@
+cap NONE
+export region t.a 0
+export region t.b 1
+export func t::f 0
+c_export 0 func=0 sym="t_f" params=buf_mut(0),buf_mut(1),i64 ret=i64
+proof 1 rule=region_decl target=0 lo=0 hi=1024 witness=i64:plain
+proof 2 rule=region_decl target=1 lo=0 hi=1024 witness=f64:plain
+proof 3 rule=func_sig target=0 lo=1 hi=i64 witness=i64
+proof 4 rule=func_region_effect func=0 slot=0 pre=owned post=owned
+proof 5 rule=func_region_effect func=0 slot=1 pre=owned post=owned
+node $f0 = Func i64x1 a=0 b=0
+node $n = LocalGet i64x1 a=0 b=0
+node $k0 = ConstI64 i64x1 const_i64=0
+node $k5 = ConstI64 i64x1 const_i64=5
+node $x = Cast f64x1 a=$k5 b=0
+node $st = RegionStore f64x1 a=1 b=$k0 c=$x
+node $ld = RegionLoad i64x1 a=0 b=$k0
+node $e = End i64x1 a=$ld b=1
+output $f0

@@ -1,0 +1,279 @@
+cap NONE
+export region s.src 0
+export region s.f 1
+export region s.lo 2
+export region s.hi 3
+export func s::feed 0
+export func s::kern1 1
+export func s::pipe1 2
+export func s::kern6 3
+export func s::pipe6 4
+export func s::kern10 5
+export func s::pipe10 6
+c_export 0 func=0 sym="s_feed" params=buf_ro(0),buf_mut(1),i64 ret=i64
+c_export 1 func=1 sym="s_kern1" params=buf_mut(1),buf_mut(2),buf_mut(3),i64 ret=f64
+c_export 2 func=2 sym="s_pipe1" params=buf_ro(0),buf_mut(1),buf_mut(2),buf_mut(3),i64 ret=f64
+c_export 3 func=3 sym="s_kern6" params=buf_mut(1),buf_mut(2),buf_mut(3),i64 ret=f64
+c_export 4 func=4 sym="s_pipe6" params=buf_ro(0),buf_mut(1),buf_mut(2),buf_mut(3),i64 ret=f64
+c_export 5 func=5 sym="s_kern10" params=buf_mut(1),buf_mut(2),buf_mut(3),i64 ret=f64
+c_export 6 func=6 sym="s_pipe10" params=buf_ro(0),buf_mut(1),buf_mut(2),buf_mut(3),i64 ret=f64
+proof 1 rule=region_decl target=0 lo=0 hi=33554432 witness=i64:plain
+proof 2 rule=region_decl target=1 lo=0 hi=33554432 witness=f64:plain
+proof 3 rule=region_decl target=2 lo=0 hi=33554432 witness=f64:plain
+proof 4 rule=region_decl target=3 lo=0 hi=33554432 witness=f64:plain
+proof 5 rule=func_sig target=0 lo=1 hi=i64 witness=i64
+proof 6 rule=func_region_effect func=0 slot=0 pre=leased post=leased
+proof 7 rule=func_region_effect func=0 slot=1 pre=owned post=owned
+proof 8 rule=func_sig target=1 lo=1 hi=i64 witness=f64
+proof 9 rule=func_region_effect func=1 slot=1 pre=owned post=owned
+proof 10 rule=func_region_effect func=1 slot=2 pre=owned post=owned
+proof 11 rule=func_region_effect func=1 slot=3 pre=owned post=owned
+proof 12 rule=func_sig target=2 lo=1 hi=i64 witness=f64
+proof 13 rule=func_region_effect func=2 slot=0 pre=leased post=leased
+proof 14 rule=func_region_effect func=2 slot=1 pre=owned post=owned
+proof 15 rule=func_region_effect func=2 slot=2 pre=owned post=owned
+proof 16 rule=func_region_effect func=2 slot=3 pre=owned post=owned
+proof 17 rule=func_sig target=3 lo=1 hi=i64 witness=f64
+proof 18 rule=func_region_effect func=3 slot=1 pre=owned post=owned
+proof 19 rule=func_region_effect func=3 slot=2 pre=owned post=owned
+proof 20 rule=func_region_effect func=3 slot=3 pre=owned post=owned
+proof 21 rule=func_sig target=4 lo=1 hi=i64 witness=f64
+proof 22 rule=func_region_effect func=4 slot=0 pre=leased post=leased
+proof 23 rule=func_region_effect func=4 slot=1 pre=owned post=owned
+proof 24 rule=func_region_effect func=4 slot=2 pre=owned post=owned
+proof 25 rule=func_region_effect func=4 slot=3 pre=owned post=owned
+proof 26 rule=func_sig target=5 lo=1 hi=i64 witness=f64
+proof 27 rule=func_region_effect func=5 slot=1 pre=owned post=owned
+proof 28 rule=func_region_effect func=5 slot=2 pre=owned post=owned
+proof 29 rule=func_region_effect func=5 slot=3 pre=owned post=owned
+proof 30 rule=func_sig target=6 lo=1 hi=i64 witness=f64
+proof 31 rule=func_region_effect func=6 slot=0 pre=leased post=leased
+proof 32 rule=func_region_effect func=6 slot=1 pre=owned post=owned
+proof 33 rule=func_region_effect func=6 slot=2 pre=owned post=owned
+proof 34 rule=func_region_effect func=6 slot=3 pre=owned post=owned
+proof 35 rule=loop_bound target=0 lo=0 hi=64 witness=0
+proof 36 rule=loop_bound target=0 lo=0 hi=1000000 witness=0
+node $fn_0 = Func i64x1 a=0 b=0
+node $f0_1 = ConstI64 i64x1 const_i64=0
+node $f0_9 = ConstI64 i64x1 const_i64=999999
+node $f0_13 = ConstI64 i64x1 const_i64=1
+node $f0_24 = ConstI64 i64x1 const_i64=2
+node $f0_26 = ConstI64 i64x1 const_i64=65535
+node $f0_30 = ConstI64 i64x1 const_i64=16
+node $f0_36 = ConstI64 i64x1 const_i64=32
+node $f0_42 = ConstI64 i64x1 const_i64=48
+node $f0_46 = ConstI64 i64x1 const_i64=3
+node $f0_2 = LocalSet i64x1 a=1 b=$f0_1
+node $f0_3 = Block i64x1 a=0 b=0
+node $f0_4 = Loop i64x1 proof=35 a=0 b=0
+node $f0_5 = LocalSet i64x1 a=2 b=$f0_1
+node $f0_6 = Block i64x1 a=0 b=0
+node $f0_7 = Loop i64x1 proof=36 a=0 b=0
+node $f0_8 = LocalGet i64x1 a=2 b=0
+node $f0_10 = CmpLt maskx1 a=$f0_8 b=$f0_9
+node $f0_11 = MaskNot maskx1 a=$f0_10 b=0
+node $f0_12 = BrIf i64x1 a=$f0_11 b=1
+node $f0_14 = Add i64x1 a=$f0_8 b=$f0_13
+node $f0_15 = LocalSet i64x1 a=2 b=$f0_14
+node $f0_16 = LocalGet i64x1 a=1 b=0
+node $f0_17 = LocalGet i64x1 a=0 b=0
+node $f0_18 = CmpLt maskx1 a=$f0_16 b=$f0_17
+node $f0_19 = MaskNot maskx1 a=$f0_18 b=0
+node $f0_20 = If i64x1 a=$f0_19 b=0
+node $f0_21 = Return i64x1 a=$f0_1 b=0
+node $f0_22 = End i64x1 a=0 b=0
+node $f0_23 = RegionLoad i64x1 a=0 b=$f0_16
+node $f0_25 = Shl i64x1 a=$f0_16 b=$f0_24
+node $f0_27 = BitAnd i64x1 a=$f0_23 b=$f0_26
+node $f0_28 = Cast f64x1 a=$f0_27 b=0
+node $f0_29 = RegionStore f64x1 a=1 b=$f0_25 c=$f0_28
+node $f0_31 = ShrU i64x1 a=$f0_23 b=$f0_30
+node $f0_32 = BitAnd i64x1 a=$f0_31 b=$f0_26
+node $f0_33 = Cast f64x1 a=$f0_32 b=0
+node $f0_34 = Add i64x1 a=$f0_25 b=$f0_13
+node $f0_35 = RegionStore f64x1 a=1 b=$f0_34 c=$f0_33
+node $f0_37 = ShrU i64x1 a=$f0_23 b=$f0_36
+node $f0_38 = BitAnd i64x1 a=$f0_37 b=$f0_26
+node $f0_39 = Cast f64x1 a=$f0_38 b=0
+node $f0_40 = Add i64x1 a=$f0_25 b=$f0_24
+node $f0_41 = RegionStore f64x1 a=1 b=$f0_40 c=$f0_39
+node $f0_43 = ShrU i64x1 a=$f0_23 b=$f0_42
+node $f0_44 = BitAnd i64x1 a=$f0_43 b=$f0_26
+node $f0_45 = Cast f64x1 a=$f0_44 b=0
+node $f0_47 = Add i64x1 a=$f0_25 b=$f0_46
+node $f0_48 = RegionStore f64x1 a=1 b=$f0_47 c=$f0_45
+node $f0_49 = Add i64x1 a=$f0_16 b=$f0_13
+node $f0_50 = LocalSet i64x1 a=1 b=$f0_49
+node $f0_51 = Br i64x1 a=0 b=0
+node $f0_52 = End i64x1 a=0 b=0
+node $f0_53 = End i64x1 a=0 b=0
+node $f0_54 = Br i64x1 a=0 b=0
+node $f0_55 = End i64x1 a=0 b=0
+node $f0_56 = End i64x1 a=0 b=0
+node $f0_57 = End i64x1 a=$f0_1 b=1
+node $fn_1 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=1 b=0
+node $k1_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $k1_x = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$k1_n
+node $k1_inv = ConstF64 f64x4 const=0.00390625
+node $k1_m256 = ConstF64 f64x4 const=-256.0
+node $k1_one = ConstF64 f64x4 const=1.0
+node $k1_h0 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$k1_x b=$k1_inv
+node $k1_hi = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$k1_h0 b=0
+node $k1_lo = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$k1_hi b=$k1_m256 c=$k1_x
+node $k1_clo0 = ConstF64 f64x4 const=34.0
+node $k1_mlo0 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k1_lo b=$k1_clo0
+node $k1_slo = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$k1_mlo0 b=$k1_one
+node $k1_stlo = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=2 b=$k1_n c=$k1_slo
+node $k1_chi0 = ConstF64 f64x4 const=34.0
+node $k1_mhi0 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k1_hi b=$k1_chi0
+node $k1_shi = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$k1_mhi0 b=$k1_one
+node $k1_sthi = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=3 b=$k1_n c=$k1_shi
+node $k1_res = ConstF64 f64x1 const=0.0
+node $k1_ret = Return f64x1 a=$k1_res b=0
+node $k1_end = End i64x1 a=0 b=0
+node $fn_2 = Func f64x1 a=2 b=0
+node $p2_n = LocalGet i64x1 a=0 b=0
+node $p2_w = Call i64x1 a=0 b=$p2_n c=none
+node $p2_c4 = ConstI64 i64x1 const_i64=2
+node $p2_m = Shl i64x1 a=$p2_n b=$p2_c4
+node $p2_k = Call f64x1 a=1 b=$p2_m c=none
+node $p2_e = End f64x1 a=$p2_k b=1
+node $fn_3 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=3 b=0
+node $k3_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $k3_x = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$k3_n
+node $k3_inv = ConstF64 f64x4 const=0.00390625
+node $k3_m256 = ConstF64 f64x4 const=-256.0
+node $k3_one = ConstF64 f64x4 const=1.0
+node $k3_h0 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$k3_x b=$k3_inv
+node $k3_hi = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$k3_h0 b=0
+node $k3_lo = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$k3_hi b=$k3_m256 c=$k3_x
+node $k3_clo0 = ConstF64 f64x4 const=34.0
+node $k3_mlo0 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_lo b=$k3_clo0
+node $k3_clo1 = ConstF64 f64x4 const=92.0
+node $k3_mlo1 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_lo b=$k3_clo1
+node $k3_olo1 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_mlo0 b=$k3_mlo1
+node $k3_clo2 = ConstF64 f64x4 const=123.0
+node $k3_mlo2 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_lo b=$k3_clo2
+node $k3_olo2 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_olo1 b=$k3_mlo2
+node $k3_clo3 = ConstF64 f64x4 const=125.0
+node $k3_mlo3 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_lo b=$k3_clo3
+node $k3_olo3 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_olo2 b=$k3_mlo3
+node $k3_clo4 = ConstF64 f64x4 const=91.0
+node $k3_mlo4 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_lo b=$k3_clo4
+node $k3_olo4 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_olo3 b=$k3_mlo4
+node $k3_clo5 = ConstF64 f64x4 const=93.0
+node $k3_mlo5 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_lo b=$k3_clo5
+node $k3_olo5 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_olo4 b=$k3_mlo5
+node $k3_slo = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$k3_olo5 b=$k3_one
+node $k3_stlo = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=2 b=$k3_n c=$k3_slo
+node $k3_chi0 = ConstF64 f64x4 const=34.0
+node $k3_mhi0 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_hi b=$k3_chi0
+node $k3_chi1 = ConstF64 f64x4 const=92.0
+node $k3_mhi1 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_hi b=$k3_chi1
+node $k3_ohi1 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_mhi0 b=$k3_mhi1
+node $k3_chi2 = ConstF64 f64x4 const=123.0
+node $k3_mhi2 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_hi b=$k3_chi2
+node $k3_ohi2 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_ohi1 b=$k3_mhi2
+node $k3_chi3 = ConstF64 f64x4 const=125.0
+node $k3_mhi3 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_hi b=$k3_chi3
+node $k3_ohi3 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_ohi2 b=$k3_mhi3
+node $k3_chi4 = ConstF64 f64x4 const=91.0
+node $k3_mhi4 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_hi b=$k3_chi4
+node $k3_ohi4 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_ohi3 b=$k3_mhi4
+node $k3_chi5 = ConstF64 f64x4 const=93.0
+node $k3_mhi5 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_hi b=$k3_chi5
+node $k3_ohi5 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k3_ohi4 b=$k3_mhi5
+node $k3_shi = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$k3_ohi5 b=$k3_one
+node $k3_sthi = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=3 b=$k3_n c=$k3_shi
+node $k3_res = ConstF64 f64x1 const=0.0
+node $k3_ret = Return f64x1 a=$k3_res b=0
+node $k3_end = End i64x1 a=0 b=0
+node $fn_4 = Func f64x1 a=4 b=0
+node $p4_n = LocalGet i64x1 a=0 b=0
+node $p4_w = Call i64x1 a=0 b=$p4_n c=none
+node $p4_c4 = ConstI64 i64x1 const_i64=2
+node $p4_m = Shl i64x1 a=$p4_n b=$p4_c4
+node $p4_k = Call f64x1 a=3 b=$p4_m c=none
+node $p4_e = End f64x1 a=$p4_k b=1
+node $fn_5 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=5 b=0
+node $k5_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $k5_x = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$k5_n
+node $k5_inv = ConstF64 f64x4 const=0.00390625
+node $k5_m256 = ConstF64 f64x4 const=-256.0
+node $k5_one = ConstF64 f64x4 const=1.0
+node $k5_h0 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$k5_x b=$k5_inv
+node $k5_hi = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$k5_h0 b=0
+node $k5_lo = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$k5_hi b=$k5_m256 c=$k5_x
+node $k5_clo0 = ConstF64 f64x4 const=34.0
+node $k5_mlo0 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_lo b=$k5_clo0
+node $k5_clo1 = ConstF64 f64x4 const=92.0
+node $k5_mlo1 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_lo b=$k5_clo1
+node $k5_olo1 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_mlo0 b=$k5_mlo1
+node $k5_clo2 = ConstF64 f64x4 const=123.0
+node $k5_mlo2 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_lo b=$k5_clo2
+node $k5_olo2 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_olo1 b=$k5_mlo2
+node $k5_clo3 = ConstF64 f64x4 const=125.0
+node $k5_mlo3 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_lo b=$k5_clo3
+node $k5_olo3 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_olo2 b=$k5_mlo3
+node $k5_clo4 = ConstF64 f64x4 const=91.0
+node $k5_mlo4 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_lo b=$k5_clo4
+node $k5_olo4 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_olo3 b=$k5_mlo4
+node $k5_clo5 = ConstF64 f64x4 const=93.0
+node $k5_mlo5 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_lo b=$k5_clo5
+node $k5_olo5 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_olo4 b=$k5_mlo5
+node $k5_clo6 = ConstF64 f64x4 const=58.0
+node $k5_mlo6 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_lo b=$k5_clo6
+node $k5_olo6 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_olo5 b=$k5_mlo6
+node $k5_clo7 = ConstF64 f64x4 const=44.0
+node $k5_mlo7 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_lo b=$k5_clo7
+node $k5_olo7 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_olo6 b=$k5_mlo7
+node $k5_clo8 = ConstF64 f64x4 const=32.0
+node $k5_mlo8 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_lo b=$k5_clo8
+node $k5_olo8 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_olo7 b=$k5_mlo8
+node $k5_clo9 = ConstF64 f64x4 const=10.0
+node $k5_mlo9 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_lo b=$k5_clo9
+node $k5_olo9 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_olo8 b=$k5_mlo9
+node $k5_slo = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$k5_olo9 b=$k5_one
+node $k5_stlo = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=2 b=$k5_n c=$k5_slo
+node $k5_chi0 = ConstF64 f64x4 const=34.0
+node $k5_mhi0 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_hi b=$k5_chi0
+node $k5_chi1 = ConstF64 f64x4 const=92.0
+node $k5_mhi1 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_hi b=$k5_chi1
+node $k5_ohi1 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_mhi0 b=$k5_mhi1
+node $k5_chi2 = ConstF64 f64x4 const=123.0
+node $k5_mhi2 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_hi b=$k5_chi2
+node $k5_ohi2 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_ohi1 b=$k5_mhi2
+node $k5_chi3 = ConstF64 f64x4 const=125.0
+node $k5_mhi3 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_hi b=$k5_chi3
+node $k5_ohi3 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_ohi2 b=$k5_mhi3
+node $k5_chi4 = ConstF64 f64x4 const=91.0
+node $k5_mhi4 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_hi b=$k5_chi4
+node $k5_ohi4 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_ohi3 b=$k5_mhi4
+node $k5_chi5 = ConstF64 f64x4 const=93.0
+node $k5_mhi5 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_hi b=$k5_chi5
+node $k5_ohi5 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_ohi4 b=$k5_mhi5
+node $k5_chi6 = ConstF64 f64x4 const=58.0
+node $k5_mhi6 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_hi b=$k5_chi6
+node $k5_ohi6 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_ohi5 b=$k5_mhi6
+node $k5_chi7 = ConstF64 f64x4 const=44.0
+node $k5_mhi7 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_hi b=$k5_chi7
+node $k5_ohi7 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_ohi6 b=$k5_mhi7
+node $k5_chi8 = ConstF64 f64x4 const=32.0
+node $k5_mhi8 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_hi b=$k5_chi8
+node $k5_ohi8 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_ohi7 b=$k5_mhi8
+node $k5_chi9 = ConstF64 f64x4 const=10.0
+node $k5_mhi9 = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_hi b=$k5_chi9
+node $k5_ohi9 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$k5_ohi8 b=$k5_mhi9
+node $k5_shi = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$k5_ohi9 b=$k5_one
+node $k5_sthi = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=3 b=$k5_n c=$k5_shi
+node $k5_res = ConstF64 f64x1 const=0.0
+node $k5_ret = Return f64x1 a=$k5_res b=0
+node $k5_end = End i64x1 a=0 b=0
+node $fn_6 = Func f64x1 a=6 b=0
+node $p6_n = LocalGet i64x1 a=0 b=0
+node $p6_w = Call i64x1 a=0 b=$p6_n c=none
+node $p6_c4 = ConstI64 i64x1 const_i64=2
+node $p6_m = Shl i64x1 a=$p6_n b=$p6_c4
+node $p6_k = Call f64x1 a=5 b=$p6_m c=none
+node $p6_e = End f64x1 a=$p6_k b=1
+output $fn_6

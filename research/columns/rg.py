@@ -1,7 +1,7 @@
 # Tiny node-text emitter helper for Rul .rls IR (research/columns).
 class F:
     def __init__(self, fid, ret="i64x1", nargs=1):
-        self.fid, self.ret, self.n, self.lines, self.consts = fid, ret, 0, [], {}
+        self.fid, self.rett, self.n, self.lines, self.consts = fid, ret, 0, [], {}
         self.nargs = nargs
         self.p = f"f{fid}"
         self.head = f"node $fn_{fid} = Func {ret} a={fid} b=0"

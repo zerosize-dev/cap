@@ -1,0 +1,20 @@
+# T: can scalar code fill a BoolMask region 8 bytes at a time / can a kernel read it?
+cap NONE
+export region t.src 0
+export region t.bm 1
+export func t::fill 0
+c_export 0 func=0 sym="t_fill" params=buf_ro(0),i64 ret=i64
+proof 1 rule=region_decl target=0 lo=0 hi=33554432 witness=i64:plain
+proof 2 rule=region_decl target=1 lo=0 hi=33554432 witness=bool:plain
+proof 3 rule=func_sig target=0 lo=1 hi=i64 witness=i64
+proof 4 rule=func_region_effect func=0 slot=0 pre=leased post=leased
+proof 5 rule=func_region_effect func=0 slot=1 pre=owned post=owned
+node $fn_0 = Func i64x1 a=0 b=0
+node $n = LocalGet i64x1 a=0 b=0
+node $nn = RegionNew maskx1 a=1 b=$n
+node $z = ConstI64 i64x1 const_i64=0
+node $w = RegionLoad i64x1 a=0 b=$z
+node $m = CmpEq maskx1 a=$w b=$z
+node $s = RegionStore maskx1 a=1 b=$z c=$m
+node $e = End i64x1 a=$z b=1
+output $fn_0

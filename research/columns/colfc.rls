@@ -1,0 +1,34 @@
+cap NONE
+export region k.in 0
+export region k.out 1
+export func k::fc_sum 0
+export func k::fc_big 1
+c_export 0 func=0 sym="k_fc_sum" params=buf_ro(0),buf_mut(1),i64 ret=f64
+c_export 1 func=1 sym="k_fc_big" params=buf_ro(0),buf_mut(1),i64 ret=f64
+proof 1 rule=region_decl target=0 lo=0 hi=33554432 witness=f64:plain
+proof 2 rule=region_decl target=1 lo=0 hi=33554432 witness=f64:plain
+proof 3 rule=func_sig target=0 lo=1 hi=i64 witness=f64
+proof 4 rule=func_region_effect func=0 slot=0 pre=leased post=leased
+proof 5 rule=func_region_effect func=0 slot=1 pre=owned post=owned
+proof 6 rule=func_sig target=1 lo=1 hi=i64 witness=f64
+proof 7 rule=func_region_effect func=1 slot=0 pre=leased post=leased
+proof 8 rule=func_region_effect func=1 slot=1 pre=owned post=owned
+node $fn_0 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $f0_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $f0_x = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$f0_n
+node $f0_q = ConstF64 f64x4 const=5.0
+node $f0_m = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f0_x b=$f0_q
+node $f0_f = FilterCompact f64x4 fg=1 pol=simd proof=0 tok=pure a=$f0_m b=$f0_x
+node $f0_res = ReduceSum f64x1 fg=1 pol=simd proof=0 tok=pure a=$f0_f b=0
+node $f0_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f0_res b=0
+node $f0_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $fn_1 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=1 b=0
+node $f1_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $f1_x = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$f1_n
+node $f1_q = ConstF64 f64x4 const=34.0
+node $f1_m = CmpEq maskx4 fg=1 pol=simd proof=0 tok=pure a=$f1_x b=$f1_q
+node $f1_f = FilterCompact f64x4 fg=1 pol=simd proof=0 tok=pure a=$f1_m b=$f1_x
+node $f1_res = ReduceSum f64x1 fg=1 pol=simd proof=0 tok=pure a=$f1_f b=0
+node $f1_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f1_res b=0
+node $f1_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+output $fn_1
