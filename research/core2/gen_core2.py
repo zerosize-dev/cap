@@ -500,6 +500,20 @@ def build(opt):
                                     with b.if_(b.eq(G('dep'), 0)):
                                         b.ret(b.shl(G('t'), 1))
                                     err_at(pos, ERR_UNCLOSED)
+                            if opt.get('edef', 1):
+                                # an exponent right after a number: the fast number path stops before 'e'/'E'; re-parse the
+                                # previous NUMBER record with the generic parser (func 8) and continue after it
+                                with b.if_(b.mand(b.eq(b.bor(c, 32), 101), b.lt(0, G('t')))):
+                                    tp = b.sub(G('t'), 1)
+                                    ph = b.load(2, b.shl(tp, 1))
+                                    with b.if_(b.eq(b.shr(ph, 56), 7)):
+                                        p0 = b.band(ph, (1 << 48) - 1)
+                                        r = b.call(8, p0, tp)
+                                        with b.if_(b.lt(r, 0)):
+                                            err_at(p0, ERR_NUMBER)
+                                        with b.if_(b.lt(pos, r)):
+                                            S('pos', r)
+                                            b.br('AL')
                             err_at(pos, ERR_SYNTAX)
                     b.br('VL')
             b.br('OL')
@@ -631,6 +645,10 @@ def build11(opt):
     def isE(c):
         return b.eq(b.bor(c, 32), 101)
 
+    def chkE(c):          # exponent after the digits: handled by the generic parser (see 'edef' in parse)
+        if not opt.get('edef', 1):
+            b.brif(isE(c), 'SL')
+
     def byte_k(v, k):
         return b.band(b.shr(v, b.shl(k, 3)), 255)
 
@@ -693,7 +711,7 @@ def build11(opt):
             c0 = byte_k(u0, k0)
             with b.if_(b.mnot(b.eq(c0, 46))):
                 # ---- integer of k0 (1..7) digits ----
-                b.brif(isE(c0), 'SL')
+                chkE(c0)
                 with b.if_(lz):
                     b.brif(b.mnot(b.eq(k0, 1)), 'SL')
                     b.brif(b.eq(neg, 1), 'SL')
@@ -712,14 +730,14 @@ def build11(opt):
                 with b.if_(b.mnot(b.eq(nm0, 0))):
                     n = first_k(nm0)
                     b.brif(b.mnot(b.lt(k0, n)), 'SL')          # fc = n - k0 >= 1
-                    b.brif(isE(byte_k(m0, n)), 'SL')
+                    chkE(byte_k(m0, n))
                     conv(cascade(b.shl(xm0, b.shl(b.sub(8, n), 3))), n, b.sub(n, k0), b.add(b.add(pd, n), 1))
                 m1 = b.bor(b.shr(u1, 8), b.shl(b.shr(w2, sh), 56))
                 xm1 = b.bxor(m1, X30)
                 nm1 = nondigit(xm1)
                 with b.if_(b.mnot(b.eq(nm1, 0))):
                     k1 = first_k(nm1)
-                    b.brif(isE(byte_k(m1, k1)), 'SL')
+                    chkE(byte_k(m1, k1))
                     n = b.add(k1, 8)
                     conv(b.add(b.mul(cascade(xm0), pow10(k1)), tailpart(xm1, k1)), n, b.sub(n, k0), b.add(b.add(pd, n), 1))
                 # 16..19 digits
@@ -730,7 +748,7 @@ def build11(opt):
                 nm2 = nondigit(xm2)
                 k2 = first_k(nm2)
                 b.brif(b.gt(k2, 3), 'SL')
-                b.brif(isE(byte_k(m2, k2)), 'SL')
+                chkE(byte_k(m2, k2))
                 n = b.add(k2, 16)
                 w16 = b.add(b.mul(cascade(xm0), 100000000), cascade(xm1))
                 conv(b.add(b.mul(w16, pow10(k2)), tailpart(xm2, k2)), n, b.sub(n, k0), b.add(b.add(pd, n), 1))
@@ -745,7 +763,7 @@ def build11(opt):
         k1 = first_k(nd1)
         term = byte_k(u1, k1)
         b.brif(b.eq(term, 46), 'SL')
-        b.brif(isE(term), 'SL')
+        chkE(term)
         store_int(b.add(b.mul(cascade(x0), pow10(k1)), tailpart(x1, k1)), b.add(b.add(pd, 8), k1))
     slow = b.call(8, p0, t)
     b.finish(slow)

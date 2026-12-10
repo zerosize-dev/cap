@@ -102,6 +102,15 @@ elif EXTRACT == 'two':
     f.br(0)
     f.end(); f.end()
     f.end()
+elif EXTRACT == 'scat8':
+    f01 = f.shr(R, 7)
+    Pc = f.mul(f01, ONES)
+    Pex = f.sub(Pc, f01)
+    n = f.get(2)
+    for k in range(8):
+        slot = f.add(n, f.and_(f.shr(Pex, 8 * k), 255) if k else f.and_(Pex, 255))
+        f.store(2, slot, f.add(base, k))
+    f.set(2, f.add(n, f.shr(Pc, 56)))
 elif EXTRACT == 'loop':
     f.set(9, R); f.set(10, base)
     f.block(); f.loop("PROOF_LB")

@@ -14,6 +14,15 @@ export func k::db2 9
 export func k::db3 10
 export func k::db4 11
 export func k::db5 12
+export func k::flagA2 13
+export func k::flagA3 14
+export func k::flagB 15
+export func k::dd0 16
+export func k::dd1 17
+export func k::dd2 18
+export func k::dd3 19
+export func k::dd4 20
+export func k::dd5 21
 c_export 0 func=0 sym="k_copy" params=buf_ro(0),buf_mut(1),i64 ret=f64
 c_export 1 func=1 sym="k_flagA" params=buf_ro(0),buf_mut(1),i64 ret=f64
 c_export 2 func=2 sym="k_flag7" params=buf_ro(0),buf_mut(1),i64 ret=f64
@@ -27,6 +36,15 @@ c_export 9 func=9 sym="k_db2" params=buf_ro(0),buf_mut(1),i64 ret=f64
 c_export 10 func=10 sym="k_db3" params=buf_ro(0),buf_mut(1),i64 ret=f64
 c_export 11 func=11 sym="k_db4" params=buf_ro(0),buf_mut(1),i64 ret=f64
 c_export 12 func=12 sym="k_db5" params=buf_ro(0),buf_mut(1),i64 ret=f64
+c_export 13 func=13 sym="k_flagA2" params=buf_ro(0),buf_mut(1),i64 ret=f64
+c_export 14 func=14 sym="k_flagA3" params=buf_ro(0),buf_mut(1),i64 ret=f64
+c_export 15 func=15 sym="k_flagB" params=buf_ro(0),buf_mut(1),i64 ret=f64
+c_export 16 func=16 sym="k_dd0" params=buf_ro(0),buf_mut(1),i64 ret=f64
+c_export 17 func=17 sym="k_dd1" params=buf_ro(0),buf_mut(1),i64 ret=f64
+c_export 18 func=18 sym="k_dd2" params=buf_ro(0),buf_mut(1),i64 ret=f64
+c_export 19 func=19 sym="k_dd3" params=buf_ro(0),buf_mut(1),i64 ret=f64
+c_export 20 func=20 sym="k_dd4" params=buf_ro(0),buf_mut(1),i64 ret=f64
+c_export 21 func=21 sym="k_dd5" params=buf_ro(0),buf_mut(1),i64 ret=f64
 proof 1 rule=region_decl target=0 lo=0 hi=33554432 witness=f64:plain
 proof 2 rule=region_decl target=1 lo=0 hi=33554432 witness=f64:plain
 proof 3 rule=func_sig target=0 lo=1 hi=i64 witness=f64
@@ -68,6 +86,33 @@ proof 38 rule=func_region_effect func=11 slot=1 pre=owned post=owned
 proof 39 rule=func_sig target=12 lo=1 hi=i64 witness=f64
 proof 40 rule=func_region_effect func=12 slot=0 pre=leased post=leased
 proof 41 rule=func_region_effect func=12 slot=1 pre=owned post=owned
+proof 42 rule=func_sig target=13 lo=1 hi=i64 witness=f64
+proof 43 rule=func_region_effect func=13 slot=0 pre=leased post=leased
+proof 44 rule=func_region_effect func=13 slot=1 pre=owned post=owned
+proof 45 rule=func_sig target=14 lo=1 hi=i64 witness=f64
+proof 46 rule=func_region_effect func=14 slot=0 pre=leased post=leased
+proof 47 rule=func_region_effect func=14 slot=1 pre=owned post=owned
+proof 48 rule=func_sig target=15 lo=1 hi=i64 witness=f64
+proof 49 rule=func_region_effect func=15 slot=0 pre=leased post=leased
+proof 50 rule=func_region_effect func=15 slot=1 pre=owned post=owned
+proof 51 rule=func_sig target=16 lo=1 hi=i64 witness=f64
+proof 52 rule=func_region_effect func=16 slot=0 pre=leased post=leased
+proof 53 rule=func_region_effect func=16 slot=1 pre=owned post=owned
+proof 54 rule=func_sig target=17 lo=1 hi=i64 witness=f64
+proof 55 rule=func_region_effect func=17 slot=0 pre=leased post=leased
+proof 56 rule=func_region_effect func=17 slot=1 pre=owned post=owned
+proof 57 rule=func_sig target=18 lo=1 hi=i64 witness=f64
+proof 58 rule=func_region_effect func=18 slot=0 pre=leased post=leased
+proof 59 rule=func_region_effect func=18 slot=1 pre=owned post=owned
+proof 60 rule=func_sig target=19 lo=1 hi=i64 witness=f64
+proof 61 rule=func_region_effect func=19 slot=0 pre=leased post=leased
+proof 62 rule=func_region_effect func=19 slot=1 pre=owned post=owned
+proof 63 rule=func_sig target=20 lo=1 hi=i64 witness=f64
+proof 64 rule=func_region_effect func=20 slot=0 pre=leased post=leased
+proof 65 rule=func_region_effect func=20 slot=1 pre=owned post=owned
+proof 66 rule=func_sig target=21 lo=1 hi=i64 witness=f64
+proof 67 rule=func_region_effect func=21 slot=0 pre=leased post=leased
+proof 68 rule=func_region_effect func=21 slot=1 pre=owned post=owned
 node $fn_0 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
 node $f0_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
 node $f0_v1 = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$f0_n
@@ -530,4 +575,430 @@ node $f12_v35 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f1
 node $f12_v36 = ConstF64 f64x1 const=0.0
 node $f12_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f12_v36 b=0
 node $f12_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
-output $fn_12
+node $fn_13 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=13 b=0
+node $f13_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $f13_v1 = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$f13_n
+node $f13_v2 = ConstF64 f64x4 const=1.4916681462400412e-154
+node $f13_v3 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v1 b=$f13_v2
+node $f13_v4 = ConstF64 f64x4 const=6.406665904585923e-145
+node $f13_v5 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v1 b=$f13_v4
+node $f13_v6 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v3 b=$f13_v5
+node $f13_v7 = ConstF64 f64x4 const=4.19867256722943e-140
+node $f13_v8 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v1 b=$f13_v7
+node $f13_v9 = ConstF64 f64x4 const=1.4536774485912138e+135
+node $f13_v10 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v1 b=$f13_v9
+node $f13_v11 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v8 b=$f13_v10
+node $f13_v12 = ConstF64 f64x4 const=9.526820527087378e+139
+node $f13_v13 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v1 b=$f13_v12
+node $f13_v14 = ConstF64 f64x4 const=inf
+node $f13_v15 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v1 b=$f13_v14
+node $f13_v16 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v13 b=$f13_v15
+node $f13_v17 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v6 b=$f13_v11
+node $f13_v18 = MaskOr maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v17 b=$f13_v16
+node $f13_v19 = ConstF64 f64x4 const=1.4916681462400413e-154
+node $f13_v20 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v1 b=$f13_v19
+node $f13_v21 = ConstF64 f64x4 const=3.552713678800502e-15
+node $f13_v22 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v20 b=$f13_v21
+node $f13_v23 = ConstF64 f64x4 const=0.9999999999999999
+node $f13_v24 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v22 b=$f13_v23
+node $f13_v25 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v22 b=$f13_v24
+node $f13_v26 = Div f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v20 b=$f13_v25
+node $f13_v27 = ConstF64 f64x4 const=3.552713678800501e-15
+node $f13_v28 = ConstF64 f64x4 const=-4538921977389088.0
+node $f13_v29 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v26 b=$f13_v27 c=$f13_v28
+node $f13_v30 = ConstF64 f64x4 const=0.00390625
+node $f13_v31 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v29 b=$f13_v30
+node $f13_v32 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v31 b=0
+node $f13_v33 = ConstF64 f64x4 const=1.52587890625e-05
+node $f13_v34 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v29 b=$f13_v33
+node $f13_v35 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v34 b=0
+node $f13_v36 = ConstF64 f64x4 const=5.960464477539063e-08
+node $f13_v37 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v29 b=$f13_v36
+node $f13_v38 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v37 b=0
+node $f13_v39 = ConstF64 f64x4 const=2.3283064365386963e-10
+node $f13_v40 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v29 b=$f13_v39
+node $f13_v41 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v40 b=0
+node $f13_v42 = ConstF64 f64x4 const=9.094947017729282e-13
+node $f13_v43 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v29 b=$f13_v42
+node $f13_v44 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v43 b=0
+node $f13_v45 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v29 b=$f13_v27
+node $f13_v46 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v45 b=0
+node $f13_v47 = ConstF64 f64x4 const=-256.0
+node $f13_v48 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v32 b=$f13_v47 c=$f13_v29
+node $f13_v49 = ConstF64 f64x4 const=62.0
+node $f13_v50 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v48 b=$f13_v49
+node $f13_v51 = ConstF64 f64x4 const=120.0
+node $f13_v52 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v48 b=$f13_v50 c=$f13_v51
+node $f13_v53 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v35 b=$f13_v47 c=$f13_v32
+node $f13_v54 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v53 b=$f13_v49
+node $f13_v55 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v53 b=$f13_v54 c=$f13_v51
+node $f13_v56 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v52 b=$f13_v55
+node $f13_v57 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v48 b=$f13_v53
+node $f13_v58 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v38 b=$f13_v47 c=$f13_v35
+node $f13_v59 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v58 b=$f13_v49
+node $f13_v60 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v58 b=$f13_v59 c=$f13_v51
+node $f13_v61 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v56 b=$f13_v60
+node $f13_v62 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v57 b=$f13_v58
+node $f13_v63 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v41 b=$f13_v47 c=$f13_v38
+node $f13_v64 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v63 b=$f13_v49
+node $f13_v65 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v63 b=$f13_v64 c=$f13_v51
+node $f13_v66 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v61 b=$f13_v65
+node $f13_v67 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v62 b=$f13_v63
+node $f13_v68 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v44 b=$f13_v47 c=$f13_v41
+node $f13_v69 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v68 b=$f13_v49
+node $f13_v70 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v68 b=$f13_v69 c=$f13_v51
+node $f13_v71 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v66 b=$f13_v70
+node $f13_v72 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v67 b=$f13_v68
+node $f13_v73 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v46 b=$f13_v47 c=$f13_v44
+node $f13_v74 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v73 b=$f13_v49
+node $f13_v75 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v73 b=$f13_v74 c=$f13_v51
+node $f13_v76 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v71 b=$f13_v75
+node $f13_v77 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v72 b=$f13_v73
+node $f13_v78 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v76 b=$f13_v76
+node $f13_v79 = ConstF64 f64x4 const=0.0
+node $f13_v80 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v78 b=$f13_v79
+node $f13_v81 = ConstF64 f64x4 const=95.5
+node $f13_v82 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v77 b=$f13_v81
+node $f13_v83 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v80 b=$f13_v82
+node $f13_v84 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f13_v18 b=$f13_v83
+node $f13_v85 = ConstF64 f64x4 const=1.0
+node $f13_v86 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f13_v84 b=$f13_v85
+node $f13_v87 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f13_n c=$f13_v86
+node $f13_v88 = ConstF64 f64x1 const=0.0
+node $f13_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f13_v88 b=0
+node $f13_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $fn_14 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=14 b=0
+node $f14_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $f14_v1 = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$f14_n
+node $f14_v2 = ConstF64 f64x4 const=1.4916681462400412e-154
+node $f14_v3 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f14_v1 b=$f14_v2
+node $f14_v4 = ConstF64 f64x4 const=2.099368316944238e-140
+node $f14_v5 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v1 b=$f14_v4
+node $f14_v6 = Abs f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v5 b=0
+node $f14_v7 = ConstF64 f64x4 const=2.0993042502851923e-140
+node $f14_v8 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f14_v6 b=$f14_v7
+node $f14_v9 = ConstF64 f64x4 const=4.763482947416119e+139
+node $f14_v10 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v1 b=$f14_v9
+node $f14_v11 = Abs f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v10 b=0
+node $f14_v12 = ConstF64 f64x4 const=4.76333757967126e+139
+node $f14_v13 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f14_v11 b=$f14_v12
+node $f14_v14 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f14_v8 b=$f14_v13
+node $f14_v15 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f14_v3 b=$f14_v14
+node $f14_v16 = ConstF64 f64x4 const=1.4916681462400413e-154
+node $f14_v17 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v1 b=$f14_v16
+node $f14_v18 = ConstF64 f64x4 const=3.552713678800502e-15
+node $f14_v19 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v17 b=$f14_v18
+node $f14_v20 = ConstF64 f64x4 const=0.9999999999999999
+node $f14_v21 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v19 b=$f14_v20
+node $f14_v22 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v19 b=$f14_v21
+node $f14_v23 = Div f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v17 b=$f14_v22
+node $f14_v24 = ConstF64 f64x4 const=3.552713678800501e-15
+node $f14_v25 = ConstF64 f64x4 const=-4538921977389088.0
+node $f14_v26 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v23 b=$f14_v24 c=$f14_v25
+node $f14_v27 = ConstF64 f64x4 const=0.00390625
+node $f14_v28 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v26 b=$f14_v27
+node $f14_v29 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v28 b=0
+node $f14_v30 = ConstF64 f64x4 const=1.52587890625e-05
+node $f14_v31 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v26 b=$f14_v30
+node $f14_v32 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v31 b=0
+node $f14_v33 = ConstF64 f64x4 const=5.960464477539063e-08
+node $f14_v34 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v26 b=$f14_v33
+node $f14_v35 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v34 b=0
+node $f14_v36 = ConstF64 f64x4 const=2.3283064365386963e-10
+node $f14_v37 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v26 b=$f14_v36
+node $f14_v38 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v37 b=0
+node $f14_v39 = ConstF64 f64x4 const=9.094947017729282e-13
+node $f14_v40 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v26 b=$f14_v39
+node $f14_v41 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v40 b=0
+node $f14_v42 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v26 b=$f14_v24
+node $f14_v43 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v42 b=0
+node $f14_v44 = ConstF64 f64x4 const=-256.0
+node $f14_v45 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v29 b=$f14_v44 c=$f14_v26
+node $f14_v46 = ConstF64 f64x4 const=62.0
+node $f14_v47 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v45 b=$f14_v46
+node $f14_v48 = ConstF64 f64x4 const=120.0
+node $f14_v49 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v45 b=$f14_v47 c=$f14_v48
+node $f14_v50 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v32 b=$f14_v44 c=$f14_v29
+node $f14_v51 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v50 b=$f14_v46
+node $f14_v52 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v50 b=$f14_v51 c=$f14_v48
+node $f14_v53 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v49 b=$f14_v52
+node $f14_v54 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v45 b=$f14_v50
+node $f14_v55 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v35 b=$f14_v44 c=$f14_v32
+node $f14_v56 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v55 b=$f14_v46
+node $f14_v57 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v55 b=$f14_v56 c=$f14_v48
+node $f14_v58 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v53 b=$f14_v57
+node $f14_v59 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v54 b=$f14_v55
+node $f14_v60 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v38 b=$f14_v44 c=$f14_v35
+node $f14_v61 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v60 b=$f14_v46
+node $f14_v62 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v60 b=$f14_v61 c=$f14_v48
+node $f14_v63 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v58 b=$f14_v62
+node $f14_v64 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v59 b=$f14_v60
+node $f14_v65 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v41 b=$f14_v44 c=$f14_v38
+node $f14_v66 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v65 b=$f14_v46
+node $f14_v67 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v65 b=$f14_v66 c=$f14_v48
+node $f14_v68 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v63 b=$f14_v67
+node $f14_v69 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v64 b=$f14_v65
+node $f14_v70 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v43 b=$f14_v44 c=$f14_v41
+node $f14_v71 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v70 b=$f14_v46
+node $f14_v72 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v70 b=$f14_v71 c=$f14_v48
+node $f14_v73 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v68 b=$f14_v72
+node $f14_v74 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v69 b=$f14_v70
+node $f14_v75 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v73 b=$f14_v73
+node $f14_v76 = ConstF64 f64x4 const=0.0
+node $f14_v77 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f14_v75 b=$f14_v76
+node $f14_v78 = ConstF64 f64x4 const=95.5
+node $f14_v79 = CmpLt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f14_v74 b=$f14_v78
+node $f14_v80 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f14_v77 b=$f14_v79
+node $f14_v81 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f14_v15 b=$f14_v80
+node $f14_v82 = ConstF64 f64x4 const=1.0
+node $f14_v83 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f14_v81 b=$f14_v82
+node $f14_v84 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f14_n c=$f14_v83
+node $f14_v85 = ConstF64 f64x1 const=0.0
+node $f14_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f14_v85 b=0
+node $f14_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $fn_15 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=15 b=0
+node $f15_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $f15_v1 = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$f15_n
+node $f15_v2 = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f15_n
+node $f15_v3 = ConstF64 f64x4 const=1.4916681462400412e-154
+node $f15_v4 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f15_v1 b=$f15_v3
+node $f15_v5 = ConstF64 f64x4 const=2.099368316944238e-140
+node $f15_v6 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f15_v1 b=$f15_v5
+node $f15_v7 = Abs f64x4 fg=1 pol=simd proof=0 tok=pure a=$f15_v6 b=0
+node $f15_v8 = ConstF64 f64x4 const=2.0993042502851923e-140
+node $f15_v9 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f15_v7 b=$f15_v8
+node $f15_v10 = ConstF64 f64x4 const=4.763482947416119e+139
+node $f15_v11 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f15_v1 b=$f15_v10
+node $f15_v12 = Abs f64x4 fg=1 pol=simd proof=0 tok=pure a=$f15_v11 b=0
+node $f15_v13 = ConstF64 f64x4 const=4.76333757967126e+139
+node $f15_v14 = CmpGt maskx4 fg=1 pol=simd proof=0 tok=pure a=$f15_v12 b=$f15_v13
+node $f15_v15 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f15_v9 b=$f15_v14
+node $f15_v16 = MaskAnd maskx4 fg=1 pol=simd proof=0 tok=pure a=$f15_v4 b=$f15_v15
+node $f15_v17 = SelectZero f64x4 fg=1 pol=simd proof=0 tok=pure a=$f15_v16 b=$f15_v2
+node $f15_v18 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f15_n c=$f15_v17
+node $f15_v19 = ConstF64 f64x1 const=0.0
+node $f15_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f15_v19 b=0
+node $f15_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $fn_16 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=16 b=0
+node $f16_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $f16_v1 = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$f16_n
+node $f16_v2 = ConstF64 f64x4 const=1.4916681462400413e-154
+node $f16_v3 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v1 b=$f16_v2
+node $f16_v4 = ConstF64 f64x4 const=3.552713678800502e-15
+node $f16_v5 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v3 b=$f16_v4
+node $f16_v6 = ConstF64 f64x4 const=0.9999999999999999
+node $f16_v7 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v5 b=$f16_v6
+node $f16_v8 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v5 b=$f16_v7
+node $f16_v9 = Div f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v3 b=$f16_v8
+node $f16_v10 = ConstF64 f64x4 const=3.552713678800501e-15
+node $f16_v11 = ConstF64 f64x4 const=-4538921977389088.0
+node $f16_v12 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v9 b=$f16_v10 c=$f16_v11
+node $f16_v13 = ConstF64 f64x4 const=0.00390625
+node $f16_v14 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v12 b=$f16_v13
+node $f16_v15 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v14 b=0
+node $f16_v16 = ConstF64 f64x4 const=1.52587890625e-05
+node $f16_v17 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v12 b=$f16_v16
+node $f16_v18 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v17 b=0
+node $f16_v19 = ConstF64 f64x4 const=5.960464477539063e-08
+node $f16_v20 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v12 b=$f16_v19
+node $f16_v21 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v20 b=0
+node $f16_v22 = ConstF64 f64x4 const=2.3283064365386963e-10
+node $f16_v23 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v12 b=$f16_v22
+node $f16_v24 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v23 b=0
+node $f16_v25 = ConstF64 f64x4 const=9.094947017729282e-13
+node $f16_v26 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v12 b=$f16_v25
+node $f16_v27 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v26 b=0
+node $f16_v28 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v12 b=$f16_v10
+node $f16_v29 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v28 b=0
+node $f16_v30 = ConstF64 f64x4 const=-256.0
+node $f16_v31 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f16_v15 b=$f16_v30 c=$f16_v12
+node $f16_v32 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f16_n c=$f16_v31
+node $f16_v33 = ConstF64 f64x1 const=0.0
+node $f16_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f16_v33 b=0
+node $f16_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $fn_17 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=17 b=0
+node $f17_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $f17_v1 = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$f17_n
+node $f17_v2 = ConstF64 f64x4 const=1.4916681462400413e-154
+node $f17_v3 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v1 b=$f17_v2
+node $f17_v4 = ConstF64 f64x4 const=3.552713678800502e-15
+node $f17_v5 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v3 b=$f17_v4
+node $f17_v6 = ConstF64 f64x4 const=0.9999999999999999
+node $f17_v7 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v5 b=$f17_v6
+node $f17_v8 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v5 b=$f17_v7
+node $f17_v9 = Div f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v3 b=$f17_v8
+node $f17_v10 = ConstF64 f64x4 const=3.552713678800501e-15
+node $f17_v11 = ConstF64 f64x4 const=-4538921977389088.0
+node $f17_v12 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v9 b=$f17_v10 c=$f17_v11
+node $f17_v13 = ConstF64 f64x4 const=0.00390625
+node $f17_v14 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v12 b=$f17_v13
+node $f17_v15 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v14 b=0
+node $f17_v16 = ConstF64 f64x4 const=1.52587890625e-05
+node $f17_v17 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v12 b=$f17_v16
+node $f17_v18 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v17 b=0
+node $f17_v19 = ConstF64 f64x4 const=5.960464477539063e-08
+node $f17_v20 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v12 b=$f17_v19
+node $f17_v21 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v20 b=0
+node $f17_v22 = ConstF64 f64x4 const=2.3283064365386963e-10
+node $f17_v23 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v12 b=$f17_v22
+node $f17_v24 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v23 b=0
+node $f17_v25 = ConstF64 f64x4 const=9.094947017729282e-13
+node $f17_v26 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v12 b=$f17_v25
+node $f17_v27 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v26 b=0
+node $f17_v28 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v12 b=$f17_v10
+node $f17_v29 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v28 b=0
+node $f17_v30 = ConstF64 f64x4 const=-256.0
+node $f17_v31 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f17_v18 b=$f17_v30 c=$f17_v15
+node $f17_v32 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f17_n c=$f17_v31
+node $f17_v33 = ConstF64 f64x1 const=0.0
+node $f17_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f17_v33 b=0
+node $f17_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $fn_18 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=18 b=0
+node $f18_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $f18_v1 = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$f18_n
+node $f18_v2 = ConstF64 f64x4 const=1.4916681462400413e-154
+node $f18_v3 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v1 b=$f18_v2
+node $f18_v4 = ConstF64 f64x4 const=3.552713678800502e-15
+node $f18_v5 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v3 b=$f18_v4
+node $f18_v6 = ConstF64 f64x4 const=0.9999999999999999
+node $f18_v7 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v5 b=$f18_v6
+node $f18_v8 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v5 b=$f18_v7
+node $f18_v9 = Div f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v3 b=$f18_v8
+node $f18_v10 = ConstF64 f64x4 const=3.552713678800501e-15
+node $f18_v11 = ConstF64 f64x4 const=-4538921977389088.0
+node $f18_v12 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v9 b=$f18_v10 c=$f18_v11
+node $f18_v13 = ConstF64 f64x4 const=0.00390625
+node $f18_v14 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v12 b=$f18_v13
+node $f18_v15 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v14 b=0
+node $f18_v16 = ConstF64 f64x4 const=1.52587890625e-05
+node $f18_v17 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v12 b=$f18_v16
+node $f18_v18 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v17 b=0
+node $f18_v19 = ConstF64 f64x4 const=5.960464477539063e-08
+node $f18_v20 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v12 b=$f18_v19
+node $f18_v21 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v20 b=0
+node $f18_v22 = ConstF64 f64x4 const=2.3283064365386963e-10
+node $f18_v23 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v12 b=$f18_v22
+node $f18_v24 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v23 b=0
+node $f18_v25 = ConstF64 f64x4 const=9.094947017729282e-13
+node $f18_v26 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v12 b=$f18_v25
+node $f18_v27 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v26 b=0
+node $f18_v28 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v12 b=$f18_v10
+node $f18_v29 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v28 b=0
+node $f18_v30 = ConstF64 f64x4 const=-256.0
+node $f18_v31 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f18_v21 b=$f18_v30 c=$f18_v18
+node $f18_v32 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f18_n c=$f18_v31
+node $f18_v33 = ConstF64 f64x1 const=0.0
+node $f18_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f18_v33 b=0
+node $f18_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $fn_19 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=19 b=0
+node $f19_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $f19_v1 = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$f19_n
+node $f19_v2 = ConstF64 f64x4 const=1.4916681462400413e-154
+node $f19_v3 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v1 b=$f19_v2
+node $f19_v4 = ConstF64 f64x4 const=3.552713678800502e-15
+node $f19_v5 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v3 b=$f19_v4
+node $f19_v6 = ConstF64 f64x4 const=0.9999999999999999
+node $f19_v7 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v5 b=$f19_v6
+node $f19_v8 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v5 b=$f19_v7
+node $f19_v9 = Div f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v3 b=$f19_v8
+node $f19_v10 = ConstF64 f64x4 const=3.552713678800501e-15
+node $f19_v11 = ConstF64 f64x4 const=-4538921977389088.0
+node $f19_v12 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v9 b=$f19_v10 c=$f19_v11
+node $f19_v13 = ConstF64 f64x4 const=0.00390625
+node $f19_v14 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v12 b=$f19_v13
+node $f19_v15 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v14 b=0
+node $f19_v16 = ConstF64 f64x4 const=1.52587890625e-05
+node $f19_v17 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v12 b=$f19_v16
+node $f19_v18 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v17 b=0
+node $f19_v19 = ConstF64 f64x4 const=5.960464477539063e-08
+node $f19_v20 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v12 b=$f19_v19
+node $f19_v21 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v20 b=0
+node $f19_v22 = ConstF64 f64x4 const=2.3283064365386963e-10
+node $f19_v23 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v12 b=$f19_v22
+node $f19_v24 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v23 b=0
+node $f19_v25 = ConstF64 f64x4 const=9.094947017729282e-13
+node $f19_v26 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v12 b=$f19_v25
+node $f19_v27 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v26 b=0
+node $f19_v28 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v12 b=$f19_v10
+node $f19_v29 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v28 b=0
+node $f19_v30 = ConstF64 f64x4 const=-256.0
+node $f19_v31 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f19_v24 b=$f19_v30 c=$f19_v21
+node $f19_v32 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f19_n c=$f19_v31
+node $f19_v33 = ConstF64 f64x1 const=0.0
+node $f19_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f19_v33 b=0
+node $f19_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $fn_20 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=20 b=0
+node $f20_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $f20_v1 = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$f20_n
+node $f20_v2 = ConstF64 f64x4 const=1.4916681462400413e-154
+node $f20_v3 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v1 b=$f20_v2
+node $f20_v4 = ConstF64 f64x4 const=3.552713678800502e-15
+node $f20_v5 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v3 b=$f20_v4
+node $f20_v6 = ConstF64 f64x4 const=0.9999999999999999
+node $f20_v7 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v5 b=$f20_v6
+node $f20_v8 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v5 b=$f20_v7
+node $f20_v9 = Div f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v3 b=$f20_v8
+node $f20_v10 = ConstF64 f64x4 const=3.552713678800501e-15
+node $f20_v11 = ConstF64 f64x4 const=-4538921977389088.0
+node $f20_v12 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v9 b=$f20_v10 c=$f20_v11
+node $f20_v13 = ConstF64 f64x4 const=0.00390625
+node $f20_v14 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v12 b=$f20_v13
+node $f20_v15 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v14 b=0
+node $f20_v16 = ConstF64 f64x4 const=1.52587890625e-05
+node $f20_v17 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v12 b=$f20_v16
+node $f20_v18 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v17 b=0
+node $f20_v19 = ConstF64 f64x4 const=5.960464477539063e-08
+node $f20_v20 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v12 b=$f20_v19
+node $f20_v21 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v20 b=0
+node $f20_v22 = ConstF64 f64x4 const=2.3283064365386963e-10
+node $f20_v23 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v12 b=$f20_v22
+node $f20_v24 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v23 b=0
+node $f20_v25 = ConstF64 f64x4 const=9.094947017729282e-13
+node $f20_v26 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v12 b=$f20_v25
+node $f20_v27 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v26 b=0
+node $f20_v28 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v12 b=$f20_v10
+node $f20_v29 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v28 b=0
+node $f20_v30 = ConstF64 f64x4 const=-256.0
+node $f20_v31 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f20_v27 b=$f20_v30 c=$f20_v24
+node $f20_v32 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f20_n c=$f20_v31
+node $f20_v33 = ConstF64 f64x1 const=0.0
+node $f20_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f20_v33 b=0
+node $f20_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $fn_21 = Func f64x1 fg=0 pol=l1 proof=0 tok=pure a=21 b=0
+node $f21_n = LocalGet i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+node $f21_v1 = RegionColumn f64x4 fg=1 pol=simd proof=0 tok=pure a=0 b=$f21_n
+node $f21_v2 = ConstF64 f64x4 const=1.4916681462400413e-154
+node $f21_v3 = Max f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v1 b=$f21_v2
+node $f21_v4 = ConstF64 f64x4 const=3.552713678800502e-15
+node $f21_v5 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v3 b=$f21_v4
+node $f21_v6 = ConstF64 f64x4 const=0.9999999999999999
+node $f21_v7 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v5 b=$f21_v6
+node $f21_v8 = Sub f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v5 b=$f21_v7
+node $f21_v9 = Div f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v3 b=$f21_v8
+node $f21_v10 = ConstF64 f64x4 const=3.552713678800501e-15
+node $f21_v11 = ConstF64 f64x4 const=-4538921977389088.0
+node $f21_v12 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v9 b=$f21_v10 c=$f21_v11
+node $f21_v13 = ConstF64 f64x4 const=0.00390625
+node $f21_v14 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v12 b=$f21_v13
+node $f21_v15 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v14 b=0
+node $f21_v16 = ConstF64 f64x4 const=1.52587890625e-05
+node $f21_v17 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v12 b=$f21_v16
+node $f21_v18 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v17 b=0
+node $f21_v19 = ConstF64 f64x4 const=5.960464477539063e-08
+node $f21_v20 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v12 b=$f21_v19
+node $f21_v21 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v20 b=0
+node $f21_v22 = ConstF64 f64x4 const=2.3283064365386963e-10
+node $f21_v23 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v12 b=$f21_v22
+node $f21_v24 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v23 b=0
+node $f21_v25 = ConstF64 f64x4 const=9.094947017729282e-13
+node $f21_v26 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v12 b=$f21_v25
+node $f21_v27 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v26 b=0
+node $f21_v28 = Mul f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v12 b=$f21_v10
+node $f21_v29 = Floor f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v28 b=0
+node $f21_v30 = ConstF64 f64x4 const=-256.0
+node $f21_v31 = Fma f64x4 fg=1 pol=simd proof=0 tok=pure a=$f21_v29 b=$f21_v30 c=$f21_v27
+node $f21_v32 = RegionColumnStore f64x4 fg=1 pol=simd proof=0 tok=pure a=1 b=$f21_n c=$f21_v31
+node $f21_v33 = ConstF64 f64x1 const=0.0
+node $f21_ret = Return f64x1 fg=0 pol=l1 proof=0 tok=pure a=$f21_v33 b=0
+node $f21_end = End i64x1 fg=0 pol=l1 proof=0 tok=pure a=0 b=0
+output $fn_21

@@ -63,8 +63,68 @@ def copyk(fid):
 def norm_only(fid):  # cost of normalization alone
     k=K(fid); v=k.load(0); k.store(1,normalize(k,v)); k.finish(); return k
 
+
+KSUB = float(0x202020202020)
+DMIN = b2d(T(0x20))
+def normalize2(k, v):
+    """clamped (no denormals), exact m' = m - 0x202020202020 (can be negative) """
+    v = k.mx(v, k.c(DMIN))
+    q = k.mul(v, k.c(PHI)); r = k.mul(q, k.c(ONEMU)); U = k.sub(q, r)
+    t = k.div(v, U)
+    return k.fma(t, k.c(2.0**-48), k.c(-(2.0**52)-KSUB))
+
+def quiet7b(k, v):
+    a = k.gt(v, k.c(b2d(T(0x20)-1)))
+    r = []
+    for cc in (0x22, 0x5C):
+        lo, hi = b2d(T(cc)), b2d(T(cc+1))
+        mid, hw = (lo+hi)/2, (hi-lo)/2          # exact: hi = 2^16 lo
+        r.append(k.gt(k.abs_(k.sub(v, k.c(mid))), k.c(hw)))
+    return k.mand(a,k.mand(r[0],r[1]))
+
+def flagA2(fid):
+    k=K(fid); v=k.load(0)
+    q7=quiet7(k,v)
+    m=normalize2(k,v)
+    f=[m]; 
+    for j in range(1,7): f.append(k.floor(k.mul(m,k.c(2.0**(-8*j)))))
+    P=None; mx=None
+    for j in range(6):
+        d=k.fma(f[j+1],k.c(-256.0),f[j])
+        Q=k.fma(d,k.sub(d,k.c(62.0)),k.c(120.0))
+        P=Q if P is None else k.mul(P,Q)
+        mx=d if mx is None else k.mx(mx,d)
+    qm=k.mand(k.gt(k.mul(P,P),k.c(0.0)), k.lt(mx,k.c(95.5)))
+    k.store(1,k.sel(k.mand(q7,qm),k.c(1.0))); k.finish(); return k
+
+def flagA3(fid):  # as A2 but abs-distance byte7 test
+    k=K(fid); v=k.load(0)
+    q7=quiet7b(k,v)
+    m=normalize2(k,v)
+    f=[m]
+    for j in range(1,7): f.append(k.floor(k.mul(m,k.c(2.0**(-8*j)))))
+    P=None; mx=None
+    for j in range(6):
+        d=k.fma(f[j+1],k.c(-256.0),f[j])
+        Q=k.fma(d,k.sub(d,k.c(62.0)),k.c(120.0))
+        P=Q if P is None else k.mul(P,Q)
+        mx=d if mx is None else k.mx(mx,d)
+    qm=k.mand(k.gt(k.mul(P,P),k.c(0.0)), k.lt(mx,k.c(95.5)))
+    k.store(1,k.sel(k.mand(q7,qm),k.c(1.0))); k.finish(); return k
+
+def flagB(fid):   # in place: slot1[k] &= quiet7(window k at +7 bytes)   (slot1 = FA + 8 bytes)
+    k=K(fid); v=k.load(0); old=k.load(1)
+    k.store(1,k.sel(quiet7b(k,v),old)); k.finish(); return k
+
+def dbgd(fid,j):
+    k=K(fid); v=k.load(0); m=normalize2(k,v); f=[m]
+    for i in range(1,7): f.append(k.floor(k.mul(m,k.c(2.0**(-8*i)))))
+    k.store(1,k.fma(f[j+1],k.c(-256.0),f[j])); k.finish(); return k
+
 if __name__=="__main__":
     ks=[("copy",copyk(0)),("flagA",flagA(1)),("flag7",flag7only(2)),("norm",norm_only(3)),
         ("dm",dbg(4,"m")),("du",dbg(5,"u")),("dn6",dbg(6,"n6"))]
     for j in range(6): ks.append((f"db{j}",dbg(7+j,f"b{j}")))
+    ks+= [("flagA2",flagA2(13)),("flagA3",flagA3(14)),("flagB",flagB(15))]
+    for j in range(6): ks.append((f"dd{j}",dbgd(16+j,j)))
     build(ks,"flag.rls")

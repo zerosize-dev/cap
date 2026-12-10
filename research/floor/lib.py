@@ -9,7 +9,7 @@ def dbtab():
     t=[0]*64
     for p in range(64):
         t[(((1<<p)*DB)&((1<<64)-1))>>58]=p
-    return bytes(t).hex()
+    return (bytes(t)+bytes(8)).hex()
 def gather(f,r,acc,k):
     """r: lanes with hibit flags (clean).  returns acc with byte k = 8 flags (k=0 first word). chain form acc=(acc>>8)|(p&TOP)"""
     p=f.mul(r,G)
@@ -21,11 +21,15 @@ def popcnt(f,x):
     x=f.add(f.and_(x,0x3333333333333333),f.and_(f.shr(x,2),0x3333333333333333))
     x=f.and_(f.add(x,f.shr(x,4)),0x0f0f0f0f0f0f0f0f)
     return f.shr(f.mul(x,ONES),56)
+TZ=__import__('os').environ.get('TZ64','u8')
 def tzstep(f,m):
-    """returns (pos, iso, m_next)"""
+    """returns (pos, m_next): lowest set bit position via de Bruijn + table"""
     iso=f.and_(m,f.neg(m))
     idx=f.shr(f.mul(iso,DB),58)
-    pos=f.cast_u8(f.cdl(0,idx,"u8x1")) if hasattr(f,'cast_u8') else f.emit("Cast","i64x1",f.cdl(0,idx,"u8x1"),0)
+    if TZ=='i64':
+        pos=f.and_(f.cdl(0,idx,"i64x1"),63)       # unaligned i64 load from byte table (8B padded), mask
+    else:
+        pos=f.emit("Cast","i64x1",f.cdl(0,idx,"u8x1"),0)
     return pos, f.xor(m,iso)
 
 TAGS={'"':1,'{':2,'[':3,'}':4,']':5,'S':6}

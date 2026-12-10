@@ -1,0 +1,905 @@
+cap NONE
+
+export region s1.src 0
+export region s1.stack 1
+export region s1.out 2
+export func s1::index 3
+c_export 0 func=3 sym="fl" params=buf_ro(0),buf_mut(1),buf_mut(2),i64 ret=i64
+
+proof 1 rule=region_decl target=0 lo=0 hi=33554432 witness=i64:plain
+proof 2 rule=region_decl target=1 lo=0 hi=33554432 witness=i64:plain
+proof 3 rule=region_decl target=2 lo=0 hi=33554432 witness=i64:plain
+proof 4 rule=func_sig target=0 lo=1 hi=i64 witness=i64
+proof 5 rule=func_sig target=1 lo=2 hi=i64,i64 witness=i64
+proof 6 rule=func_sig target=2 lo=3 hi=i64,i64,i64 witness=i64
+proof 7 rule=func_sig target=3 lo=1 hi=i64 witness=i64
+proof 8 rule=func_region_effect func=0 slot=2 pre=owned post=owned
+proof 9 rule=func_region_effect func=1 slot=0 pre=leased post=leased
+proof 10 rule=func_region_effect func=1 slot=2 pre=owned post=owned
+proof 11 rule=func_region_effect func=2 slot=0 pre=leased post=leased
+proof 12 rule=func_region_effect func=2 slot=2 pre=owned post=owned
+proof 13 rule=func_region_effect func=3 slot=0 pre=leased post=leased
+proof 14 rule=func_region_effect func=3 slot=1 pre=owned post=owned
+proof 15 rule=func_region_effect func=3 slot=2 pre=owned post=owned
+proof 16 rule=loop_bound target=0 lo=0 hi=1000000 witness=0
+
+data seg 0 hex "0001300239311c033d3a322a261d11043e373b2435332b162d27211e18120c053f2f381b3c292510362334152c20170b2e1a280f22141f0a190e13090d0807060000000000000000"
+
+node $fn_0 = Func i64x1 a=0 b=0
+node $k0 = ConstI64 i64x1 const_i64=0
+node $k1 = ConstI64 i64x1 const_i64=1
+node $k2 = ConstI64 i64x1 const_i64=1152921504606846976
+node $k3 = ConstI64 i64x1 const_i64=2
+node $k4 = ConstI64 i64x1 const_i64=4
+node $k5 = ConstI64 i64x1 const_i64=6
+node $v1 = LocalSet i64x1 a=1 b=$k0
+node $v2 = LocalGet i64x1 a=0 b=0
+node $v3 = ShrU i64x1 a=$v2 b=$k1
+node $v4 = LocalSet i64x1 a=6 b=$v3
+node $v5 = Block i64x1 a=0 b=0
+node $v6 = Loop i64x1 proof=16 a=0 b=0
+node $v7 = LocalGet i64x1 a=1 b=0
+node $v8 = LocalGet i64x1 a=6 b=0
+node $v9 = CmpLt maskx1 a=$v7 b=$v8
+node $v10 = MaskNot maskx1 a=$v9 b=0
+node $v11 = BrIf i64x1 a=$v10 b=1
+node $v12 = Shl i64x1 a=$v7 b=$k1
+node $v13 = Add i64x1 a=$v12 b=$k0
+node $v14 = RegionLoad i64x1 a=2 b=$v13
+node $v15 = Add i64x1 a=$v13 b=$k1
+node $v16 = RegionLoad i64x1 a=2 b=$v15
+node $v17 = BitOr i64x1 a=$v14 b=$k2
+node $v18 = RegionStore i64x1 a=2 b=$v13 c=$v17
+node $v19 = Add i64x1 a=$v13 b=$k1
+node $v20 = Sub i64x1 a=$v16 b=$v14
+node $v21 = Sub i64x1 a=$v20 b=$k1
+node $v22 = RegionStore i64x1 a=2 b=$v19 c=$v21
+node $v23 = Add i64x1 a=$v12 b=$k3
+node $v24 = RegionLoad i64x1 a=2 b=$v23
+node $v25 = Add i64x1 a=$v23 b=$k1
+node $v26 = RegionLoad i64x1 a=2 b=$v25
+node $v27 = BitOr i64x1 a=$v24 b=$k2
+node $v28 = RegionStore i64x1 a=2 b=$v23 c=$v27
+node $v29 = Add i64x1 a=$v23 b=$k1
+node $v30 = Sub i64x1 a=$v26 b=$v24
+node $v31 = Sub i64x1 a=$v30 b=$k1
+node $v32 = RegionStore i64x1 a=2 b=$v29 c=$v31
+node $v33 = Add i64x1 a=$v12 b=$k4
+node $v34 = RegionLoad i64x1 a=2 b=$v33
+node $v35 = Add i64x1 a=$v33 b=$k1
+node $v36 = RegionLoad i64x1 a=2 b=$v35
+node $v37 = BitOr i64x1 a=$v34 b=$k2
+node $v38 = RegionStore i64x1 a=2 b=$v33 c=$v37
+node $v39 = Add i64x1 a=$v33 b=$k1
+node $v40 = Sub i64x1 a=$v36 b=$v34
+node $v41 = Sub i64x1 a=$v40 b=$k1
+node $v42 = RegionStore i64x1 a=2 b=$v39 c=$v41
+node $v43 = Add i64x1 a=$v12 b=$k5
+node $v44 = RegionLoad i64x1 a=2 b=$v43
+node $v45 = Add i64x1 a=$v43 b=$k1
+node $v46 = RegionLoad i64x1 a=2 b=$v45
+node $v47 = BitOr i64x1 a=$v44 b=$k2
+node $v48 = RegionStore i64x1 a=2 b=$v43 c=$v47
+node $v49 = Add i64x1 a=$v43 b=$k1
+node $v50 = Sub i64x1 a=$v46 b=$v44
+node $v51 = Sub i64x1 a=$v50 b=$k1
+node $v52 = RegionStore i64x1 a=2 b=$v49 c=$v51
+node $v53 = Add i64x1 a=$v7 b=$k4
+node $v54 = LocalSet i64x1 a=1 b=$v53
+node $v55 = Br i64x1 a=0 b=0
+node $v56 = End i64x1 a=0 b=0
+node $v57 = End i64x1 a=0 b=0
+node $v58 = LocalGet i64x1 a=0 b=0
+node $v59 = End i64x1 a=$v58 b=1
+
+node $fn_1 = Func i64x1 a=1 b=0
+node $k0 = ConstI64 i64x1 const_i64=0
+node $k1 = ConstI64 i64x1 const_i64=3
+node $k2 = ConstI64 i64x1 const_i64=2459565876494606882
+node $k3 = ConstI64 i64x1 const_i64=-9187201950435737472
+node $k4 = ConstI64 i64x1 const_i64=567382630219905
+node $k5 = ConstI64 i64x1 const_i64=-72057594037927936
+node $k6 = ConstI64 i64x1 const_i64=1
+node $k7 = ConstI64 i64x1 const_i64=8
+node $k8 = ConstI64 i64x1 const_i64=2
+node $k9 = ConstI64 i64x1 const_i64=4
+node $k10 = ConstI64 i64x1 const_i64=5
+node $k11 = ConstI64 i64x1 const_i64=6
+node $k12 = ConstI64 i64x1 const_i64=7
+node $k13 = ConstI64 i64x1 const_i64=285870213051386505
+node $k14 = ConstI64 i64x1 const_i64=58
+node $k15 = ConstI64 i64x1 const_i64=63
+node $k16 = ConstI64 i64x1 const_i64=6148914691236517205
+node $k17 = ConstI64 i64x1 const_i64=3689348814741910323
+node $k18 = ConstI64 i64x1 const_i64=1085102592571150095
+node $k19 = ConstI64 i64x1 const_i64=72340172838076673
+node $k20 = ConstI64 i64x1 const_i64=56
+node $k21 = ConstI64 i64x1 const_i64=9187201950435737471
+node $v1 = LocalSet i64x1 a=2 b=$k0
+node $v2 = Block i64x1 a=0 b=0
+node $v3 = Loop i64x1 proof=16 a=0 b=0
+node $v4 = LocalGet i64x1 a=2 b=0
+node $v5 = Shl i64x1 a=$v4 b=$k1
+node $v6 = LocalGet i64x1 a=0 b=0
+node $v7 = CmpLt maskx1 a=$v5 b=$v6
+node $v8 = MaskNot maskx1 a=$v7 b=0
+node $v9 = BrIf i64x1 a=$v8 b=1
+node $v10 = Add i64x1 a=$v4 b=$k0
+node $v11 = RegionLoad i64x1 a=0 b=$v10
+node $v12 = BitXor i64x1 a=$v11 b=$k2
+node $v13 = Sub i64x1 a=$k3 b=$v12
+node $v14 = BitAnd i64x1 a=$v13 b=$k3
+node $v15 = Mul i64x1 a=$v14 b=$k4
+node $v16 = BitAnd i64x1 a=$v15 b=$k5
+node $v17 = Add i64x1 a=$v4 b=$k6
+node $v18 = RegionLoad i64x1 a=0 b=$v17
+node $v19 = BitOr i64x1 a=$v11 b=$v18
+node $v20 = BitXor i64x1 a=$v18 b=$k2
+node $v21 = Sub i64x1 a=$k3 b=$v20
+node $v22 = BitAnd i64x1 a=$v21 b=$k3
+node $v23 = Mul i64x1 a=$v22 b=$k4
+node $v24 = BitAnd i64x1 a=$v23 b=$k5
+node $v25 = ShrU i64x1 a=$v16 b=$k7
+node $v26 = BitOr i64x1 a=$v25 b=$v24
+node $v27 = Add i64x1 a=$v4 b=$k8
+node $v28 = RegionLoad i64x1 a=0 b=$v27
+node $v29 = BitOr i64x1 a=$v19 b=$v28
+node $v30 = BitXor i64x1 a=$v28 b=$k2
+node $v31 = Sub i64x1 a=$k3 b=$v30
+node $v32 = BitAnd i64x1 a=$v31 b=$k3
+node $v33 = Mul i64x1 a=$v32 b=$k4
+node $v34 = BitAnd i64x1 a=$v33 b=$k5
+node $v35 = ShrU i64x1 a=$v26 b=$k7
+node $v36 = BitOr i64x1 a=$v35 b=$v34
+node $v37 = Add i64x1 a=$v4 b=$k1
+node $v38 = RegionLoad i64x1 a=0 b=$v37
+node $v39 = BitOr i64x1 a=$v29 b=$v38
+node $v40 = BitXor i64x1 a=$v38 b=$k2
+node $v41 = Sub i64x1 a=$k3 b=$v40
+node $v42 = BitAnd i64x1 a=$v41 b=$k3
+node $v43 = Mul i64x1 a=$v42 b=$k4
+node $v44 = BitAnd i64x1 a=$v43 b=$k5
+node $v45 = ShrU i64x1 a=$v36 b=$k7
+node $v46 = BitOr i64x1 a=$v45 b=$v44
+node $v47 = Add i64x1 a=$v4 b=$k9
+node $v48 = RegionLoad i64x1 a=0 b=$v47
+node $v49 = BitOr i64x1 a=$v39 b=$v48
+node $v50 = BitXor i64x1 a=$v48 b=$k2
+node $v51 = Sub i64x1 a=$k3 b=$v50
+node $v52 = BitAnd i64x1 a=$v51 b=$k3
+node $v53 = Mul i64x1 a=$v52 b=$k4
+node $v54 = BitAnd i64x1 a=$v53 b=$k5
+node $v55 = ShrU i64x1 a=$v46 b=$k7
+node $v56 = BitOr i64x1 a=$v55 b=$v54
+node $v57 = Add i64x1 a=$v4 b=$k10
+node $v58 = RegionLoad i64x1 a=0 b=$v57
+node $v59 = BitOr i64x1 a=$v49 b=$v58
+node $v60 = BitXor i64x1 a=$v58 b=$k2
+node $v61 = Sub i64x1 a=$k3 b=$v60
+node $v62 = BitAnd i64x1 a=$v61 b=$k3
+node $v63 = Mul i64x1 a=$v62 b=$k4
+node $v64 = BitAnd i64x1 a=$v63 b=$k5
+node $v65 = ShrU i64x1 a=$v56 b=$k7
+node $v66 = BitOr i64x1 a=$v65 b=$v64
+node $v67 = Add i64x1 a=$v4 b=$k11
+node $v68 = RegionLoad i64x1 a=0 b=$v67
+node $v69 = BitOr i64x1 a=$v59 b=$v68
+node $v70 = BitXor i64x1 a=$v68 b=$k2
+node $v71 = Sub i64x1 a=$k3 b=$v70
+node $v72 = BitAnd i64x1 a=$v71 b=$k3
+node $v73 = Mul i64x1 a=$v72 b=$k4
+node $v74 = BitAnd i64x1 a=$v73 b=$k5
+node $v75 = ShrU i64x1 a=$v66 b=$k7
+node $v76 = BitOr i64x1 a=$v75 b=$v74
+node $v77 = Add i64x1 a=$v4 b=$k12
+node $v78 = RegionLoad i64x1 a=0 b=$v77
+node $v79 = BitOr i64x1 a=$v69 b=$v78
+node $v80 = BitXor i64x1 a=$v78 b=$k2
+node $v81 = Sub i64x1 a=$k3 b=$v80
+node $v82 = BitAnd i64x1 a=$v81 b=$k3
+node $v83 = Mul i64x1 a=$v82 b=$k4
+node $v84 = BitAnd i64x1 a=$v83 b=$k5
+node $v85 = ShrU i64x1 a=$v76 b=$k7
+node $v86 = BitOr i64x1 a=$v85 b=$v84
+node $v87 = BitAnd i64x1 a=$v79 b=$k3
+node $v88 = CmpEq maskx1 a=$v87 b=$k0
+node $v89 = If i64x1 a=$v88 b=0
+node $v90 = LocalGet i64x1 a=1 b=0
+node $v91 = Sub i64x1 a=$k0 b=$v86
+node $v92 = BitAnd i64x1 a=$v86 b=$v91
+node $v93 = Mul i64x1 a=$v92 b=$k13
+node $v94 = ShrU i64x1 a=$v93 b=$k14
+node $v95 = ConstDataLoad i64x1 a=0 b=$v94
+node $v96 = BitAnd i64x1 a=$v95 b=$k15
+node $v97 = BitXor i64x1 a=$v86 b=$v92
+node $v98 = Add i64x1 a=$v90 b=$k0
+node $v99 = Shl i64x1 a=$v4 b=$k1
+node $v100 = Add i64x1 a=$v99 b=$v96
+node $v101 = RegionStore i64x1 a=2 b=$v98 c=$v100
+node $v102 = Sub i64x1 a=$k0 b=$v97
+node $v103 = BitAnd i64x1 a=$v97 b=$v102
+node $v104 = Mul i64x1 a=$v103 b=$k13
+node $v105 = ShrU i64x1 a=$v104 b=$k14
+node $v106 = ConstDataLoad i64x1 a=0 b=$v105
+node $v107 = BitAnd i64x1 a=$v106 b=$k15
+node $v108 = BitXor i64x1 a=$v97 b=$v103
+node $v109 = Add i64x1 a=$v90 b=$k6
+node $v110 = Shl i64x1 a=$v4 b=$k1
+node $v111 = Add i64x1 a=$v110 b=$v107
+node $v112 = RegionStore i64x1 a=2 b=$v109 c=$v111
+node $v113 = Sub i64x1 a=$k0 b=$v108
+node $v114 = BitAnd i64x1 a=$v108 b=$v113
+node $v115 = Mul i64x1 a=$v114 b=$k13
+node $v116 = ShrU i64x1 a=$v115 b=$k14
+node $v117 = ConstDataLoad i64x1 a=0 b=$v116
+node $v118 = BitAnd i64x1 a=$v117 b=$k15
+node $v119 = BitXor i64x1 a=$v108 b=$v114
+node $v120 = Add i64x1 a=$v90 b=$k8
+node $v121 = Shl i64x1 a=$v4 b=$k1
+node $v122 = Add i64x1 a=$v121 b=$v118
+node $v123 = RegionStore i64x1 a=2 b=$v120 c=$v122
+node $v124 = Sub i64x1 a=$k0 b=$v119
+node $v125 = BitAnd i64x1 a=$v119 b=$v124
+node $v126 = Mul i64x1 a=$v125 b=$k13
+node $v127 = ShrU i64x1 a=$v126 b=$k14
+node $v128 = ConstDataLoad i64x1 a=0 b=$v127
+node $v129 = BitAnd i64x1 a=$v128 b=$k15
+node $v130 = BitXor i64x1 a=$v119 b=$v125
+node $v131 = Add i64x1 a=$v90 b=$k1
+node $v132 = Shl i64x1 a=$v4 b=$k1
+node $v133 = Add i64x1 a=$v132 b=$v129
+node $v134 = RegionStore i64x1 a=2 b=$v131 c=$v133
+node $v135 = CmpEq maskx1 a=$v130 b=$k0
+node $v136 = If i64x1 a=$v135 b=0
+node $v137 = ShrU i64x1 a=$v86 b=$k6
+node $v138 = BitAnd i64x1 a=$v137 b=$k16
+node $v139 = Sub i64x1 a=$v86 b=$v138
+node $v140 = BitAnd i64x1 a=$v139 b=$k17
+node $v141 = ShrU i64x1 a=$v139 b=$k8
+node $v142 = BitAnd i64x1 a=$v141 b=$k17
+node $v143 = Add i64x1 a=$v140 b=$v142
+node $v144 = ShrU i64x1 a=$v143 b=$k9
+node $v145 = Add i64x1 a=$v143 b=$v144
+node $v146 = BitAnd i64x1 a=$v145 b=$k18
+node $v147 = Mul i64x1 a=$v146 b=$k19
+node $v148 = ShrU i64x1 a=$v147 b=$k20
+node $v149 = Add i64x1 a=$v90 b=$v148
+node $v150 = LocalSet i64x1 a=1 b=$v149
+node $v151 = Else i64x1 a=0 b=0
+node $v152 = Add i64x1 a=$v90 b=$k9
+node $v153 = LocalSet i64x1 a=1 b=$v152
+node $v154 = LocalSet i64x1 a=3 b=$v130
+node $v155 = Block i64x1 a=0 b=0
+node $v156 = Loop i64x1 proof=16 a=0 b=0
+node $v157 = LocalGet i64x1 a=3 b=0
+node $v158 = CmpEq maskx1 a=$v157 b=$k0
+node $v159 = BrIf i64x1 a=$v158 b=1
+node $v160 = Sub i64x1 a=$k0 b=$v157
+node $v161 = BitAnd i64x1 a=$v157 b=$v160
+node $v162 = Mul i64x1 a=$v161 b=$k13
+node $v163 = ShrU i64x1 a=$v162 b=$k14
+node $v164 = ConstDataLoad i64x1 a=0 b=$v163
+node $v165 = BitAnd i64x1 a=$v164 b=$k15
+node $v166 = BitXor i64x1 a=$v157 b=$v161
+node $v167 = LocalGet i64x1 a=1 b=0
+node $v168 = Shl i64x1 a=$v4 b=$k1
+node $v169 = Add i64x1 a=$v168 b=$v165
+node $v170 = RegionStore i64x1 a=2 b=$v167 c=$v169
+node $v171 = Add i64x1 a=$v167 b=$k6
+node $v172 = LocalSet i64x1 a=1 b=$v171
+node $v173 = LocalSet i64x1 a=3 b=$v166
+node $v174 = Br i64x1 a=0 b=0
+node $v175 = End i64x1 a=0 b=0
+node $v176 = End i64x1 a=0 b=0
+node $v177 = End i64x1 a=0 b=0
+node $v178 = Else i64x1 a=0 b=0
+node $v179 = Add i64x1 a=$v4 b=$k0
+node $v180 = RegionLoad i64x1 a=0 b=$v179
+node $v181 = BitAnd i64x1 a=$v180 b=$k21
+node $v182 = BitXor i64x1 a=$v181 b=$k2
+node $v183 = Sub i64x1 a=$k3 b=$v182
+node $v184 = BitOr i64x1 a=$v183 b=$v180
+node $v185 = BitXor i64x1 a=$v184 b=$v180
+node $v186 = BitAnd i64x1 a=$v185 b=$k3
+node $v187 = Mul i64x1 a=$v186 b=$k4
+node $v188 = BitAnd i64x1 a=$v187 b=$k5
+node $v189 = Add i64x1 a=$v4 b=$k6
+node $v190 = RegionLoad i64x1 a=0 b=$v189
+node $v191 = BitAnd i64x1 a=$v190 b=$k21
+node $v192 = BitXor i64x1 a=$v191 b=$k2
+node $v193 = Sub i64x1 a=$k3 b=$v192
+node $v194 = BitOr i64x1 a=$v193 b=$v190
+node $v195 = BitXor i64x1 a=$v194 b=$v190
+node $v196 = BitAnd i64x1 a=$v195 b=$k3
+node $v197 = Mul i64x1 a=$v196 b=$k4
+node $v198 = BitAnd i64x1 a=$v197 b=$k5
+node $v199 = ShrU i64x1 a=$v188 b=$k7
+node $v200 = BitOr i64x1 a=$v199 b=$v198
+node $v201 = Add i64x1 a=$v4 b=$k8
+node $v202 = RegionLoad i64x1 a=0 b=$v201
+node $v203 = BitAnd i64x1 a=$v202 b=$k21
+node $v204 = BitXor i64x1 a=$v203 b=$k2
+node $v205 = Sub i64x1 a=$k3 b=$v204
+node $v206 = BitOr i64x1 a=$v205 b=$v202
+node $v207 = BitXor i64x1 a=$v206 b=$v202
+node $v208 = BitAnd i64x1 a=$v207 b=$k3
+node $v209 = Mul i64x1 a=$v208 b=$k4
+node $v210 = BitAnd i64x1 a=$v209 b=$k5
+node $v211 = ShrU i64x1 a=$v200 b=$k7
+node $v212 = BitOr i64x1 a=$v211 b=$v210
+node $v213 = Add i64x1 a=$v4 b=$k1
+node $v214 = RegionLoad i64x1 a=0 b=$v213
+node $v215 = BitAnd i64x1 a=$v214 b=$k21
+node $v216 = BitXor i64x1 a=$v215 b=$k2
+node $v217 = Sub i64x1 a=$k3 b=$v216
+node $v218 = BitOr i64x1 a=$v217 b=$v214
+node $v219 = BitXor i64x1 a=$v218 b=$v214
+node $v220 = BitAnd i64x1 a=$v219 b=$k3
+node $v221 = Mul i64x1 a=$v220 b=$k4
+node $v222 = BitAnd i64x1 a=$v221 b=$k5
+node $v223 = ShrU i64x1 a=$v212 b=$k7
+node $v224 = BitOr i64x1 a=$v223 b=$v222
+node $v225 = Add i64x1 a=$v4 b=$k9
+node $v226 = RegionLoad i64x1 a=0 b=$v225
+node $v227 = BitAnd i64x1 a=$v226 b=$k21
+node $v228 = BitXor i64x1 a=$v227 b=$k2
+node $v229 = Sub i64x1 a=$k3 b=$v228
+node $v230 = BitOr i64x1 a=$v229 b=$v226
+node $v231 = BitXor i64x1 a=$v230 b=$v226
+node $v232 = BitAnd i64x1 a=$v231 b=$k3
+node $v233 = Mul i64x1 a=$v232 b=$k4
+node $v234 = BitAnd i64x1 a=$v233 b=$k5
+node $v235 = ShrU i64x1 a=$v224 b=$k7
+node $v236 = BitOr i64x1 a=$v235 b=$v234
+node $v237 = Add i64x1 a=$v4 b=$k10
+node $v238 = RegionLoad i64x1 a=0 b=$v237
+node $v239 = BitAnd i64x1 a=$v238 b=$k21
+node $v240 = BitXor i64x1 a=$v239 b=$k2
+node $v241 = Sub i64x1 a=$k3 b=$v240
+node $v242 = BitOr i64x1 a=$v241 b=$v238
+node $v243 = BitXor i64x1 a=$v242 b=$v238
+node $v244 = BitAnd i64x1 a=$v243 b=$k3
+node $v245 = Mul i64x1 a=$v244 b=$k4
+node $v246 = BitAnd i64x1 a=$v245 b=$k5
+node $v247 = ShrU i64x1 a=$v236 b=$k7
+node $v248 = BitOr i64x1 a=$v247 b=$v246
+node $v249 = Add i64x1 a=$v4 b=$k11
+node $v250 = RegionLoad i64x1 a=0 b=$v249
+node $v251 = BitAnd i64x1 a=$v250 b=$k21
+node $v252 = BitXor i64x1 a=$v251 b=$k2
+node $v253 = Sub i64x1 a=$k3 b=$v252
+node $v254 = BitOr i64x1 a=$v253 b=$v250
+node $v255 = BitXor i64x1 a=$v254 b=$v250
+node $v256 = BitAnd i64x1 a=$v255 b=$k3
+node $v257 = Mul i64x1 a=$v256 b=$k4
+node $v258 = BitAnd i64x1 a=$v257 b=$k5
+node $v259 = ShrU i64x1 a=$v248 b=$k7
+node $v260 = BitOr i64x1 a=$v259 b=$v258
+node $v261 = Add i64x1 a=$v4 b=$k12
+node $v262 = RegionLoad i64x1 a=0 b=$v261
+node $v263 = BitAnd i64x1 a=$v262 b=$k21
+node $v264 = BitXor i64x1 a=$v263 b=$k2
+node $v265 = Sub i64x1 a=$k3 b=$v264
+node $v266 = BitOr i64x1 a=$v265 b=$v262
+node $v267 = BitXor i64x1 a=$v266 b=$v262
+node $v268 = BitAnd i64x1 a=$v267 b=$k3
+node $v269 = Mul i64x1 a=$v268 b=$k4
+node $v270 = BitAnd i64x1 a=$v269 b=$k5
+node $v271 = ShrU i64x1 a=$v260 b=$k7
+node $v272 = BitOr i64x1 a=$v271 b=$v270
+node $v273 = LocalGet i64x1 a=1 b=0
+node $v274 = Sub i64x1 a=$k0 b=$v272
+node $v275 = BitAnd i64x1 a=$v272 b=$v274
+node $v276 = Mul i64x1 a=$v275 b=$k13
+node $v277 = ShrU i64x1 a=$v276 b=$k14
+node $v278 = ConstDataLoad i64x1 a=0 b=$v277
+node $v279 = BitAnd i64x1 a=$v278 b=$k15
+node $v280 = BitXor i64x1 a=$v272 b=$v275
+node $v281 = Add i64x1 a=$v273 b=$k0
+node $v282 = Shl i64x1 a=$v4 b=$k1
+node $v283 = Add i64x1 a=$v282 b=$v279
+node $v284 = RegionStore i64x1 a=2 b=$v281 c=$v283
+node $v285 = Sub i64x1 a=$k0 b=$v280
+node $v286 = BitAnd i64x1 a=$v280 b=$v285
+node $v287 = Mul i64x1 a=$v286 b=$k13
+node $v288 = ShrU i64x1 a=$v287 b=$k14
+node $v289 = ConstDataLoad i64x1 a=0 b=$v288
+node $v290 = BitAnd i64x1 a=$v289 b=$k15
+node $v291 = BitXor i64x1 a=$v280 b=$v286
+node $v292 = Add i64x1 a=$v273 b=$k6
+node $v293 = Shl i64x1 a=$v4 b=$k1
+node $v294 = Add i64x1 a=$v293 b=$v290
+node $v295 = RegionStore i64x1 a=2 b=$v292 c=$v294
+node $v296 = Sub i64x1 a=$k0 b=$v291
+node $v297 = BitAnd i64x1 a=$v291 b=$v296
+node $v298 = Mul i64x1 a=$v297 b=$k13
+node $v299 = ShrU i64x1 a=$v298 b=$k14
+node $v300 = ConstDataLoad i64x1 a=0 b=$v299
+node $v301 = BitAnd i64x1 a=$v300 b=$k15
+node $v302 = BitXor i64x1 a=$v291 b=$v297
+node $v303 = Add i64x1 a=$v273 b=$k8
+node $v304 = Shl i64x1 a=$v4 b=$k1
+node $v305 = Add i64x1 a=$v304 b=$v301
+node $v306 = RegionStore i64x1 a=2 b=$v303 c=$v305
+node $v307 = Sub i64x1 a=$k0 b=$v302
+node $v308 = BitAnd i64x1 a=$v302 b=$v307
+node $v309 = Mul i64x1 a=$v308 b=$k13
+node $v310 = ShrU i64x1 a=$v309 b=$k14
+node $v311 = ConstDataLoad i64x1 a=0 b=$v310
+node $v312 = BitAnd i64x1 a=$v311 b=$k15
+node $v313 = BitXor i64x1 a=$v302 b=$v308
+node $v314 = Add i64x1 a=$v273 b=$k1
+node $v315 = Shl i64x1 a=$v4 b=$k1
+node $v316 = Add i64x1 a=$v315 b=$v312
+node $v317 = RegionStore i64x1 a=2 b=$v314 c=$v316
+node $v318 = CmpEq maskx1 a=$v313 b=$k0
+node $v319 = If i64x1 a=$v318 b=0
+node $v320 = ShrU i64x1 a=$v272 b=$k6
+node $v321 = BitAnd i64x1 a=$v320 b=$k16
+node $v322 = Sub i64x1 a=$v272 b=$v321
+node $v323 = BitAnd i64x1 a=$v322 b=$k17
+node $v324 = ShrU i64x1 a=$v322 b=$k8
+node $v325 = BitAnd i64x1 a=$v324 b=$k17
+node $v326 = Add i64x1 a=$v323 b=$v325
+node $v327 = ShrU i64x1 a=$v326 b=$k9
+node $v328 = Add i64x1 a=$v326 b=$v327
+node $v329 = BitAnd i64x1 a=$v328 b=$k18
+node $v330 = Mul i64x1 a=$v329 b=$k19
+node $v331 = ShrU i64x1 a=$v330 b=$k20
+node $v332 = Add i64x1 a=$v273 b=$v331
+node $v333 = LocalSet i64x1 a=1 b=$v332
+node $v334 = Else i64x1 a=0 b=0
+node $v335 = Add i64x1 a=$v273 b=$k9
+node $v336 = LocalSet i64x1 a=1 b=$v335
+node $v337 = LocalSet i64x1 a=3 b=$v313
+node $v338 = Block i64x1 a=0 b=0
+node $v339 = Loop i64x1 proof=16 a=0 b=0
+node $v340 = LocalGet i64x1 a=3 b=0
+node $v341 = CmpEq maskx1 a=$v340 b=$k0
+node $v342 = BrIf i64x1 a=$v341 b=1
+node $v343 = Sub i64x1 a=$k0 b=$v340
+node $v344 = BitAnd i64x1 a=$v340 b=$v343
+node $v345 = Mul i64x1 a=$v344 b=$k13
+node $v346 = ShrU i64x1 a=$v345 b=$k14
+node $v347 = ConstDataLoad i64x1 a=0 b=$v346
+node $v348 = BitAnd i64x1 a=$v347 b=$k15
+node $v349 = BitXor i64x1 a=$v340 b=$v344
+node $v350 = LocalGet i64x1 a=1 b=0
+node $v351 = Shl i64x1 a=$v4 b=$k1
+node $v352 = Add i64x1 a=$v351 b=$v348
+node $v353 = RegionStore i64x1 a=2 b=$v350 c=$v352
+node $v354 = Add i64x1 a=$v350 b=$k6
+node $v355 = LocalSet i64x1 a=1 b=$v354
+node $v356 = LocalSet i64x1 a=3 b=$v349
+node $v357 = Br i64x1 a=0 b=0
+node $v358 = End i64x1 a=0 b=0
+node $v359 = End i64x1 a=0 b=0
+node $v360 = End i64x1 a=0 b=0
+node $v361 = End i64x1 a=0 b=0
+node $v362 = Add i64x1 a=$v4 b=$k7
+node $v363 = LocalSet i64x1 a=2 b=$v362
+node $v364 = Br i64x1 a=0 b=0
+node $v365 = End i64x1 a=0 b=0
+node $v366 = End i64x1 a=0 b=0
+node $v367 = LocalGet i64x1 a=1 b=0
+node $v368 = End i64x1 a=$v367 b=1
+
+node $fn_2 = Func i64x1 a=2 b=0
+node $k0 = ConstI64 i64x1 const_i64=-1
+node $k1 = ConstI64 i64x1 const_i64=0
+node $k2 = ConstI64 i64x1 const_i64=2459565876494606882
+node $k3 = ConstI64 i64x1 const_i64=-9187201950435737472
+node $k4 = ConstI64 i64x1 const_i64=567382630219905
+node $k5 = ConstI64 i64x1 const_i64=-72057594037927936
+node $k6 = ConstI64 i64x1 const_i64=1
+node $k7 = ConstI64 i64x1 const_i64=8
+node $k8 = ConstI64 i64x1 const_i64=2
+node $k9 = ConstI64 i64x1 const_i64=3
+node $k10 = ConstI64 i64x1 const_i64=4
+node $k11 = ConstI64 i64x1 const_i64=5
+node $k12 = ConstI64 i64x1 const_i64=6
+node $k13 = ConstI64 i64x1 const_i64=7
+node $k14 = ConstI64 i64x1 const_i64=285870213051386505
+node $k15 = ConstI64 i64x1 const_i64=58
+node $k16 = ConstI64 i64x1 const_i64=63
+node $k17 = ConstI64 i64x1 const_i64=6148914691236517205
+node $k18 = ConstI64 i64x1 const_i64=3689348814741910323
+node $k19 = ConstI64 i64x1 const_i64=1085102592571150095
+node $k20 = ConstI64 i64x1 const_i64=72340172838076673
+node $k21 = ConstI64 i64x1 const_i64=56
+node $k22 = ConstI64 i64x1 const_i64=9187201950435737471
+node $v1 = LocalGet i64x1 a=0 b=0
+node $v2 = LocalGet i64x1 a=1 b=0
+node $v3 = Shl i64x1 a=$k0 b=$v2
+node $v4 = Add i64x1 a=$v1 b=$k1
+node $v5 = RegionLoad i64x1 a=0 b=$v4
+node $v6 = BitXor i64x1 a=$v5 b=$k2
+node $v7 = Sub i64x1 a=$k3 b=$v6
+node $v8 = BitAnd i64x1 a=$v7 b=$k3
+node $v9 = Mul i64x1 a=$v8 b=$k4
+node $v10 = BitAnd i64x1 a=$v9 b=$k5
+node $v11 = Add i64x1 a=$v1 b=$k6
+node $v12 = RegionLoad i64x1 a=0 b=$v11
+node $v13 = BitOr i64x1 a=$v5 b=$v12
+node $v14 = BitXor i64x1 a=$v12 b=$k2
+node $v15 = Sub i64x1 a=$k3 b=$v14
+node $v16 = BitAnd i64x1 a=$v15 b=$k3
+node $v17 = Mul i64x1 a=$v16 b=$k4
+node $v18 = BitAnd i64x1 a=$v17 b=$k5
+node $v19 = ShrU i64x1 a=$v10 b=$k7
+node $v20 = BitOr i64x1 a=$v19 b=$v18
+node $v21 = Add i64x1 a=$v1 b=$k8
+node $v22 = RegionLoad i64x1 a=0 b=$v21
+node $v23 = BitOr i64x1 a=$v13 b=$v22
+node $v24 = BitXor i64x1 a=$v22 b=$k2
+node $v25 = Sub i64x1 a=$k3 b=$v24
+node $v26 = BitAnd i64x1 a=$v25 b=$k3
+node $v27 = Mul i64x1 a=$v26 b=$k4
+node $v28 = BitAnd i64x1 a=$v27 b=$k5
+node $v29 = ShrU i64x1 a=$v20 b=$k7
+node $v30 = BitOr i64x1 a=$v29 b=$v28
+node $v31 = Add i64x1 a=$v1 b=$k9
+node $v32 = RegionLoad i64x1 a=0 b=$v31
+node $v33 = BitOr i64x1 a=$v23 b=$v32
+node $v34 = BitXor i64x1 a=$v32 b=$k2
+node $v35 = Sub i64x1 a=$k3 b=$v34
+node $v36 = BitAnd i64x1 a=$v35 b=$k3
+node $v37 = Mul i64x1 a=$v36 b=$k4
+node $v38 = BitAnd i64x1 a=$v37 b=$k5
+node $v39 = ShrU i64x1 a=$v30 b=$k7
+node $v40 = BitOr i64x1 a=$v39 b=$v38
+node $v41 = Add i64x1 a=$v1 b=$k10
+node $v42 = RegionLoad i64x1 a=0 b=$v41
+node $v43 = BitOr i64x1 a=$v33 b=$v42
+node $v44 = BitXor i64x1 a=$v42 b=$k2
+node $v45 = Sub i64x1 a=$k3 b=$v44
+node $v46 = BitAnd i64x1 a=$v45 b=$k3
+node $v47 = Mul i64x1 a=$v46 b=$k4
+node $v48 = BitAnd i64x1 a=$v47 b=$k5
+node $v49 = ShrU i64x1 a=$v40 b=$k7
+node $v50 = BitOr i64x1 a=$v49 b=$v48
+node $v51 = Add i64x1 a=$v1 b=$k11
+node $v52 = RegionLoad i64x1 a=0 b=$v51
+node $v53 = BitOr i64x1 a=$v43 b=$v52
+node $v54 = BitXor i64x1 a=$v52 b=$k2
+node $v55 = Sub i64x1 a=$k3 b=$v54
+node $v56 = BitAnd i64x1 a=$v55 b=$k3
+node $v57 = Mul i64x1 a=$v56 b=$k4
+node $v58 = BitAnd i64x1 a=$v57 b=$k5
+node $v59 = ShrU i64x1 a=$v50 b=$k7
+node $v60 = BitOr i64x1 a=$v59 b=$v58
+node $v61 = Add i64x1 a=$v1 b=$k12
+node $v62 = RegionLoad i64x1 a=0 b=$v61
+node $v63 = BitOr i64x1 a=$v53 b=$v62
+node $v64 = BitXor i64x1 a=$v62 b=$k2
+node $v65 = Sub i64x1 a=$k3 b=$v64
+node $v66 = BitAnd i64x1 a=$v65 b=$k3
+node $v67 = Mul i64x1 a=$v66 b=$k4
+node $v68 = BitAnd i64x1 a=$v67 b=$k5
+node $v69 = ShrU i64x1 a=$v60 b=$k7
+node $v70 = BitOr i64x1 a=$v69 b=$v68
+node $v71 = Add i64x1 a=$v1 b=$k13
+node $v72 = RegionLoad i64x1 a=0 b=$v71
+node $v73 = BitOr i64x1 a=$v63 b=$v72
+node $v74 = BitXor i64x1 a=$v72 b=$k2
+node $v75 = Sub i64x1 a=$k3 b=$v74
+node $v76 = BitAnd i64x1 a=$v75 b=$k3
+node $v77 = Mul i64x1 a=$v76 b=$k4
+node $v78 = BitAnd i64x1 a=$v77 b=$k5
+node $v79 = ShrU i64x1 a=$v70 b=$k7
+node $v80 = BitOr i64x1 a=$v79 b=$v78
+node $v81 = BitAnd i64x1 a=$v73 b=$k3
+node $v82 = CmpEq maskx1 a=$v81 b=$k1
+node $v83 = If i64x1 a=$v82 b=0
+node $v84 = BitAnd i64x1 a=$v80 b=$v3
+node $v85 = LocalGet i64x1 a=2 b=0
+node $v86 = Sub i64x1 a=$k1 b=$v84
+node $v87 = BitAnd i64x1 a=$v84 b=$v86
+node $v88 = Mul i64x1 a=$v87 b=$k14
+node $v89 = ShrU i64x1 a=$v88 b=$k15
+node $v90 = ConstDataLoad i64x1 a=0 b=$v89
+node $v91 = BitAnd i64x1 a=$v90 b=$k16
+node $v92 = BitXor i64x1 a=$v84 b=$v87
+node $v93 = Add i64x1 a=$v85 b=$k1
+node $v94 = Shl i64x1 a=$v1 b=$k9
+node $v95 = Add i64x1 a=$v94 b=$v91
+node $v96 = RegionStore i64x1 a=2 b=$v93 c=$v95
+node $v97 = Sub i64x1 a=$k1 b=$v92
+node $v98 = BitAnd i64x1 a=$v92 b=$v97
+node $v99 = Mul i64x1 a=$v98 b=$k14
+node $v100 = ShrU i64x1 a=$v99 b=$k15
+node $v101 = ConstDataLoad i64x1 a=0 b=$v100
+node $v102 = BitAnd i64x1 a=$v101 b=$k16
+node $v103 = BitXor i64x1 a=$v92 b=$v98
+node $v104 = Add i64x1 a=$v85 b=$k6
+node $v105 = Shl i64x1 a=$v1 b=$k9
+node $v106 = Add i64x1 a=$v105 b=$v102
+node $v107 = RegionStore i64x1 a=2 b=$v104 c=$v106
+node $v108 = Sub i64x1 a=$k1 b=$v103
+node $v109 = BitAnd i64x1 a=$v103 b=$v108
+node $v110 = Mul i64x1 a=$v109 b=$k14
+node $v111 = ShrU i64x1 a=$v110 b=$k15
+node $v112 = ConstDataLoad i64x1 a=0 b=$v111
+node $v113 = BitAnd i64x1 a=$v112 b=$k16
+node $v114 = BitXor i64x1 a=$v103 b=$v109
+node $v115 = Add i64x1 a=$v85 b=$k8
+node $v116 = Shl i64x1 a=$v1 b=$k9
+node $v117 = Add i64x1 a=$v116 b=$v113
+node $v118 = RegionStore i64x1 a=2 b=$v115 c=$v117
+node $v119 = Sub i64x1 a=$k1 b=$v114
+node $v120 = BitAnd i64x1 a=$v114 b=$v119
+node $v121 = Mul i64x1 a=$v120 b=$k14
+node $v122 = ShrU i64x1 a=$v121 b=$k15
+node $v123 = ConstDataLoad i64x1 a=0 b=$v122
+node $v124 = BitAnd i64x1 a=$v123 b=$k16
+node $v125 = BitXor i64x1 a=$v114 b=$v120
+node $v126 = Add i64x1 a=$v85 b=$k9
+node $v127 = Shl i64x1 a=$v1 b=$k9
+node $v128 = Add i64x1 a=$v127 b=$v124
+node $v129 = RegionStore i64x1 a=2 b=$v126 c=$v128
+node $v130 = CmpEq maskx1 a=$v125 b=$k1
+node $v131 = If i64x1 a=$v130 b=0
+node $v132 = ShrU i64x1 a=$v84 b=$k6
+node $v133 = BitAnd i64x1 a=$v132 b=$k17
+node $v134 = Sub i64x1 a=$v84 b=$v133
+node $v135 = BitAnd i64x1 a=$v134 b=$k18
+node $v136 = ShrU i64x1 a=$v134 b=$k8
+node $v137 = BitAnd i64x1 a=$v136 b=$k18
+node $v138 = Add i64x1 a=$v135 b=$v137
+node $v139 = ShrU i64x1 a=$v138 b=$k10
+node $v140 = Add i64x1 a=$v138 b=$v139
+node $v141 = BitAnd i64x1 a=$v140 b=$k19
+node $v142 = Mul i64x1 a=$v141 b=$k20
+node $v143 = ShrU i64x1 a=$v142 b=$k21
+node $v144 = Add i64x1 a=$v85 b=$v143
+node $v145 = LocalSet i64x1 a=2 b=$v144
+node $v146 = Else i64x1 a=0 b=0
+node $v147 = Add i64x1 a=$v85 b=$k10
+node $v148 = LocalSet i64x1 a=2 b=$v147
+node $v149 = LocalSet i64x1 a=3 b=$v125
+node $v150 = Block i64x1 a=0 b=0
+node $v151 = Loop i64x1 proof=16 a=0 b=0
+node $v152 = LocalGet i64x1 a=3 b=0
+node $v153 = CmpEq maskx1 a=$v152 b=$k1
+node $v154 = BrIf i64x1 a=$v153 b=1
+node $v155 = Sub i64x1 a=$k1 b=$v152
+node $v156 = BitAnd i64x1 a=$v152 b=$v155
+node $v157 = Mul i64x1 a=$v156 b=$k14
+node $v158 = ShrU i64x1 a=$v157 b=$k15
+node $v159 = ConstDataLoad i64x1 a=0 b=$v158
+node $v160 = BitAnd i64x1 a=$v159 b=$k16
+node $v161 = BitXor i64x1 a=$v152 b=$v156
+node $v162 = LocalGet i64x1 a=2 b=0
+node $v163 = Shl i64x1 a=$v1 b=$k9
+node $v164 = Add i64x1 a=$v163 b=$v160
+node $v165 = RegionStore i64x1 a=2 b=$v162 c=$v164
+node $v166 = Add i64x1 a=$v162 b=$k6
+node $v167 = LocalSet i64x1 a=2 b=$v166
+node $v168 = LocalSet i64x1 a=3 b=$v161
+node $v169 = Br i64x1 a=0 b=0
+node $v170 = End i64x1 a=0 b=0
+node $v171 = End i64x1 a=0 b=0
+node $v172 = End i64x1 a=0 b=0
+node $v173 = Else i64x1 a=0 b=0
+node $v174 = Add i64x1 a=$v1 b=$k1
+node $v175 = RegionLoad i64x1 a=0 b=$v174
+node $v176 = BitAnd i64x1 a=$v175 b=$k22
+node $v177 = BitXor i64x1 a=$v176 b=$k2
+node $v178 = Sub i64x1 a=$k3 b=$v177
+node $v179 = BitOr i64x1 a=$v178 b=$v175
+node $v180 = BitXor i64x1 a=$v179 b=$v175
+node $v181 = BitAnd i64x1 a=$v180 b=$k3
+node $v182 = Mul i64x1 a=$v181 b=$k4
+node $v183 = BitAnd i64x1 a=$v182 b=$k5
+node $v184 = Add i64x1 a=$v1 b=$k6
+node $v185 = RegionLoad i64x1 a=0 b=$v184
+node $v186 = BitAnd i64x1 a=$v185 b=$k22
+node $v187 = BitXor i64x1 a=$v186 b=$k2
+node $v188 = Sub i64x1 a=$k3 b=$v187
+node $v189 = BitOr i64x1 a=$v188 b=$v185
+node $v190 = BitXor i64x1 a=$v189 b=$v185
+node $v191 = BitAnd i64x1 a=$v190 b=$k3
+node $v192 = Mul i64x1 a=$v191 b=$k4
+node $v193 = BitAnd i64x1 a=$v192 b=$k5
+node $v194 = ShrU i64x1 a=$v183 b=$k7
+node $v195 = BitOr i64x1 a=$v194 b=$v193
+node $v196 = Add i64x1 a=$v1 b=$k8
+node $v197 = RegionLoad i64x1 a=0 b=$v196
+node $v198 = BitAnd i64x1 a=$v197 b=$k22
+node $v199 = BitXor i64x1 a=$v198 b=$k2
+node $v200 = Sub i64x1 a=$k3 b=$v199
+node $v201 = BitOr i64x1 a=$v200 b=$v197
+node $v202 = BitXor i64x1 a=$v201 b=$v197
+node $v203 = BitAnd i64x1 a=$v202 b=$k3
+node $v204 = Mul i64x1 a=$v203 b=$k4
+node $v205 = BitAnd i64x1 a=$v204 b=$k5
+node $v206 = ShrU i64x1 a=$v195 b=$k7
+node $v207 = BitOr i64x1 a=$v206 b=$v205
+node $v208 = Add i64x1 a=$v1 b=$k9
+node $v209 = RegionLoad i64x1 a=0 b=$v208
+node $v210 = BitAnd i64x1 a=$v209 b=$k22
+node $v211 = BitXor i64x1 a=$v210 b=$k2
+node $v212 = Sub i64x1 a=$k3 b=$v211
+node $v213 = BitOr i64x1 a=$v212 b=$v209
+node $v214 = BitXor i64x1 a=$v213 b=$v209
+node $v215 = BitAnd i64x1 a=$v214 b=$k3
+node $v216 = Mul i64x1 a=$v215 b=$k4
+node $v217 = BitAnd i64x1 a=$v216 b=$k5
+node $v218 = ShrU i64x1 a=$v207 b=$k7
+node $v219 = BitOr i64x1 a=$v218 b=$v217
+node $v220 = Add i64x1 a=$v1 b=$k10
+node $v221 = RegionLoad i64x1 a=0 b=$v220
+node $v222 = BitAnd i64x1 a=$v221 b=$k22
+node $v223 = BitXor i64x1 a=$v222 b=$k2
+node $v224 = Sub i64x1 a=$k3 b=$v223
+node $v225 = BitOr i64x1 a=$v224 b=$v221
+node $v226 = BitXor i64x1 a=$v225 b=$v221
+node $v227 = BitAnd i64x1 a=$v226 b=$k3
+node $v228 = Mul i64x1 a=$v227 b=$k4
+node $v229 = BitAnd i64x1 a=$v228 b=$k5
+node $v230 = ShrU i64x1 a=$v219 b=$k7
+node $v231 = BitOr i64x1 a=$v230 b=$v229
+node $v232 = Add i64x1 a=$v1 b=$k11
+node $v233 = RegionLoad i64x1 a=0 b=$v232
+node $v234 = BitAnd i64x1 a=$v233 b=$k22
+node $v235 = BitXor i64x1 a=$v234 b=$k2
+node $v236 = Sub i64x1 a=$k3 b=$v235
+node $v237 = BitOr i64x1 a=$v236 b=$v233
+node $v238 = BitXor i64x1 a=$v237 b=$v233
+node $v239 = BitAnd i64x1 a=$v238 b=$k3
+node $v240 = Mul i64x1 a=$v239 b=$k4
+node $v241 = BitAnd i64x1 a=$v240 b=$k5
+node $v242 = ShrU i64x1 a=$v231 b=$k7
+node $v243 = BitOr i64x1 a=$v242 b=$v241
+node $v244 = Add i64x1 a=$v1 b=$k12
+node $v245 = RegionLoad i64x1 a=0 b=$v244
+node $v246 = BitAnd i64x1 a=$v245 b=$k22
+node $v247 = BitXor i64x1 a=$v246 b=$k2
+node $v248 = Sub i64x1 a=$k3 b=$v247
+node $v249 = BitOr i64x1 a=$v248 b=$v245
+node $v250 = BitXor i64x1 a=$v249 b=$v245
+node $v251 = BitAnd i64x1 a=$v250 b=$k3
+node $v252 = Mul i64x1 a=$v251 b=$k4
+node $v253 = BitAnd i64x1 a=$v252 b=$k5
+node $v254 = ShrU i64x1 a=$v243 b=$k7
+node $v255 = BitOr i64x1 a=$v254 b=$v253
+node $v256 = Add i64x1 a=$v1 b=$k13
+node $v257 = RegionLoad i64x1 a=0 b=$v256
+node $v258 = BitAnd i64x1 a=$v257 b=$k22
+node $v259 = BitXor i64x1 a=$v258 b=$k2
+node $v260 = Sub i64x1 a=$k3 b=$v259
+node $v261 = BitOr i64x1 a=$v260 b=$v257
+node $v262 = BitXor i64x1 a=$v261 b=$v257
+node $v263 = BitAnd i64x1 a=$v262 b=$k3
+node $v264 = Mul i64x1 a=$v263 b=$k4
+node $v265 = BitAnd i64x1 a=$v264 b=$k5
+node $v266 = ShrU i64x1 a=$v255 b=$k7
+node $v267 = BitOr i64x1 a=$v266 b=$v265
+node $v268 = BitAnd i64x1 a=$v267 b=$v3
+node $v269 = LocalGet i64x1 a=2 b=0
+node $v270 = Sub i64x1 a=$k1 b=$v268
+node $v271 = BitAnd i64x1 a=$v268 b=$v270
+node $v272 = Mul i64x1 a=$v271 b=$k14
+node $v273 = ShrU i64x1 a=$v272 b=$k15
+node $v274 = ConstDataLoad i64x1 a=0 b=$v273
+node $v275 = BitAnd i64x1 a=$v274 b=$k16
+node $v276 = BitXor i64x1 a=$v268 b=$v271
+node $v277 = Add i64x1 a=$v269 b=$k1
+node $v278 = Shl i64x1 a=$v1 b=$k9
+node $v279 = Add i64x1 a=$v278 b=$v275
+node $v280 = RegionStore i64x1 a=2 b=$v277 c=$v279
+node $v281 = Sub i64x1 a=$k1 b=$v276
+node $v282 = BitAnd i64x1 a=$v276 b=$v281
+node $v283 = Mul i64x1 a=$v282 b=$k14
+node $v284 = ShrU i64x1 a=$v283 b=$k15
+node $v285 = ConstDataLoad i64x1 a=0 b=$v284
+node $v286 = BitAnd i64x1 a=$v285 b=$k16
+node $v287 = BitXor i64x1 a=$v276 b=$v282
+node $v288 = Add i64x1 a=$v269 b=$k6
+node $v289 = Shl i64x1 a=$v1 b=$k9
+node $v290 = Add i64x1 a=$v289 b=$v286
+node $v291 = RegionStore i64x1 a=2 b=$v288 c=$v290
+node $v292 = Sub i64x1 a=$k1 b=$v287
+node $v293 = BitAnd i64x1 a=$v287 b=$v292
+node $v294 = Mul i64x1 a=$v293 b=$k14
+node $v295 = ShrU i64x1 a=$v294 b=$k15
+node $v296 = ConstDataLoad i64x1 a=0 b=$v295
+node $v297 = BitAnd i64x1 a=$v296 b=$k16
+node $v298 = BitXor i64x1 a=$v287 b=$v293
+node $v299 = Add i64x1 a=$v269 b=$k8
+node $v300 = Shl i64x1 a=$v1 b=$k9
+node $v301 = Add i64x1 a=$v300 b=$v297
+node $v302 = RegionStore i64x1 a=2 b=$v299 c=$v301
+node $v303 = Sub i64x1 a=$k1 b=$v298
+node $v304 = BitAnd i64x1 a=$v298 b=$v303
+node $v305 = Mul i64x1 a=$v304 b=$k14
+node $v306 = ShrU i64x1 a=$v305 b=$k15
+node $v307 = ConstDataLoad i64x1 a=0 b=$v306
+node $v308 = BitAnd i64x1 a=$v307 b=$k16
+node $v309 = BitXor i64x1 a=$v298 b=$v304
+node $v310 = Add i64x1 a=$v269 b=$k9
+node $v311 = Shl i64x1 a=$v1 b=$k9
+node $v312 = Add i64x1 a=$v311 b=$v308
+node $v313 = RegionStore i64x1 a=2 b=$v310 c=$v312
+node $v314 = CmpEq maskx1 a=$v309 b=$k1
+node $v315 = If i64x1 a=$v314 b=0
+node $v316 = ShrU i64x1 a=$v268 b=$k6
+node $v317 = BitAnd i64x1 a=$v316 b=$k17
+node $v318 = Sub i64x1 a=$v268 b=$v317
+node $v319 = BitAnd i64x1 a=$v318 b=$k18
+node $v320 = ShrU i64x1 a=$v318 b=$k8
+node $v321 = BitAnd i64x1 a=$v320 b=$k18
+node $v322 = Add i64x1 a=$v319 b=$v321
+node $v323 = ShrU i64x1 a=$v322 b=$k10
+node $v324 = Add i64x1 a=$v322 b=$v323
+node $v325 = BitAnd i64x1 a=$v324 b=$k19
+node $v326 = Mul i64x1 a=$v325 b=$k20
+node $v327 = ShrU i64x1 a=$v326 b=$k21
+node $v328 = Add i64x1 a=$v269 b=$v327
+node $v329 = LocalSet i64x1 a=2 b=$v328
+node $v330 = Else i64x1 a=0 b=0
+node $v331 = Add i64x1 a=$v269 b=$k10
+node $v332 = LocalSet i64x1 a=2 b=$v331
+node $v333 = LocalSet i64x1 a=3 b=$v309
+node $v334 = Block i64x1 a=0 b=0
+node $v335 = Loop i64x1 proof=16 a=0 b=0
+node $v336 = LocalGet i64x1 a=3 b=0
+node $v337 = CmpEq maskx1 a=$v336 b=$k1
+node $v338 = BrIf i64x1 a=$v337 b=1
+node $v339 = Sub i64x1 a=$k1 b=$v336
+node $v340 = BitAnd i64x1 a=$v336 b=$v339
+node $v341 = Mul i64x1 a=$v340 b=$k14
+node $v342 = ShrU i64x1 a=$v341 b=$k15
+node $v343 = ConstDataLoad i64x1 a=0 b=$v342
+node $v344 = BitAnd i64x1 a=$v343 b=$k16
+node $v345 = BitXor i64x1 a=$v336 b=$v340
+node $v346 = LocalGet i64x1 a=2 b=0
+node $v347 = Shl i64x1 a=$v1 b=$k9
+node $v348 = Add i64x1 a=$v347 b=$v344
+node $v349 = RegionStore i64x1 a=2 b=$v346 c=$v348
+node $v350 = Add i64x1 a=$v346 b=$k6
+node $v351 = LocalSet i64x1 a=2 b=$v350
+node $v352 = LocalSet i64x1 a=3 b=$v345
+node $v353 = Br i64x1 a=0 b=0
+node $v354 = End i64x1 a=0 b=0
+node $v355 = End i64x1 a=0 b=0
+node $v356 = End i64x1 a=0 b=0
+node $v357 = End i64x1 a=0 b=0
+node $v358 = LocalGet i64x1 a=2 b=0
+node $v359 = End i64x1 a=$v358 b=1
+
+node $fn_3 = Func i64x1 a=3 b=0
+node $k0 = ConstI64 i64x1 const_i64=-64
+node $k1 = ConstI64 i64x1 const_i64=0
+node $k2 = ConstI64 i64x1 const_i64=7
+node $k3 = ConstI64 i64x1 const_i64=3
+node $k4 = ConstI64 i64x1 const_i64=63
+node $k5 = ConstI64 i64x1 const_i64=6
+node $k6 = ConstI64 i64x1 const_i64=8
+node $v1 = LocalGet i64x1 a=0 b=0
+node $v2 = BitAnd i64x1 a=$v1 b=$k0
+node $v3 = Call i64x1 a=1 b=$v2 c=$k1
+node $v4 = LocalSet i64x1 a=1 b=$v3
+node $v5 = Add i64x1 a=$v1 b=$k2
+node $v6 = ShrU i64x1 a=$v5 b=$k3
+node $v7 = BitAnd i64x1 a=$v1 b=$k4
+node $v8 = CmpEq maskx1 a=$v7 b=$k1
+node $v9 = MaskNot maskx1 a=$v8 b=0
+node $v10 = If i64x1 a=$v9 b=0
+node $v11 = ShrU i64x1 a=$v1 b=$k5
+node $v12 = Shl i64x1 a=$v11 b=$k3
+node $v13 = Sub i64x1 a=$v6 b=$k6
+node $v14 = Sub i64x1 a=$v12 b=$v13
+node $v15 = Shl i64x1 a=$v14 b=$k3
+node $v16 = Sub i64x1 a=$v6 b=$k6
+node $v17 = LocalGet i64x1 a=1 b=0
+node $v18 = CallArg i64x1 a=$v17 b=none
+node $v19 = Call i64x1 a=2 b=$v16 c=$v15
+node $v20 = LocalSet i64x1 a=1 b=$v19
+node $v21 = End i64x1 a=0 b=0
+node $v22 = LocalGet i64x1 a=1 b=0
+node $v23 = Call i64x1 a=0 b=$v22 c=none
+node $v24 = LocalGet i64x1 a=1 b=0
+node $v25 = End i64x1 a=$v24 b=1
+
+output $fn_3

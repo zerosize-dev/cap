@@ -1,0 +1,3 @@
+F0      twitter=16.918 citm_catalog=16.710 gsoc-2018=15.633 canada=13.017
+F1      twitter=9.689 citm_catalog=8.919 gsoc-2018=4.655 canada=8.656
+F2      twitter=3.725
