@@ -118,27 +118,41 @@ def build11s(opt, lays):
         if not lays:
             return
         gate = opt.get('gate', 1)
-        idx = b.add(b.shl(b.add(b.shl(ik, 5), fc), 3), zc)
-        nid = b.cast(b.emit('lid', 'ConstDataLoad', 'u8x1', a=LUT_SEG, b=idx))
-        with b.if_(b.mnot(b.eq(nid, 0))):
+        HOLD = opt.get('hold', 32)
+        with b.block('UPDEND'):
+            idx = b.add(b.shl(b.add(b.shl(ik, 5), fc), 3), zc)
+            nid = b.cast(b.emit('lid', 'ConstDataLoad', 'u8x1', a=LUT_SEG, b=idx))
+            b.brif(b.eq(nid, 0), 'UPDEND')
             cur = b.load(1, PRED)
             S('cur', cur)
             with b.if_(b.eq(cur, 0)):
+                hold = b.load(1, PRED + 2)
+                with b.if_(b.mnot(b.eq(hold, 0))):
+                    b.store(1, PRED + 2, b.sub(hold, 1))
+                    b.br('UPDEND')
                 S('cur', b.load(1, PRED + 1))
             cur = G('cur')
             c1 = b.band(cur, 255)
             c2 = b.band(b.shr(cur, 8), 255)
             c3 = b.band(cur, 0xff0000)
             sc = b.shr(cur, 24)
-            S('nc', b.bor(b.bor(b.shl(b.band(cur, 0xffff), 8), nid), 0))     # insert at the front (new or c3)
+            S('nc', b.bor(b.shl(b.band(cur, 0xffff), 8), nid))     # insert at the front (new or c3)
             with b.if_(b.eq(nid, c2)):
                 S('nc', b.bor(b.bor(nid, b.shl(c1, 8)), c3))
             with b.if_(b.eq(nid, c1)):
                 S('nc', b.band(cur, 0xffffff))
                 S('sc', b.add(sc, b.sub(1, b.cast(b.eq(sc, 7)))))
                 b.else_()
-                S('sc', b.sub(b.sub(sc, 2), b.mul(b.cast(b.lt(sc, 2)), b.sub(sc, 2))))
-            b.store(1, PRED, b.bor(G('nc'), b.shl(G('sc'), 24)) if gate else G('nc'))
+                S('sc', b.sub(b.sub(sc, 3), b.mul(b.cast(b.lt(sc, 3)), b.sub(sc, 3))))
+            if gate:
+                with b.if_(b.lt(G('sc'), 2)):
+                    b.store(1, PRED + 1, b.bor(G('nc'), 3 << 24))
+                    b.store(1, PRED, 0)
+                    b.store(1, PRED + 2, HOLD)
+                    b.else_()
+                    b.store(1, PRED, b.bor(G('nc'), b.shl(G('sc'), 24)))
+            else:
+                b.store(1, PRED, G('nc'))
 
     def store_int(val, endpos, tc, ik=None):
         s0g = SS0[0]
@@ -249,6 +263,7 @@ def build11s(opt, lays):
                         b.br('ATT')
                 # a layout matched: rv holds the packed result; score / move-to-front update of the candidate list
                 ai = G('ai')
+                HOLD = opt.get('hold', 32)
                 with b.if_(b.eq(ai, 0)):
                     if gate:
                         with b.if_(b.ltu(s0, 7 << 24)):
@@ -262,7 +277,15 @@ def build11s(opt, lays):
                             low = b.shl(b.band(s0, (1 << (8 * j)) - 1), 8)
                             hi = b.band(s0, smask & ~((1 << (8 * (j + 1))) - 1))
                             v = b.bor(b.bor(cj, low), hi) if hi != 0 else b.bor(cj, low)
-                            b.store(1, PRED, b.bor(v, b.shl(sc1, 24)) if gate else v)
+                            if gate:
+                                with b.if_(b.lt(sc1, 2)):
+                                    b.store(1, PRED + 1, b.bor(v, 3 << 24))      # confidence lost: park the list, hold attempts
+                                    b.store(1, PRED, 0)
+                                    b.store(1, PRED + 2, HOLD)
+                                    b.else_()
+                                    b.store(1, PRED, b.bor(v, b.shl(sc1, 24)))
+                            else:
+                                b.store(1, PRED, v)
                 b.ret(G('rv'))
 
     def emit_layout(L, hoist):

@@ -5,7 +5,7 @@ echo "load: $(cut -d' ' -f1-3 /proc/loadavg)   variants: $V"
 for f in "$@"; do
  for r in 1 2 3 4 5; do
   for n in $V; do
-   echo -n "$(../tools/rbench out/$n/lib$n.so cap_parse /home/user/cap/bench/data/$f.json 1 | awk '{print $2}') "
+   echo -n "$(../tools/rbench out/$n/lib$n.so cap_parse $( [ -f $f.json ] && echo $f.json || echo /home/user/cap/bench/data/$f.json ) 1 | awk '{print $2}') "
   done; echo
  done | python3 -c "
 import sys,statistics as s

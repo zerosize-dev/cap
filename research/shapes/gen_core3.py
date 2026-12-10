@@ -500,6 +500,7 @@ def build(opt):
     if opt.get('_K') is not None:
         b.store(1, 1024, opt['_K'])           # number-layout predictor state (research/shapes): candidate list | score << 24
         b.store(1, 1025, 0)                   # parked list
+        b.store(1, 1026, 0)                   # attempt hold counter
     S('c', b.band(b.load(0, 0), 255))
 
     with b.block('OB'):
