@@ -14,12 +14,13 @@ MSTR = 336
 MAXM = 48
 STKW = 2048
 WIN = 16384
+THPW = 786432        # 6 MiB: forces 2MiB-aligned mappings so MADV_HUGEPAGE can apply
 SENT = 959           # sentinel frame word index (worker stack), V_j at 1024-j
 MAXL = 16777200
 TAG_OBJ_START = 1 << 56
 M48 = (1 << 48) - 1
 
-OPT2 = dict(thr2=262144, thr3=524288, thr4=1048576,
+OPT2 = dict(prof=0, thp=0, thr2=262144, thr3=524288, thr4=1048576,
             f2=128, f3a=85, f3b=170,
             f4a=70, f4b=135, f4c=198, dbg=1)
 
@@ -52,6 +53,10 @@ def byte_at(b, p, slot=0):
     w = b.load(slot, wi)
     sh = b.shl(b.band(p, 7), 3)
     return b.band(b.shr(w, sh), 255)
+
+
+def clk(b):
+    return b.emit('clk', 'SysClockGettime', 'i64x1', a=b.k(1), b=0)
 
 
 def spin_recv(b, chan):
@@ -216,6 +221,10 @@ def build_nb(o):
         b.ret(0)
     with b.if_(b.mnot(b.lt(w, K))):
         b.ret(b.add(L, 8))
+    with b.if_(b.mnot(b.eq(b.band(cs, 1 << 30), 0))):
+        # runtime weights (tuning): bits 0-7 / 8-15 / 16-23 = 1/256 fractions of chunk starts 1..3
+        f = b.band(b.shr(cs, b.shl(b.sub(w, 1), 3)), 255)
+        b.ret(b.shr(b.mul(L, f), 8))
     with b.if_(b.gt(cs, 0)):
         b.ret(b.mul(w, cs))
     tab = {2: {1: o['f2']}, 3: {1: o['f3a'], 2: o['f3b']}, 4: {1: o['f4a'], 2: o['f4b'], 3: o['f4c']}}
@@ -233,8 +242,10 @@ def build_worker(w, o={}):
     fid = 21 + w
     ctl, done = 2 * (w - 1), 2 * (w - 1) + 1
     b = B2(fid, f'w{w}')
-    b.declare('srca', 'packed', 'tapa', 'L', 'K', 'kcs', 'Ns', 'Ne', 'last', 'spos', 'st', 'stop', 'r', 'nrec', 'base', 'i', 'Eb')
+    b.declare('srca', 'packed', 'tapa', 'L', 'K', 'kcs', 'Ns', 'Ne', 'last', 'spos', 'st', 'stop', 'r', 'nrec', 'base', 'i', 'Eb', 'nwv', 'twv', 'ts0')
     G, S = b.get, b.set
+    if o['prof']:
+        S('ts0', clk(b))
     packed = G('packed')
     L = b.band(packed, 0xffffff)
     S('L', L)
@@ -252,10 +263,24 @@ def build_worker(w, o={}):
     aw = b.shr(G('Ns'), 3)
     cnt = b.sub(b.add(b.shr(G('Eb'), 3), 1), aw)
     nw = b.add(b.shr(G('L'), 3), 2)
+    S('nwv', nw)
+    if o['thp']:
+        with b.if_(b.lt(G('nwv'), THPW)):
+            S('nwv', THPW)
+    nwv = G('nwv')
     tw = b.shl(b.add(b.add(R0, b.sub(G('Eb'), G('Ns'))), 64), 1)
-    b.emit('r0', 'RegionNew', 'i64x1', a=0, b=nw)
+    b.emit('r0', 'RegionNew', 'i64x1', a=0, b=nwv)
     b.emit('r1', 'RegionNew', 'i64x1', a=1, b=b.k(STKW))
+    S('twv', tw)
+    if o['thp']:
+        with b.if_(b.lt(G('twv'), THPW)):
+            S('twv', THPW)
+    tw = G('twv')
     b.emit('r2', 'RegionNew', 'i64x1', a=2, b=tw)
+    if o['thp']:
+        for sl, nn in ((0, nwv), (2, tw)):
+            fbm = b.emit('fbm', 'FfiBuf', 'i64x1', a=sl, b='ptr_mut', c=b.k(0), d=nn)
+            b.emit('ma', 'FfiCall', 'i64x1', a=2, b=fbm, c=b.shl(nn, 3), d=b.k(14))
     def wexit(n):
         if o.get('wstage', 99) == n:
             b.emit('d0', 'RegionDrop', 'i64x1', a=0, b=0)
@@ -266,6 +291,9 @@ def build_worker(w, o={}):
     fb = b.emit('fb', 'FfiBuf', 'i64x1', a=0, b='ptr_mut', c=aw, d=cnt)
     b.emit('mc', 'FfiCall', 'i64x1', a=0, b=fb, c=b.add(G('srca'), b.shl(aw, 3)), d=b.shl(cnt, 3))
     wexit(2)
+    if o['prof']:
+        b.store(1, MBL + 320, G('ts0'))
+        b.store(1, MBL + 321, clk(b))
     S('st', 0)
     S('nrec', 0)
     S('stop', b.add(G('L'), 8))
@@ -283,7 +311,7 @@ def build_worker(w, o={}):
         b.store(1, SENT, ROOTFR)
         S('i', 1)
         with b.block('PB'):
-            with b.loop('PL', proof=50):
+            with b.loop('PL', proof=51):
                 b.brif(b.gt(G('i'), 64), 'PB')
                 b.store(1, b.sub(1024, G('i')), b.bor(b.shl(G('i'), OSH), 6 << KSH))
                 S('i', b.add(G('i'), 1))
@@ -292,6 +320,8 @@ def build_worker(w, o={}):
         b.emit('ls', 'RegionLease', 'i64x1', a=0, b=0)
         S('r', b.callN(17, G('L'), G('stop'), G('spos')))
         b.emit('el', 'RegionEndLease', 'i64x1', a=0, b=0)
+        if o['prof']:
+            b.store(1, MBL + 322, clk(b))
         wexit(41)
         with b.if_(b.lt(G('r'), 0)):
             S('st', 2)
@@ -301,26 +331,35 @@ def build_worker(w, o={}):
             S('st', 3)
             b.br('WK')
     wexit(5)
+    b.emit('d0', 'RegionDrop', 'i64x1', a=0, b=0)
     mb = MBL
     with b.if_(b.mnot(b.eq(G('st'), 0))):
         b.store(1, mb + 7, G('st'))
     S('nrec', b.load(1, mb))
     with b.if_(b.mnot(b.eq(G('st'), 0))):
         S('nrec', 0)
+    if o['prof']:
+        b.store(1, MBL + 323, clk(b))
     fb1 = b.emit('fb', 'FfiBuf', 'i64x1', a=1, b='ptr_mut', c=b.k(mb), d=b.k(MSTR))
     b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(b.add(b.shl(G('L'), 1), MSTR * w), 3)), c=fb1, d=b.k(MSTR * 8))
     send(b, done, 1)
     base = spin_recv(b, ctl)
     S('base', base)
+    if o['prof']:
+        b.store(1, MBL + 324, clk(b))
     with b.if_(b.mand(b.mnot(b.lt(G('base'), 0)), b.eq(G('st'), 0))):
         b.callN(20, b.sub(G('base'), R0), G('nrec'))
         with b.if_(b.gt(G('nrec'), 0)):
             fb2 = b.emit('fb', 'FfiBuf', 'i64x1', a=2, b='ptr_mut', c=b.k(R0 * 2), d=b.shl(G('nrec'), 1))
             b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(G('base'), 4)), c=fb2, d=b.shl(G('nrec'), 4))
+    if o['prof']:
+        b.store(1, MBL + 325, clk(b))
+        fb3 = b.emit('fb', 'FfiBuf', 'i64x1', a=1, b='ptr_mut', c=b.k(MBL + 324), d=b.k(2))
+        b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(b.add(b.shl(G('L'), 1), MSTR * w + 324), 3)), c=fb3, d=b.k(16))
     send(b, done, 1)
-    b.emit('d0', 'RegionDrop', 'i64x1', a=0, b=0)
-    b.emit('d1', 'RegionDrop', 'i64x1', a=1, b=0)
-    b.emit('d2', 'RegionDrop', 'i64x1', a=2, b=0)
+    if not o.get('nodrop'):
+        b.emit('d1', 'RegionDrop', 'i64x1', a=1, b=0)
+        b.emit('d2', 'RegionDrop', 'i64x1', a=2, b=0)
     b.finish(G('st'))
     return b
 
@@ -445,9 +484,12 @@ def build_entry(o):
     L = G('L')
     S('K', 1)
     with b.if_(b.gt(G('cs'), 0)):
-        k = b.emit('div', 'Div', 'i64x1', a=b.sub(b.add(L, G('cs')), 1), b=G('cs'))
-        S('K', k)
-        with b.if_(b.gt(G('K'), 4)):
+        with b.if_(b.eq(b.band(G('cs'), 1 << 30), 0)):
+            k = b.emit('div', 'Div', 'i64x1', a=b.sub(b.add(L, G('cs')), 1), b=G('cs'))
+            S('K', k)
+            with b.if_(b.gt(G('K'), 4)):
+                S('K', 4)
+            b.else_()
             S('K', 4)
         b.else_()
         with b.if_(b.mnot(b.lt(L, o['thr2']))):
@@ -496,10 +538,14 @@ def build_entry(o):
                     b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
             b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
             b.ret(n)
+    if o['prof']:
+        b.store(1, 1900, clk(b))
     stage(1)
     n1 = b.callN(21, L, G('kcs'), 1)
     S('r0', b.callN(17, L, n1, 0))
     stage(2)
+    if o['prof']:
+        b.store(1, 1901, clk(b))
     b.store(1, MBL + 7, 0)
     with b.if_(b.lt(G('r0'), 0)):
         b.store(1, MBL + 7, 2)
@@ -509,7 +555,7 @@ def build_entry(o):
             b.store(1, MBL + 7, 3)
     S('e', 0)
     with b.block('MB'):
-        with b.loop('ML', proof=50):
+        with b.loop('ML', proof=51):
             b.brif(b.mnot(b.lt(G('e'), MSTR)), 'MB')
             b.store(2, b.add(b.shl(L, 1), G('e')), b.load(1, b.add(MBL, G('e'))))
             S('e', b.add(G('e'), 1))
@@ -519,7 +565,11 @@ def build_entry(o):
         with b.if_(b.lt(w, G('K'))):
             spin_recv(b, 2 * (w - 1) + 1)
     stage(4)
+    if o['prof']:
+        b.store(1, 1902, clk(b))
     S('res', b.callN(25, G('K'), L))
+    if o['prof']:
+        b.store(1, 1903, clk(b))
     with b.if_(b.mnot(b.lt(G('res'), 0))):
         for w in (1, 2, 3):
             with b.if_(b.lt(w, G('K'))):
@@ -527,11 +577,16 @@ def build_entry(o):
         for w in (1, 2, 3):
             with b.if_(b.lt(w, G('K'))):
                 spin_recv(b, 2 * (w - 1) + 1)
+        if o['prof']:
+            b.store(1, 1904, clk(b))
+            for w in (1, 2, 3):
+                for k in range(6):
+                    b.store(1, 1910 + 8 * w + k, b.load(2, b.add(b.shl(L, 1), MSTR * w + 320 + k)))
         # apply cross-fragment links
         S('np', b.load(5, 4))
         S('e', 0)
         with b.block('AB'):
-            with b.loop('AL', proof=50):
+            with b.loop('AL', proof=51):
                 b.brif(b.mnot(b.lt(G('e'), G('np'))), 'AB')
                 pa = b.add(SC_PL, b.shl(G('e'), 2))
                 sg = b.load(5, pa)
@@ -548,9 +603,13 @@ def build_entry(o):
         for w in (1, 2, 3):
             with b.if_(b.lt(w, G('K'))):
                 send(b, 2 * (w - 1), -1)
+    if o['prof']:
+        b.store(1, 1905, clk(b))
     for w in (1, 2, 3):
         with b.if_(b.lt(w, G('K'))):
             b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
+    if o['prof']:
+        b.store(1, 1906, clk(b))
     b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
     with b.if_(b.mnot(b.lt(G('res'), 0))):
         if o['dbg']:
@@ -571,7 +630,7 @@ def build_dbg():
     b.store(1, SENT, ROOTFR)
     S('i', 1)
     with b.block('PB'):
-        with b.loop('PL', proof=50):
+        with b.loop('PL', proof=51):
             b.brif(b.gt(G('i'), 64), 'PB')
             b.store(1, b.sub(1024, G('i')), b.bor(b.shl(G('i'), OSH), 6 << KSH))
             S('i', b.add(G('i'), 1))
@@ -596,6 +655,7 @@ def assemble(o):
     extra = []
     extra.append('ffi 0 lib="libc.so.6" sym="memcpy" params=ptr_mut,i64,i64 ret=i64 worker_safe=true')
     extra.append('ffi 1 lib="libc.so.6" sym="memmove" params=i64,ptr_mut,i64 ret=i64 worker_safe=true')
+    extra.append('ffi 2 lib="libc.so.6" sym="madvise" params=ptr_mut,i64,i64 ret=i64 worker_safe=true')
     chans = [f'chan {c} cap=4 kind=i64' for c in range(6)]
     extra.append('export region par.scr 5')
     extra.append('export func cap::parse_par 26')
@@ -616,7 +676,7 @@ def assemble(o):
             prf.append(f'proof {pn} rule=func_region_effect func={f} slot={s} pre={st} post={st}'); pn += 1
     for l in lines:
         if l.startswith('cap NONE'):
-            l = 'cap TASK|DIVERGE|FFI'
+            l = 'cap TASK|DIVERGE|FFI|CLOCK' if o['prof'] else 'cap TASK|DIVERGE|FFI'
         if l.startswith('output $fn_12'):
             out.append(ftxt)
         out.append(l)
