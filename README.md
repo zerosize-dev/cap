@@ -31,6 +31,22 @@ rul_abi_result_t cap_parse(const rul_slice_t *src,   /* A0: i64 words, read-only
   6 STRING, 7 EMPTY, 8 PADDING, 9 CAPACITY. `pos` is the byte offset of the offending
   token.
 
+Two read-only accessors work on a parsed tape (same `src`; `tape` is the words `cap_parse` filled):
+
+```c
+/* Decode KEY/STRING record `rec` (escapes, \uXXXX, surrogate pairs) into out.
+   Returns bytes written; -1 rec is not a string/key record; -2 out shorter than the raw span
+   (decoded <= raw, so a raw-length buffer always suffices).  Unpaired surrogates -> U+FFFD. */
+rul_abi_result_t cap_unescape(const rul_slice_t *src, const rul_slice_t *tape,
+                              rul_slice_mut_t *out /* u8 */, int64_t rec);
+/* Value record index of the first member of object record `obj` whose *decoded* key equals
+   key[0..klen).  -1 no such member; -2 obj is not an object start; -3 bad klen.
+   Escaped keys are compared by streaming decode, without a buffer. Nested containers are skipped
+   in O(1) through their backpatched end index. */
+rul_abi_result_t cap_find_key(const rul_slice_t *src, const rul_slice_t *tape,
+                              const rul_slice_t *key /* u8 */, int64_t obj, int64_t klen);
+```
+
 ### Tape (two u64 words per record)
 
 Word 0 holds the tag in bits 63:56, aux in bits 55:48 and a 48-bit value. Word 1 is the
@@ -84,7 +100,6 @@ is no A1.
 
 ### Not yet done from the original spec
 
-- `tape_find_key` and the lazy-unescape export.
 - A big-decimal fallback that would make the inexact case above exact.
 
 ## Tests
@@ -96,6 +111,7 @@ Run `cargo test --release` in `harness/`:
 | `jsontestsuite` | nst/JSONTestSuite: 95 `y_` equal to serde_json, 188 `n_` rejected, 35 `i_` pinned. Lone-surrogate escapes are accepted (RFC grammar). The input must be UTF-8. |
 | `unit` | Exact tape layout; integer and float edge cases; every error code with its position; depth limit; inputs that cross every loop's step budget (9 MB strings, 1.5 M elements, 9 M-digit numbers); all word alignments; the C-ABI buffer contract. |
 | `differential` | Random documents, byte mutations, numbers and serde round-trips against serde_json. `CAP_FUZZ_ITERS` sets the count (default 20 k per test; also run at 200 k). |
+| `access` | `cap_unescape` on every string of random, JSONTestSuite and corpus documents vs a reference decoder and serde_json; `cap_find_key` on every key (first-occurrence, prefix/extension near misses, escaped spellings, error codes, 300 k-member objects, 3 MB strings). |
 | `corpus` | Each `bench/data` file must equal serde_json at several alignments. |
 
 ## Benchmark

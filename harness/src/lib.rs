@@ -35,6 +35,18 @@ pub mod ffi {
             tape: *mut RulSliceMut,
             len: i64,
         ) -> RulAbiResult;
+        /// cap.rls `cap::unescape`: decode KEY/STRING record `rec` into `out`; returns bytes written,
+        /// -1 (not a string record) or -2 (`out` shorter than the raw span).
+        pub fn cap_unescape(src: *const RulSlice, tape: *const RulSlice, out: *mut RulSliceMut, rec: i64) -> RulAbiResult;
+        /// cap.rls `cap::find_key`: value record index of the first member of object record `obj`
+        /// whose decoded key equals `key[..klen]`; -1 missing, -2 not an object, -3 bad klen.
+        pub fn cap_find_key(
+            src: *const RulSlice,
+            tape: *const RulSlice,
+            key: *const RulSlice,
+            obj: i64,
+            klen: i64,
+        ) -> RulAbiResult;
         /// Baseline: the Rul v1.2 stdlib `json_tape.rls` (json::parse) behind a thin C export.
         pub fn jt_parse(
             src: *mut RulSliceMut,
@@ -218,6 +230,53 @@ impl Tape<'_> {
     pub fn record(&self, i: usize) -> Record {
         let h = self.words[2 * i];
         Record { tag: (h >> 56) as u8, aux: (h >> 48) as u8, value: h & 0xFFFF_FFFF_FFFF, payload: self.words[2 * i + 1] }
+    }
+
+    fn tape_slice(&self) -> ffi::RulSlice {
+        ffi::RulSlice { ptr: self.words.as_ptr().cast(), byte_len: self.words.len() * 8 }
+    }
+
+    /// Raw result of `cap_unescape` for record `rec` with an output buffer of `out.len()` bytes.
+    pub fn unescape_raw(&self, rec: usize, out: &mut [u8]) -> i64 {
+        let src = self.src.slice();
+        let tape = self.tape_slice();
+        let mut o = ffi::RulSliceMut { ptr: out.as_mut_ptr().cast(), byte_len: out.len() };
+        // SAFETY: all three slices describe live buffers of the stated length.
+        let r = unsafe { ffi::cap_unescape(&src, &tape, &mut o, rec as i64) };
+        assert_eq!(r.status, 0, "cap_unescape ABI status");
+        r.bits as i64
+    }
+
+    /// Decoded bytes of KEY/STRING record `rec` (lazy unescape in Rul), or None if `rec` is not
+    /// a string record.  The output buffer is sized to the raw span (decoded is never longer).
+    pub fn unescape(&self, rec: usize) -> Option<Vec<u8>> {
+        let r = self.record(rec);
+        if r.tag != TAG_KEY && r.tag != TAG_STRING {
+            return None;
+        }
+        let mut out = vec![0u8; r.payload as usize];
+        let n = self.unescape_raw(rec, &mut out);
+        assert!(n >= 0, "cap_unescape({rec}) = {n}");
+        out.truncate(n as usize);
+        Some(out)
+    }
+
+    /// Raw result of `cap_find_key(obj, key)`.
+    pub fn find_key_raw(&self, obj: i64, key: &[u8], klen: i64) -> i64 {
+        let src = self.src.slice();
+        let tape = self.tape_slice();
+        let k = ffi::RulSlice { ptr: key.as_ptr().cast(), byte_len: key.len() };
+        // SAFETY: all three slices describe live buffers of the stated length.
+        let r = unsafe { ffi::cap_find_key(&src, &tape, &k, obj, klen) };
+        assert_eq!(r.status, 0, "cap_find_key ABI status");
+        r.bits as i64
+    }
+
+    /// Record index of the value of the first member of object `obj` named `key` (decoded).
+    pub fn find_key(&self, obj: usize, key: &[u8]) -> Option<usize> {
+        let v = self.find_key_raw(obj as i64, key, key.len() as i64);
+        assert!(v >= -1, "cap_find_key({obj}, {:?}) = {v}", String::from_utf8_lossy(key));
+        (v >= 0).then_some(v as usize)
     }
 
     /// Raw bytes of a KEY/STRING record (between the quotes, escapes not decoded).

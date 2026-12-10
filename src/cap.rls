@@ -70,7 +70,11 @@ export region cap.tape 2
 export region cap.key 3
 export region cap.out 4
 export func cap::parse 12
+export func cap::unescape 15
+export func cap::find_key 16
 c_export 0 func=12 sym="cap_parse" params=buf_ro(0),buf_mut(1),buf_mut(2),i64 ret=i64
+c_export 1 func=15 sym="cap_unescape" params=buf_ro(0),buf_ro(2),buf_mut(4),i64 ret=i64
+c_export 2 func=16 sym="cap_find_key" params=buf_ro(0),buf_ro(2),buf_ro(3),i64,i64 ret=i64
 
 proof 1 rule=region_decl target=0 lo=0 hi=SRC_MAX_WORDS witness=i64:plain
 proof 2 rule=region_decl target=1 lo=0 hi=STACK_WORDS witness=i64:plain
@@ -108,8 +112,21 @@ proof 33 rule=func_region_effect func=11 slot=2 pre=owned post=owned
 proof 34 rule=func_region_effect func=12 slot=0 pre=leased post=leased
 proof 35 rule=func_region_effect func=12 slot=1 pre=owned post=owned
 proof 36 rule=func_region_effect func=12 slot=2 pre=owned post=owned
-proof 37 rule=loop_bound target=0 lo=0 hi=64 witness=0
-proof 38 rule=loop_bound target=0 lo=0 hi=1000000 witness=0
+proof 37 rule=func_sig target=13 lo=1 hi=i64 witness=i64
+proof 38 rule=func_sig target=14 lo=4 hi=i64,i64,i64,i64 witness=i64
+proof 39 rule=func_sig target=15 lo=1 hi=i64 witness=i64
+proof 40 rule=func_sig target=16 lo=2 hi=i64,i64 witness=i64
+proof 41 rule=func_region_effect func=13 slot=0 pre=leased post=leased
+proof 42 rule=func_region_effect func=14 slot=0 pre=leased post=leased
+proof 43 rule=func_region_effect func=14 slot=3 pre=leased post=leased
+proof 44 rule=func_region_effect func=15 slot=0 pre=leased post=leased
+proof 45 rule=func_region_effect func=15 slot=2 pre=leased post=leased
+proof 46 rule=func_region_effect func=15 slot=4 pre=owned post=owned
+proof 47 rule=func_region_effect func=16 slot=0 pre=leased post=leased
+proof 48 rule=func_region_effect func=16 slot=2 pre=leased post=leased
+proof 49 rule=func_region_effect func=16 slot=3 pre=leased post=leased
+proof 50 rule=loop_bound target=0 lo=0 hi=64 witness=0
+proof 51 rule=loop_bound target=0 lo=0 hi=1000000 witness=0
 # seg 0: Eisel-Lemire 128-bit powers of five, q = -342..308, (hi, lo) u64 LE pairs (tools/pow5_table.py)
 # seg 1: 10^0..10^18 as i64 LE (digit-chunk accumulation, Clinger divisor)
 # seg 2: bitlen(t) for t = 0..31 as i64 LE (Clinger exponent fix-up)
@@ -380,10 +397,10 @@ node $u_km1e = ConstI64 i64x1 const_i64=8444378152304670
 node $u_ka7f = ConstI64 i64x1 const_i64=9223231297218904063
 node $u_kh16 = ConstI64 i64x1 const_i64=-9223231297218904064
 node $u_ob = Block i64x1 a=0 b=0
-node $u_ol = Loop i64x1 proof=37 a=0 b=0
+node $u_ol = Loop i64x1 proof=50 a=0 b=0
 node $u_sbud = LocalSet i64x1 a=1 b=$u_k0
 node $u_ib = Block i64x1 a=0 b=0
-node $u_il = Loop i64x1 proof=38 a=0 b=0
+node $u_il = Loop i64x1 proof=51 a=0 b=0
 node $u_bud = LocalGet i64x1 a=1 b=0
 node $u_budok = CmpLt maskx1 a=$u_bud b=$u_kbud
 node $u_budx = MaskNot maskx1 a=$u_budok b=0
@@ -622,10 +639,10 @@ node $s_ksp = ConstI64 i64x1 const_i64=SW_SPACE
 node $s_kix = ConstI64 i64x1 const_i64=SW_BYTEIDX
 node $s_sesc = LocalSet i64x1 a=1 b=$s_k0
 node $s_blk0 = Block i64x1 a=0 b=0
-node $s_lp0 = Loop i64x1 proof=37 a=0 b=0
+node $s_lp0 = Loop i64x1 proof=50 a=0 b=0
 node $s_sbud = LocalSet i64x1 a=2 b=$s_k0
 node $s_blk1 = Block i64x1 a=0 b=0
-node $s_lp1 = Loop i64x1 proof=38 a=0 b=0
+node $s_lp1 = Loop i64x1 proof=51 a=0 b=0
 node $s_bud = LocalGet i64x1 a=2 b=0
 node $s_budok = CmpLt maskx1 a=$s_bud b=$s_kbud
 node $s_budx = MaskNot maskx1 a=$s_budok b=0
@@ -864,10 +881,10 @@ node $n_isp0 = LocalSet i64x1 a=2 b=$n_irp
 node $n_ir8 = CmpEq maskx1 a=$n_irk b=$n_k8
 node $n_ifir8 = If i64x1 a=$n_ir8 b=0
 node $n_iob = Block i64x1 a=0 b=0
-node $n_iol = Loop i64x1 proof=37 a=0 b=0
+node $n_iol = Loop i64x1 proof=50 a=0 b=0
 node $n_isb0 = LocalSet i64x1 a=17 b=$n_k0
 node $n_ib = Block i64x1 a=0 b=0
-node $n_il = Loop i64x1 proof=38 a=0 b=0
+node $n_il = Loop i64x1 proof=51 a=0 b=0
 node $n_ibg = LocalGet i64x1 a=17 b=0
 node $n_ibgok = CmpLt maskx1 a=$n_ibg b=$n_kbud
 node $n_ibgx = MaskNot maskx1 a=$n_ibgok b=0
@@ -948,10 +965,10 @@ node $n_fsp1 = LocalSet i64x1 a=2 b=$n_fp1
 node $n_fscnt = LocalSet i64x1 a=15 b=$n_k0
 node $n_sdone = LocalSet i64x1 a=16 b=$n_k0
 node $n_cob = Block i64x1 a=0 b=0
-node $n_col = Loop i64x1 proof=37 a=0 b=0
+node $n_col = Loop i64x1 proof=50 a=0 b=0
 node $n_csb0 = LocalSet i64x1 a=17 b=$n_k0
 node $n_cb = Block i64x1 a=0 b=0
-node $n_cl = Loop i64x1 proof=38 a=0 b=0
+node $n_cl = Loop i64x1 proof=51 a=0 b=0
 node $n_cbg = LocalGet i64x1 a=17 b=0
 node $n_cbgok = CmpLt maskx1 a=$n_cbg b=$n_kbud
 node $n_cbgx = MaskNot maskx1 a=$n_cbgok b=0
@@ -1009,10 +1026,10 @@ node $n_done = LocalGet i64x1 a=16 b=0
 node $n_notdone = CmpEq maskx1 a=$n_done b=$n_k0
 node $n_ifnotdone = If i64x1 a=$n_notdone b=0
 node $n_fob = Block i64x1 a=0 b=0
-node $n_fol = Loop i64x1 proof=37 a=0 b=0
+node $n_fol = Loop i64x1 proof=50 a=0 b=0
 node $n_fsb0 = LocalSet i64x1 a=17 b=$n_k0
 node $n_fb = Block i64x1 a=0 b=0
-node $n_fl = Loop i64x1 proof=38 a=0 b=0
+node $n_fl = Loop i64x1 proof=51 a=0 b=0
 node $n_fbg = LocalGet i64x1 a=17 b=0
 node $n_fbgok = CmpLt maskx1 a=$n_fbg b=$n_kbud
 node $n_fbgx = MaskNot maskx1 a=$n_fbgok b=0
@@ -1102,10 +1119,10 @@ node $n_esp2 = LocalSet i64x1 a=2 b=$n_ep2
 node $n_escnt = LocalSet i64x1 a=15 b=$n_k0
 node $n_kexpcap = ConstI64 i64x1 const_i64=1000000000000000
 node $n_eob = Block i64x1 a=0 b=0
-node $n_eol = Loop i64x1 proof=37 a=0 b=0
+node $n_eol = Loop i64x1 proof=50 a=0 b=0
 node $n_esb0 = LocalSet i64x1 a=17 b=$n_k0
 node $n_eb = Block i64x1 a=0 b=0
-node $n_el = Loop i64x1 proof=38 a=0 b=0
+node $n_el = Loop i64x1 proof=51 a=0 b=0
 node $n_ebg = LocalGet i64x1 a=17 b=0
 node $n_ebgok = CmpLt maskx1 a=$n_ebg b=$n_kbud
 node $n_ebgx = MaskNot maskx1 a=$n_ebgok b=0
@@ -1271,10 +1288,10 @@ node $w_k0d = ConstI64 i64x1 const_i64=940422246894996749
 node $w_k09 = ConstI64 i64x1 const_i64=651061555542690057
 node $w_kix = ConstI64 i64x1 const_i64=SW_BYTEIDX
 node $w_ob = Block i64x1 a=0 b=0
-node $w_ol = Loop i64x1 proof=37 a=0 b=0
+node $w_ol = Loop i64x1 proof=50 a=0 b=0
 node $w_sbud = LocalSet i64x1 a=1 b=$w_k0
 node $w_ib = Block i64x1 a=0 b=0
-node $w_il = Loop i64x1 proof=38 a=0 b=0
+node $w_il = Loop i64x1 proof=51 a=0 b=0
 node $w_bud = LocalGet i64x1 a=1 b=0
 node $w_budok = CmpLt maskx1 a=$w_bud b=$w_kbud
 node $w_budx = MaskNot maskx1 a=$w_budok b=0
@@ -1520,7 +1537,7 @@ node $f_endz0 = End i64x1 a=0 b=0
 node $f_fdnz = MaskNot maskx1 a=$f_fdz b=0
 node $f_ifnz0 = If i64x1 a=$f_fdnz b=0
 node $f_ri_b = Block i64x1 a=0 b=0
-node $f_ri_l = Loop i64x1 proof=37 a=0 b=0
+node $f_ri_l = Loop i64x1 proof=50 a=0 b=0
 node $f_ri_p = LocalGet i64x1 a=8 b=0
 node $f_ri_wi = ShrU i64x1 a=$f_ri_p b=$f_k3
 node $f_ri_w0 = RegionLoad i64x1 a=0 b=$f_ri_wi
@@ -1604,7 +1621,7 @@ node $f_pf = Add i64x1 a=$f_pi b=$f_k1
 node $f_spf = LocalSet i64x1 a=2 b=$f_pf
 node $f_spf8 = LocalSet i64x1 a=8 b=$f_pf
 node $f_rf_b = Block i64x1 a=0 b=0
-node $f_rf_l = Loop i64x1 proof=37 a=0 b=0
+node $f_rf_l = Loop i64x1 proof=50 a=0 b=0
 node $f_rf_p = LocalGet i64x1 a=8 b=0
 node $f_rf_wi = ShrU i64x1 a=$f_rf_p b=$f_k3
 node $f_rf_w0 = RegionLoad i64x1 a=0 b=$f_rf_wi
@@ -1872,10 +1889,10 @@ node $p_i0c = BitAnd i64x1 a=$p_i0x b=$p_k255
 node $p_s_i0c = LocalSet i64x1 a=9 b=$p_i0c
 # --- outer loop re-arms the VALUE loop's LoopBound budget ---
 node $p_ob = Block i64x1 a=0 b=0
-node $p_ol = Loop i64x1 proof=38 a=0 b=0
+node $p_ol = Loop i64x1 proof=51 a=0 b=0
 node $p_s_bud = LocalSet i64x1 a=7 b=$p_k0
 node $p_vb = Block i64x1 a=0 b=0
-node $p_vl = Loop i64x1 proof=38 a=0 b=0
+node $p_vl = Loop i64x1 proof=51 a=0 b=0
 node $p_bud = LocalGet i64x1 a=7 b=0
 node $p_budok = CmpLt maskx1 a=$p_bud b=$p_kbud
 node $p_budx = MaskNot maskx1 a=$p_budok b=0
@@ -2105,7 +2122,7 @@ node $p_ret_v = Return i64x1 a=$p_ve b=0
 node $p_vd_end = End i64x1 a=0 b=0
 # ===== AFTER a value: ',' / close / end of input =====
 node $p_ab = Block i64x1 a=0 b=0
-node $p_al = Loop i64x1 proof=38 a=0 b=0
+node $p_al = Loop i64x1 proof=51 a=0 b=0
 node $p_a0pos = LocalGet i64x1 a=1 b=0
 node $p_a0wi = ShrU i64x1 a=$p_a0pos b=$p_k3
 node $p_a0w = RegionLoad i64x1 a=0 b=$p_a0wi
@@ -2265,5 +2282,657 @@ node $p_br_outer = Br i64x1 a=0 b=0
 node $p_ol_end = End i64x1 a=0 b=0
 node $p_ob_end = End i64x1 a=0 b=0
 node $p_end = End i64x1 a=$p_r_cap b=1
+
+# ---------------------------------------------------------------------------------------------
+# func 13: dec(p) -> the escape sequence at p (a backslash) decoded to UTF-8, packed as
+#   bytes (first byte lowest, up to 4) | count << 32 | consumed source bytes << 40.
+#   \uXXXX pairs combine into one 4-byte code point; an unpaired surrogate decodes to U+FFFD.
+#   The escape was validated by parse (esc_check), so only its shape is decoded here.
+#   locals: 0 p, 1 single-character result
+node $fn_13 = Func i64x1 a=13 b=0
+node $d_k3 = ConstI64 i64x1 const_i64=3
+node $d_k4 = ConstI64 i64x1 const_i64=4
+node $d_k6 = ConstI64 i64x1 const_i64=6
+node $d_k7 = ConstI64 i64x1 const_i64=7
+node $d_k8 = ConstI64 i64x1 const_i64=8
+node $d_k9 = ConstI64 i64x1 const_i64=9
+node $d_k10 = ConstI64 i64x1 const_i64=10
+node $d_k12 = ConstI64 i64x1 const_i64=12
+node $d_k13 = ConstI64 i64x1 const_i64=13
+node $d_k15 = ConstI64 i64x1 const_i64=15
+node $d_k16 = ConstI64 i64x1 const_i64=16
+node $d_k18 = ConstI64 i64x1 const_i64=18
+node $d_k24 = ConstI64 i64x1 const_i64=24
+node $d_k32 = ConstI64 i64x1 const_i64=32
+node $d_k63 = ConstI64 i64x1 const_i64=63
+node $d_k255 = ConstI64 i64x1 const_i64=255
+node $d_k0f = ConstI64 i64x1 const_i64=252645135
+node $d_k01 = ConstI64 i64x1 const_i64=16843009
+node $d_km32 = ConstI64 i64x1 const_i64=4294967295
+node $d_ku = ConstI64 i64x1 const_i64=117
+node $d_kb = ConstI64 i64x1 const_i64=98
+node $d_kf = ConstI64 i64x1 const_i64=102
+node $d_kn = ConstI64 i64x1 const_i64=110
+node $d_kr = ConstI64 i64x1 const_i64=114
+node $d_kt = ConstI64 i64x1 const_i64=116
+node $d_kd800 = ConstI64 i64x1 const_i64=55296
+node $d_kdc00 = ConstI64 i64x1 const_i64=56320
+node $d_ke000 = ConstI64 i64x1 const_i64=57344
+node $d_k80 = ConstI64 i64x1 const_i64=128
+node $d_k800 = ConstI64 i64x1 const_i64=2048
+node $d_kc0 = ConstI64 i64x1 const_i64=192
+node $d_ke0 = ConstI64 i64x1 const_i64=224
+node $d_kf0 = ConstI64 i64x1 const_i64=240
+node $d_k10000 = ConstI64 i64x1 const_i64=65536
+node $d_kbsu = ConstI64 i64x1 const_i64=30044
+node $d_kffff = ConstI64 i64x1 const_i64=65535
+node $d_kfffd = ConstI64 i64x1 const_i64=12435439
+node $d_n1c2 = ConstI64 i64x1 const_i64=2203318222848
+node $d_n1c6 = ConstI64 i64x1 const_i64=6601364733952
+node $d_n2c6 = ConstI64 i64x1 const_i64=6605659701248
+node $d_n3c6 = ConstI64 i64x1 const_i64=6609954668544
+node $d_n4c12 = ConstI64 i64x1 const_i64=13211319402496
+node $d_p = LocalGet i64x1 a=0 b=0
+node $d_v = Call i64x1 a=0 b=$d_p c=none
+node $d_e0 = ShrU i64x1 a=$d_v b=$d_k8
+node $d_e = BitAnd i64x1 a=$d_e0 b=$d_k255
+node $d_isu = CmpEq maskx1 a=$d_e b=$d_ku
+node $d_notu = MaskNot maskx1 a=$d_isu b=0
+node $d_ifs = If i64x1 a=$d_notu b=0
+node $d_s1 = LocalSet i64x1 a=1 b=$d_e
+node $d_isb = CmpEq maskx1 a=$d_e b=$d_kb
+node $d_ifb = If i64x1 a=$d_isb b=0
+node $d_sb = LocalSet i64x1 a=1 b=$d_k8
+node $d_endb = End i64x1 a=0 b=0
+node $d_isf = CmpEq maskx1 a=$d_e b=$d_kf
+node $d_iff = If i64x1 a=$d_isf b=0
+node $d_sf = LocalSet i64x1 a=1 b=$d_k12
+node $d_endf = End i64x1 a=0 b=0
+node $d_isn = CmpEq maskx1 a=$d_e b=$d_kn
+node $d_ifn = If i64x1 a=$d_isn b=0
+node $d_sn = LocalSet i64x1 a=1 b=$d_k10
+node $d_endn = End i64x1 a=0 b=0
+node $d_isr = CmpEq maskx1 a=$d_e b=$d_kr
+node $d_ifr = If i64x1 a=$d_isr b=0
+node $d_sr = LocalSet i64x1 a=1 b=$d_k13
+node $d_endr = End i64x1 a=0 b=0
+node $d_ist = CmpEq maskx1 a=$d_e b=$d_kt
+node $d_ift = If i64x1 a=$d_ist b=0
+node $d_st = LocalSet i64x1 a=1 b=$d_k9
+node $d_endt = End i64x1 a=0 b=0
+node $d_sc = LocalGet i64x1 a=1 b=0
+node $d_sr0 = BitOr i64x1 a=$d_sc b=$d_n1c2
+node $d_sret = Return i64x1 a=$d_sr0 b=0
+node $d_ends = End i64x1 a=0 b=0
+node $d_hx = ShrU i64x1 a=$d_v b=$d_k16
+node $d_ah = BitAnd i64x1 a=$d_hx b=$d_km32
+node $d_alo = BitAnd i64x1 a=$d_ah b=$d_k0f
+node $d_ahi0 = ShrU i64x1 a=$d_ah b=$d_k6
+node $d_ahi1 = BitAnd i64x1 a=$d_ahi0 b=$d_k01
+node $d_ahi = Mul i64x1 a=$d_ahi1 b=$d_k9
+node $d_anb = Add i64x1 a=$d_alo b=$d_ahi
+node $d_an0 = BitAnd i64x1 a=$d_anb b=$d_k15
+node $d_an1s = ShrU i64x1 a=$d_anb b=$d_k8
+node $d_an1 = BitAnd i64x1 a=$d_an1s b=$d_k15
+node $d_an2s = ShrU i64x1 a=$d_anb b=$d_k16
+node $d_an2 = BitAnd i64x1 a=$d_an2s b=$d_k15
+node $d_an3 = ShrU i64x1 a=$d_anb b=$d_k24
+node $d_ac0 = Shl i64x1 a=$d_an0 b=$d_k12
+node $d_ac1 = Shl i64x1 a=$d_an1 b=$d_k8
+node $d_ac2 = Shl i64x1 a=$d_an2 b=$d_k4
+node $d_ac01 = BitOr i64x1 a=$d_ac0 b=$d_ac1
+node $d_ac23 = BitOr i64x1 a=$d_ac2 b=$d_an3
+node $d_acp = BitOr i64x1 a=$d_ac01 b=$d_ac23
+node $d_issur0 = CmpLtU maskx1 a=$d_acp b=$d_kd800
+node $d_issur1 = CmpLtU maskx1 a=$d_acp b=$d_ke000
+node $d_nsur = MaskNot maskx1 a=$d_issur0 b=0
+node $d_sur = MaskAnd maskx1 a=$d_nsur b=$d_issur1
+node $d_ifsur = If i64x1 a=$d_sur b=0
+node $d_ishi = CmpLtU maskx1 a=$d_acp b=$d_kdc00
+node $d_ifhi = If i64x1 a=$d_ishi b=0
+node $d_p6 = Add i64x1 a=$d_p b=$d_k6
+node $d_w = Call i64x1 a=0 b=$d_p6 c=none
+node $d_w16 = BitAnd i64x1 a=$d_w b=$d_kffff
+node $d_isbu = CmpEq maskx1 a=$d_w16 b=$d_kbsu
+node $d_ifbu = If i64x1 a=$d_isbu b=0
+node $d_wx = ShrU i64x1 a=$d_w b=$d_k16
+node $d_bh = BitAnd i64x1 a=$d_wx b=$d_km32
+node $d_blo = BitAnd i64x1 a=$d_bh b=$d_k0f
+node $d_bhi0 = ShrU i64x1 a=$d_bh b=$d_k6
+node $d_bhi1 = BitAnd i64x1 a=$d_bhi0 b=$d_k01
+node $d_bhi = Mul i64x1 a=$d_bhi1 b=$d_k9
+node $d_bnb = Add i64x1 a=$d_blo b=$d_bhi
+node $d_bn0 = BitAnd i64x1 a=$d_bnb b=$d_k15
+node $d_bn1s = ShrU i64x1 a=$d_bnb b=$d_k8
+node $d_bn1 = BitAnd i64x1 a=$d_bn1s b=$d_k15
+node $d_bn2s = ShrU i64x1 a=$d_bnb b=$d_k16
+node $d_bn2 = BitAnd i64x1 a=$d_bn2s b=$d_k15
+node $d_bn3 = ShrU i64x1 a=$d_bnb b=$d_k24
+node $d_bc0 = Shl i64x1 a=$d_bn0 b=$d_k12
+node $d_bc1 = Shl i64x1 a=$d_bn1 b=$d_k8
+node $d_bc2 = Shl i64x1 a=$d_bn2 b=$d_k4
+node $d_bc01 = BitOr i64x1 a=$d_bc0 b=$d_bc1
+node $d_bc23 = BitOr i64x1 a=$d_bc2 b=$d_bn3
+node $d_bcp = BitOr i64x1 a=$d_bc01 b=$d_bc23
+node $d_lo0 = CmpLtU maskx1 a=$d_bcp b=$d_kdc00
+node $d_lo1 = CmpLtU maskx1 a=$d_bcp b=$d_ke000
+node $d_nlo0 = MaskNot maskx1 a=$d_lo0 b=0
+node $d_islo = MaskAnd maskx1 a=$d_nlo0 b=$d_lo1
+node $d_iflo = If i64x1 a=$d_islo b=0
+node $d_h0 = Sub i64x1 a=$d_acp b=$d_kd800
+node $d_h1 = Shl i64x1 a=$d_h0 b=$d_k10
+node $d_l0 = Sub i64x1 a=$d_bcp b=$d_kdc00
+node $d_c0 = Add i64x1 a=$d_h1 b=$d_l0
+node $d_c = Add i64x1 a=$d_c0 b=$d_k10000
+node $d_q0s = ShrU i64x1 a=$d_c b=$d_k18
+node $d_q0 = BitOr i64x1 a=$d_q0s b=$d_kf0
+node $d_q1s = ShrU i64x1 a=$d_c b=$d_k12
+node $d_q1m = BitAnd i64x1 a=$d_q1s b=$d_k63
+node $d_q1 = BitOr i64x1 a=$d_q1m b=$d_k80
+node $d_q2s = ShrU i64x1 a=$d_c b=$d_k6
+node $d_q2m = BitAnd i64x1 a=$d_q2s b=$d_k63
+node $d_q2 = BitOr i64x1 a=$d_q2m b=$d_k80
+node $d_q3m = BitAnd i64x1 a=$d_c b=$d_k63
+node $d_q3 = BitOr i64x1 a=$d_q3m b=$d_k80
+node $d_q1x = Shl i64x1 a=$d_q1 b=$d_k8
+node $d_q2x = Shl i64x1 a=$d_q2 b=$d_k16
+node $d_q3x = Shl i64x1 a=$d_q3 b=$d_k24
+node $d_q01 = BitOr i64x1 a=$d_q0 b=$d_q1x
+node $d_q23 = BitOr i64x1 a=$d_q2x b=$d_q3x
+node $d_q = BitOr i64x1 a=$d_q01 b=$d_q23
+node $d_pairr0 = BitOr i64x1 a=$d_q b=$d_n4c12
+node $d_pairret = Return i64x1 a=$d_pairr0 b=0
+node $d_endlo = End i64x1 a=0 b=0
+node $d_endbu = End i64x1 a=0 b=0
+node $d_endhi = End i64x1 a=0 b=0
+node $d_loner0 = BitOr i64x1 a=$d_kfffd b=$d_n3c6
+node $d_loneret = Return i64x1 a=$d_loner0 b=0
+node $d_endsur = End i64x1 a=0 b=0
+node $d_is1 = CmpLtU maskx1 a=$d_acp b=$d_k80
+node $d_if1 = If i64x1 a=$d_is1 b=0
+node $d_oner0 = BitOr i64x1 a=$d_acp b=$d_n1c6
+node $d_oneret = Return i64x1 a=$d_oner0 b=0
+node $d_end1 = End i64x1 a=0 b=0
+node $d_t2s = ShrU i64x1 a=$d_acp b=$d_k6
+node $d_t2m = BitAnd i64x1 a=$d_acp b=$d_k63
+node $d_t2b = BitOr i64x1 a=$d_t2m b=$d_k80
+node $d_is2 = CmpLtU maskx1 a=$d_acp b=$d_k800
+node $d_if2 = If i64x1 a=$d_is2 b=0
+node $d_u0 = BitOr i64x1 a=$d_t2s b=$d_kc0
+node $d_u1 = Shl i64x1 a=$d_t2b b=$d_k8
+node $d_u = BitOr i64x1 a=$d_u0 b=$d_u1
+node $d_twor0 = BitOr i64x1 a=$d_u b=$d_n2c6
+node $d_tworet = Return i64x1 a=$d_twor0 b=0
+node $d_end2 = End i64x1 a=0 b=0
+node $d_x0s = ShrU i64x1 a=$d_acp b=$d_k12
+node $d_x0 = BitOr i64x1 a=$d_x0s b=$d_ke0
+node $d_x1m = BitAnd i64x1 a=$d_t2s b=$d_k63
+node $d_x1o = BitOr i64x1 a=$d_x1m b=$d_k80
+node $d_x1 = Shl i64x1 a=$d_x1o b=$d_k8
+node $d_x2 = Shl i64x1 a=$d_t2b b=$d_k16
+node $d_x01 = BitOr i64x1 a=$d_x0 b=$d_x1
+node $d_x = BitOr i64x1 a=$d_x01 b=$d_x2
+node $d_r3 = BitOr i64x1 a=$d_x b=$d_n3c6
+node $d_end = End i64x1 a=$d_r3 b=1
+
+# ---------------------------------------------------------------------------------------------
+# func 14: keq(s, L, esc, K) -> 1 if the raw JSON string body at src[s .. s+L) (escaped when
+#   esc = 1) decodes to exactly the K bytes key[0 .. K), else 0.  Escaped bodies are decoded
+#   on the fly (no buffer).  K < 1M bounds every loop (each step consumes a key byte).
+#   locals: 0 s, 1 L, 2 esc, 3 K, 4 p, 5 j
+node $fn_14 = Func i64x1 a=14 b=0
+node $q_k0 = ConstI64 i64x1 const_i64=0
+node $q_k1 = ConstI64 i64x1 const_i64=1
+node $q_k3 = ConstI64 i64x1 const_i64=3
+node $q_k7 = ConstI64 i64x1 const_i64=7
+node $q_k8 = ConstI64 i64x1 const_i64=8
+node $q_k32 = ConstI64 i64x1 const_i64=32
+node $q_k40 = ConstI64 i64x1 const_i64=40
+node $q_k92 = ConstI64 i64x1 const_i64=92
+node $q_k255 = ConstI64 i64x1 const_i64=255
+node $q_s = LocalGet i64x1 a=0 b=0
+node $q_L = LocalGet i64x1 a=1 b=0
+node $q_esc = LocalGet i64x1 a=2 b=0
+node $q_K = LocalGet i64x1 a=3 b=0
+node $q_s4 = LocalSet i64x1 a=4 b=$q_s
+node $q_s5 = LocalSet i64x1 a=5 b=$q_k0
+node $q_plain = CmpEq maskx1 a=$q_esc b=$q_k0
+node $q_ifplain = If i64x1 a=$q_plain b=0
+node $q_leq = CmpEq maskx1 a=$q_L b=$q_K
+node $q_lne = MaskNot maskx1 a=$q_leq b=0
+node $q_iflne = If i64x1 a=$q_lne b=0
+node $q_retlne = Return i64x1 a=$q_k0 b=0
+node $q_endlne = End i64x1 a=0 b=0
+node $q_pb = Block i64x1 a=0 b=0
+node $q_pl = Loop i64x1 proof=51 a=0 b=0
+node $q_pj = LocalGet i64x1 a=5 b=0
+node $q_pdone0 = CmpLt maskx1 a=$q_pj b=$q_K
+node $q_pdone = MaskNot maskx1 a=$q_pdone0 b=0
+node $q_brpd = BrIf i64x1 a=$q_pdone b=1
+node $q_pp = Add i64x1 a=$q_s b=$q_pj
+node $q_pwi = ShrU i64x1 a=$q_pp b=$q_k3
+node $q_pw = RegionLoad i64x1 a=0 b=$q_pwi
+node $q_pa = BitAnd i64x1 a=$q_pp b=$q_k7
+node $q_ps = Shl i64x1 a=$q_pa b=$q_k3
+node $q_px = ShrU i64x1 a=$q_pw b=$q_ps
+node $q_pc = BitAnd i64x1 a=$q_px b=$q_k255
+node $q_pkb = RegionLoad u8x1 a=3 b=$q_pj
+node $q_pki = Cast i64x1 a=$q_pkb b=0
+node $q_pne0 = CmpEq maskx1 a=$q_pc b=$q_pki
+node $q_pne = MaskNot maskx1 a=$q_pne0 b=0
+node $q_pifne = If i64x1 a=$q_pne b=0
+node $q_pretne = Return i64x1 a=$q_k0 b=0
+node $q_pendne = End i64x1 a=0 b=0
+node $q_pj1 = Add i64x1 a=$q_pj b=$q_k1
+node $q_spj1 = LocalSet i64x1 a=5 b=$q_pj1
+node $q_pbr = Br i64x1 a=0 b=0
+node $q_ple = End i64x1 a=0 b=0
+node $q_pbe = End i64x1 a=0 b=0
+node $q_retp = Return i64x1 a=$q_k1 b=0
+node $q_endplain = End i64x1 a=0 b=0
+node $q_end = Add i64x1 a=$q_s b=$q_L
+node $q_eb = Block i64x1 a=0 b=0
+node $q_el = Loop i64x1 proof=51 a=0 b=0
+node $q_ep = LocalGet i64x1 a=4 b=0
+node $q_ej = LocalGet i64x1 a=5 b=0
+node $q_edone0 = CmpLt maskx1 a=$q_ep b=$q_end
+node $q_edone = MaskNot maskx1 a=$q_edone0 b=0
+node $q_ifed = If i64x1 a=$q_edone b=0
+node $q_fin = CmpEq maskx1 a=$q_ej b=$q_K
+node $q_fini = Cast i64x1 a=$q_fin b=0
+node $q_retfin = Return i64x1 a=$q_fini b=0
+node $q_ended = End i64x1 a=0 b=0
+node $q_full0 = CmpLt maskx1 a=$q_ej b=$q_K
+node $q_full = MaskNot maskx1 a=$q_full0 b=0
+node $q_iffull = If i64x1 a=$q_full b=0
+node $q_retfull = Return i64x1 a=$q_k0 b=0
+node $q_endfull = End i64x1 a=0 b=0
+node $q_ewi = ShrU i64x1 a=$q_ep b=$q_k3
+node $q_ew = RegionLoad i64x1 a=0 b=$q_ewi
+node $q_ea = BitAnd i64x1 a=$q_ep b=$q_k7
+node $q_es = Shl i64x1 a=$q_ea b=$q_k3
+node $q_ex = ShrU i64x1 a=$q_ew b=$q_es
+node $q_ec = BitAnd i64x1 a=$q_ex b=$q_k255
+node $q_isbs = CmpEq maskx1 a=$q_ec b=$q_k92
+node $q_ifbs = If i64x1 a=$q_isbs b=0
+node $q_pk = Call i64x1 a=13 b=$q_ep c=none
+node $q_n0 = ShrU i64x1 a=$q_pk b=$q_k32
+node $q_n = BitAnd i64x1 a=$q_n0 b=$q_k7
+node $q_cons = ShrU i64x1 a=$q_pk b=$q_k40
+node $q_jn = Add i64x1 a=$q_ej b=$q_n
+node $q_over = CmpGt maskx1 a=$q_jn b=$q_K
+node $q_ifover = If i64x1 a=$q_over b=0
+node $q_retover = Return i64x1 a=$q_k0 b=0
+node $q_endover = End i64x1 a=0 b=0
+node $q_g0k = ConstI64 i64x1 const_i64=0
+node $q_g0in = CmpLt maskx1 a=$q_g0k b=$q_n
+node $q_if0 = If i64x1 a=$q_g0in b=0
+node $q_g0sh = ConstI64 i64x1 const_i64=0
+node $q_g0x = ShrU i64x1 a=$q_pk b=$q_g0sh
+node $q_g0b = BitAnd i64x1 a=$q_g0x b=$q_k255
+node $q_g0j = Add i64x1 a=$q_ej b=$q_g0k
+node $q_g0kb = RegionLoad u8x1 a=3 b=$q_g0j
+node $q_g0ki = Cast i64x1 a=$q_g0kb b=0
+node $q_g0ne0 = CmpEq maskx1 a=$q_g0b b=$q_g0ki
+node $q_g0ne = MaskNot maskx1 a=$q_g0ne0 b=0
+node $q_g0ifne = If i64x1 a=$q_g0ne b=0
+node $q_g0retne = Return i64x1 a=$q_k0 b=0
+node $q_g0endne = End i64x1 a=0 b=0
+node $q_end0 = End i64x1 a=0 b=0
+node $q_g1k = ConstI64 i64x1 const_i64=1
+node $q_g1in = CmpLt maskx1 a=$q_g1k b=$q_n
+node $q_if1 = If i64x1 a=$q_g1in b=0
+node $q_g1sh = ConstI64 i64x1 const_i64=8
+node $q_g1x = ShrU i64x1 a=$q_pk b=$q_g1sh
+node $q_g1b = BitAnd i64x1 a=$q_g1x b=$q_k255
+node $q_g1j = Add i64x1 a=$q_ej b=$q_g1k
+node $q_g1kb = RegionLoad u8x1 a=3 b=$q_g1j
+node $q_g1ki = Cast i64x1 a=$q_g1kb b=0
+node $q_g1ne0 = CmpEq maskx1 a=$q_g1b b=$q_g1ki
+node $q_g1ne = MaskNot maskx1 a=$q_g1ne0 b=0
+node $q_g1ifne = If i64x1 a=$q_g1ne b=0
+node $q_g1retne = Return i64x1 a=$q_k0 b=0
+node $q_g1endne = End i64x1 a=0 b=0
+node $q_end1 = End i64x1 a=0 b=0
+node $q_g2k = ConstI64 i64x1 const_i64=2
+node $q_g2in = CmpLt maskx1 a=$q_g2k b=$q_n
+node $q_if2 = If i64x1 a=$q_g2in b=0
+node $q_g2sh = ConstI64 i64x1 const_i64=16
+node $q_g2x = ShrU i64x1 a=$q_pk b=$q_g2sh
+node $q_g2b = BitAnd i64x1 a=$q_g2x b=$q_k255
+node $q_g2j = Add i64x1 a=$q_ej b=$q_g2k
+node $q_g2kb = RegionLoad u8x1 a=3 b=$q_g2j
+node $q_g2ki = Cast i64x1 a=$q_g2kb b=0
+node $q_g2ne0 = CmpEq maskx1 a=$q_g2b b=$q_g2ki
+node $q_g2ne = MaskNot maskx1 a=$q_g2ne0 b=0
+node $q_g2ifne = If i64x1 a=$q_g2ne b=0
+node $q_g2retne = Return i64x1 a=$q_k0 b=0
+node $q_g2endne = End i64x1 a=0 b=0
+node $q_end2 = End i64x1 a=0 b=0
+node $q_g3k = ConstI64 i64x1 const_i64=3
+node $q_g3in = CmpLt maskx1 a=$q_g3k b=$q_n
+node $q_if3 = If i64x1 a=$q_g3in b=0
+node $q_g3sh = ConstI64 i64x1 const_i64=24
+node $q_g3x = ShrU i64x1 a=$q_pk b=$q_g3sh
+node $q_g3b = BitAnd i64x1 a=$q_g3x b=$q_k255
+node $q_g3j = Add i64x1 a=$q_ej b=$q_g3k
+node $q_g3kb = RegionLoad u8x1 a=3 b=$q_g3j
+node $q_g3ki = Cast i64x1 a=$q_g3kb b=0
+node $q_g3ne0 = CmpEq maskx1 a=$q_g3b b=$q_g3ki
+node $q_g3ne = MaskNot maskx1 a=$q_g3ne0 b=0
+node $q_g3ifne = If i64x1 a=$q_g3ne b=0
+node $q_g3retne = Return i64x1 a=$q_k0 b=0
+node $q_g3endne = End i64x1 a=0 b=0
+node $q_end3 = End i64x1 a=0 b=0
+node $q_pn = Add i64x1 a=$q_ep b=$q_cons
+node $q_spn = LocalSet i64x1 a=4 b=$q_pn
+node $q_sjn = LocalSet i64x1 a=5 b=$q_jn
+node $q_brbs = Br i64x1 a=1 b=0
+node $q_endbs = End i64x1 a=0 b=0
+node $q_ekb = RegionLoad u8x1 a=3 b=$q_ej
+node $q_eki = Cast i64x1 a=$q_ekb b=0
+node $q_ene0 = CmpEq maskx1 a=$q_ec b=$q_eki
+node $q_ene = MaskNot maskx1 a=$q_ene0 b=0
+node $q_eifne = If i64x1 a=$q_ene b=0
+node $q_eretne = Return i64x1 a=$q_k0 b=0
+node $q_eendne = End i64x1 a=0 b=0
+node $q_ep1 = Add i64x1 a=$q_ep b=$q_k1
+node $q_sep1 = LocalSet i64x1 a=4 b=$q_ep1
+node $q_ej1 = Add i64x1 a=$q_ej b=$q_k1
+node $q_sej1 = LocalSet i64x1 a=5 b=$q_ej1
+node $q_ebr = Br i64x1 a=0 b=0
+node $q_ele = End i64x1 a=0 b=0
+node $q_ebe = End i64x1 a=0 b=0
+node $q_fend = End i64x1 a=$q_k0 b=1
+
+# ---------------------------------------------------------------------------------------------
+# func 15: cap::unescape(rec) -> byte length of the decoded content of string/key record rec,
+#   written to out[0 ..)  [C: cap_unescape].  -1: rec is not a string or key record; -2: out
+#   is shorter than the raw span (decoded <= raw always).  Escape-free words are copied 8
+#   bytes per step.  Unpaired surrogate escapes decode to U+FFFD.
+#   locals: 0 rec, 1 p, 2 end, 3 o, 4 step budget
+node $fn_15 = Func i64x1 a=15 b=0
+node $o_k0 = ConstI64 i64x1 const_i64=0
+node $o_k1 = ConstI64 i64x1 const_i64=1
+node $o_k2 = ConstI64 i64x1 const_i64=2
+node $o_k3 = ConstI64 i64x1 const_i64=3
+node $o_k7 = ConstI64 i64x1 const_i64=7
+node $o_k8 = ConstI64 i64x1 const_i64=8
+node $o_k32 = ConstI64 i64x1 const_i64=32
+node $o_k40 = ConstI64 i64x1 const_i64=40
+node $o_k56 = ConstI64 i64x1 const_i64=56
+node $o_k63 = ConstI64 i64x1 const_i64=63
+node $o_k92 = ConstI64 i64x1 const_i64=92
+node $o_k255 = ConstI64 i64x1 const_i64=255
+node $o_km1 = ConstI64 i64x1 const_i64=-1
+node $o_km2 = ConstI64 i64x1 const_i64=-2
+node $o_k5 = ConstI64 i64x1 const_i64=5
+node $o_k6 = ConstI64 i64x1 const_i64=6
+node $o_kbud = ConstI64 i64x1 const_i64=999999
+node $o_kmask48 = ConstI64 i64x1 const_i64=281474976710655
+node $o_kh = ConstI64 i64x1 const_i64=SW_H
+node $o_km = ConstI64 i64x1 const_i64=SW_M
+node $o_kb = ConstI64 i64x1 const_i64=SW_BSLASH
+node $o_rec = LocalGet i64x1 a=0 b=0
+node $o_tw = RegionLen i64x1 a=2 b=0
+node $o_nrec = ShrU i64x1 a=$o_tw b=$o_k1
+node $o_inr = CmpLtU maskx1 a=$o_rec b=$o_nrec
+node $o_outr = MaskNot maskx1 a=$o_inr b=0
+node $o_ifr = If i64x1 a=$o_outr b=0
+node $o_retr = Return i64x1 a=$o_km1 b=0
+node $o_endr = End i64x1 a=0 b=0
+node $o_r2 = Shl i64x1 a=$o_rec b=$o_k1
+node $o_r21 = Add i64x1 a=$o_r2 b=$o_k1
+node $o_h = RegionLoad i64x1 a=2 b=$o_r2
+node $o_L = RegionLoad i64x1 a=2 b=$o_r21
+node $o_tag = ShrU i64x1 a=$o_h b=$o_k56
+node $o_isk = CmpEq maskx1 a=$o_tag b=$o_k5
+node $o_iss = CmpEq maskx1 a=$o_tag b=$o_k6
+node $o_isstr = MaskOr maskx1 a=$o_isk b=$o_iss
+node $o_nstr = MaskNot maskx1 a=$o_isstr b=0
+node $o_ifns = If i64x1 a=$o_nstr b=0
+node $o_retns = Return i64x1 a=$o_km1 b=0
+node $o_endns = End i64x1 a=0 b=0
+node $o_ol = RegionLen i64x1 a=4 b=0
+node $o_small = CmpLt maskx1 a=$o_ol b=$o_L
+node $o_ifsm = If i64x1 a=$o_small b=0
+node $o_retsm = Return i64x1 a=$o_km2 b=0
+node $o_endsm = End i64x1 a=0 b=0
+node $o_st = BitAnd i64x1 a=$o_h b=$o_kmask48
+node $o_end = Add i64x1 a=$o_st b=$o_L
+node $o_end8 = Sub i64x1 a=$o_end b=$o_k8
+node $o_s1 = LocalSet i64x1 a=1 b=$o_st
+node $o_s3 = LocalSet i64x1 a=3 b=$o_k0
+node $o_ob = Block i64x1 a=0 b=0
+node $o_olp = Loop i64x1 proof=50 a=0 b=0
+node $o_sb = LocalSet i64x1 a=4 b=$o_k0
+node $o_ib = Block i64x1 a=0 b=0
+node $o_il = Loop i64x1 proof=51 a=0 b=0
+node $o_bud = LocalGet i64x1 a=4 b=0
+node $o_budok = CmpLt maskx1 a=$o_bud b=$o_kbud
+node $o_budx = MaskNot maskx1 a=$o_budok b=0
+node $o_brb = BrIf i64x1 a=$o_budx b=1
+node $o_bud1 = Add i64x1 a=$o_bud b=$o_k1
+node $o_sbud1 = LocalSet i64x1 a=4 b=$o_bud1
+node $o_p = LocalGet i64x1 a=1 b=0
+node $o_o = LocalGet i64x1 a=3 b=0
+node $o_fin0 = CmpLt maskx1 a=$o_p b=$o_end
+node $o_fin = MaskNot maskx1 a=$o_fin0 b=0
+node $o_iffin = If i64x1 a=$o_fin b=0
+node $o_retfin = Return i64x1 a=$o_o b=0
+node $o_endfin = End i64x1 a=0 b=0
+node $o_v = Call i64x1 a=0 b=$o_p c=none
+node $o_bx = BitXor i64x1 a=$o_v b=$o_kb
+node $o_ba = BitAnd i64x1 a=$o_bx b=$o_km
+node $o_bb = Add i64x1 a=$o_ba b=$o_km
+node $o_bt = BitOr i64x1 a=$o_bb b=$o_bx
+node $o_bh = BitAnd i64x1 a=$o_bt b=$o_kh
+node $o_nobs = CmpEq maskx1 a=$o_bh b=$o_kh
+node $o_room0 = CmpGt maskx1 a=$o_p b=$o_end8
+node $o_room = MaskNot maskx1 a=$o_room0 b=0
+node $o_w8 = MaskAnd maskx1 a=$o_nobs b=$o_room
+node $o_c0s = ConstI64 i64x1 const_i64=0
+node $o_c0k = ConstI64 i64x1 const_i64=0
+node $o_c0o = Add i64x1 a=$o_o b=$o_c0k
+node $o_c1s = ConstI64 i64x1 const_i64=8
+node $o_c1k = ConstI64 i64x1 const_i64=1
+node $o_c1o = Add i64x1 a=$o_o b=$o_c1k
+node $o_c2s = ConstI64 i64x1 const_i64=16
+node $o_c2k = ConstI64 i64x1 const_i64=2
+node $o_c2o = Add i64x1 a=$o_o b=$o_c2k
+node $o_c3s = ConstI64 i64x1 const_i64=24
+node $o_c3k = ConstI64 i64x1 const_i64=3
+node $o_c3o = Add i64x1 a=$o_o b=$o_c3k
+node $o_c4s = ConstI64 i64x1 const_i64=32
+node $o_c4k = ConstI64 i64x1 const_i64=4
+node $o_c4o = Add i64x1 a=$o_o b=$o_c4k
+node $o_c5s = ConstI64 i64x1 const_i64=40
+node $o_c5k = ConstI64 i64x1 const_i64=5
+node $o_c5o = Add i64x1 a=$o_o b=$o_c5k
+node $o_c6s = ConstI64 i64x1 const_i64=48
+node $o_c6k = ConstI64 i64x1 const_i64=6
+node $o_c6o = Add i64x1 a=$o_o b=$o_c6k
+node $o_c7s = ConstI64 i64x1 const_i64=56
+node $o_c7k = ConstI64 i64x1 const_i64=7
+node $o_c7o = Add i64x1 a=$o_o b=$o_c7k
+node $o_if8 = If i64x1 a=$o_w8 b=0
+node $o_c0x = ShrU i64x1 a=$o_v b=$o_c0s
+node $o_c0u = Cast u8x1 a=$o_c0x b=0
+node $o_c0st = RegionStore u8x1 a=4 b=$o_c0o c=$o_c0u
+node $o_c1x = ShrU i64x1 a=$o_v b=$o_c1s
+node $o_c1u = Cast u8x1 a=$o_c1x b=0
+node $o_c1st = RegionStore u8x1 a=4 b=$o_c1o c=$o_c1u
+node $o_c2x = ShrU i64x1 a=$o_v b=$o_c2s
+node $o_c2u = Cast u8x1 a=$o_c2x b=0
+node $o_c2st = RegionStore u8x1 a=4 b=$o_c2o c=$o_c2u
+node $o_c3x = ShrU i64x1 a=$o_v b=$o_c3s
+node $o_c3u = Cast u8x1 a=$o_c3x b=0
+node $o_c3st = RegionStore u8x1 a=4 b=$o_c3o c=$o_c3u
+node $o_c4x = ShrU i64x1 a=$o_v b=$o_c4s
+node $o_c4u = Cast u8x1 a=$o_c4x b=0
+node $o_c4st = RegionStore u8x1 a=4 b=$o_c4o c=$o_c4u
+node $o_c5x = ShrU i64x1 a=$o_v b=$o_c5s
+node $o_c5u = Cast u8x1 a=$o_c5x b=0
+node $o_c5st = RegionStore u8x1 a=4 b=$o_c5o c=$o_c5u
+node $o_c6x = ShrU i64x1 a=$o_v b=$o_c6s
+node $o_c6u = Cast u8x1 a=$o_c6x b=0
+node $o_c6st = RegionStore u8x1 a=4 b=$o_c6o c=$o_c6u
+node $o_c7x = ShrU i64x1 a=$o_v b=$o_c7s
+node $o_c7u = Cast u8x1 a=$o_c7x b=0
+node $o_c7st = RegionStore u8x1 a=4 b=$o_c7o c=$o_c7u
+node $o_p8 = Add i64x1 a=$o_p b=$o_k8
+node $o_sp8 = LocalSet i64x1 a=1 b=$o_p8
+node $o_o8 = Add i64x1 a=$o_o b=$o_k8
+node $o_so8 = LocalSet i64x1 a=3 b=$o_o8
+node $o_br8 = Br i64x1 a=1 b=0
+node $o_end8b = End i64x1 a=0 b=0
+node $o_c = BitAnd i64x1 a=$o_v b=$o_k255
+node $o_isbs = CmpEq maskx1 a=$o_c b=$o_k92
+node $o_ifbs = If i64x1 a=$o_isbs b=0
+node $o_pk = Call i64x1 a=13 b=$o_p c=none
+node $o_n0 = ShrU i64x1 a=$o_pk b=$o_k32
+node $o_n = BitAnd i64x1 a=$o_n0 b=$o_k7
+node $o_cons = ShrU i64x1 a=$o_pk b=$o_k40
+node $o_g0in = CmpLt maskx1 a=$o_c0k b=$o_n
+node $o_if0 = If i64x1 a=$o_g0in b=0
+node $o_g0x = ShrU i64x1 a=$o_pk b=$o_c0s
+node $o_g0u = Cast u8x1 a=$o_g0x b=0
+node $o_g0st = RegionStore u8x1 a=4 b=$o_c0o c=$o_g0u
+node $o_end0 = End i64x1 a=0 b=0
+node $o_g1in = CmpLt maskx1 a=$o_c1k b=$o_n
+node $o_if1 = If i64x1 a=$o_g1in b=0
+node $o_g1x = ShrU i64x1 a=$o_pk b=$o_c1s
+node $o_g1u = Cast u8x1 a=$o_g1x b=0
+node $o_g1st = RegionStore u8x1 a=4 b=$o_c1o c=$o_g1u
+node $o_end1 = End i64x1 a=0 b=0
+node $o_g2in = CmpLt maskx1 a=$o_c2k b=$o_n
+node $o_if2 = If i64x1 a=$o_g2in b=0
+node $o_g2x = ShrU i64x1 a=$o_pk b=$o_c2s
+node $o_g2u = Cast u8x1 a=$o_g2x b=0
+node $o_g2st = RegionStore u8x1 a=4 b=$o_c2o c=$o_g2u
+node $o_end2 = End i64x1 a=0 b=0
+node $o_g3in = CmpLt maskx1 a=$o_c3k b=$o_n
+node $o_if3 = If i64x1 a=$o_g3in b=0
+node $o_g3x = ShrU i64x1 a=$o_pk b=$o_c3s
+node $o_g3u = Cast u8x1 a=$o_g3x b=0
+node $o_g3st = RegionStore u8x1 a=4 b=$o_c3o c=$o_g3u
+node $o_end3 = End i64x1 a=0 b=0
+node $o_pn = Add i64x1 a=$o_p b=$o_cons
+node $o_spn = LocalSet i64x1 a=1 b=$o_pn
+node $o_on = Add i64x1 a=$o_o b=$o_n
+node $o_son = LocalSet i64x1 a=3 b=$o_on
+node $o_brbs = Br i64x1 a=1 b=0
+node $o_endbs = End i64x1 a=0 b=0
+node $o_cu = Cast u8x1 a=$o_c b=0
+node $o_cst = RegionStore u8x1 a=4 b=$o_o c=$o_cu
+node $o_p1 = Add i64x1 a=$o_p b=$o_k1
+node $o_sp1 = LocalSet i64x1 a=1 b=$o_p1
+node $o_o1 = Add i64x1 a=$o_o b=$o_k1
+node $o_so1 = LocalSet i64x1 a=3 b=$o_o1
+node $o_ibr = Br i64x1 a=0 b=0
+node $o_ile = End i64x1 a=0 b=0
+node $o_ibe = End i64x1 a=0 b=0
+node $o_obr = Br i64x1 a=0 b=0
+node $o_ole = End i64x1 a=0 b=0
+node $o_obe = End i64x1 a=0 b=0
+node $o_last = LocalGet i64x1 a=3 b=0
+node $o_fend = End i64x1 a=$o_last b=1
+
+# ---------------------------------------------------------------------------------------------
+# func 16: cap::find_key(obj, K) -> tape index of the value of the first member of object
+#   record obj whose key decodes to key[0 .. K)  [C: cap_find_key].  -1: no such member;
+#   -2: obj is not an object-start record; -3: K < 0, K >= 999990 or key shorter than K.
+#   Members are visited in order; nested containers are skipped via their end index.
+#   locals: 0 obj, 1 K, 2 i, 3 step budget
+node $fn_16 = Func i64x1 a=16 b=0
+node $k_k0 = ConstI64 i64x1 const_i64=0
+node $k_k1 = ConstI64 i64x1 const_i64=1
+node $k_k3 = ConstI64 i64x1 const_i64=3
+node $k_k48 = ConstI64 i64x1 const_i64=48
+node $k_k56 = ConstI64 i64x1 const_i64=56
+node $k_km1 = ConstI64 i64x1 const_i64=-1
+node $k_km2 = ConstI64 i64x1 const_i64=-2
+node $k_km3 = ConstI64 i64x1 const_i64=-3
+node $k_kbud = ConstI64 i64x1 const_i64=999999
+node $k_kmask48 = ConstI64 i64x1 const_i64=281474976710655
+node $k_kmaxk = ConstI64 i64x1 const_i64=999990
+node $k_obj = LocalGet i64x1 a=0 b=0
+node $k_K = LocalGet i64x1 a=1 b=0
+node $k_kl = RegionLen i64x1 a=3 b=0
+node $k_kneg = CmpLt maskx1 a=$k_K b=$k_k0
+node $k_kbig = CmpLt maskx1 a=$k_kmaxk b=$k_K
+node $k_kshort = CmpLt maskx1 a=$k_kl b=$k_K
+node $k_kb0 = MaskOr maskx1 a=$k_kneg b=$k_kbig
+node $k_kbad = MaskOr maskx1 a=$k_kb0 b=$k_kshort
+node $k_ifkb = If i64x1 a=$k_kbad b=0
+node $k_retkb = Return i64x1 a=$k_km3 b=0
+node $k_endkb = End i64x1 a=0 b=0
+node $k_tw = RegionLen i64x1 a=2 b=0
+node $k_nrec = ShrU i64x1 a=$k_tw b=$k_k1
+node $k_inr = CmpLtU maskx1 a=$k_obj b=$k_nrec
+node $k_o2 = Shl i64x1 a=$k_obj b=$k_k1
+node $k_ifin = If i64x1 a=$k_inr b=0
+node $k_oh = RegionLoad i64x1 a=2 b=$k_o2
+node $k_otag = ShrU i64x1 a=$k_oh b=$k_k56
+node $k_isobj = CmpEq maskx1 a=$k_otag b=$k_k1
+node $k_notobj = MaskNot maskx1 a=$k_isobj b=0
+node $k_ifno = If i64x1 a=$k_notobj b=0
+node $k_retno = Return i64x1 a=$k_km2 b=0
+node $k_endno = End i64x1 a=0 b=0
+node $k_oend = BitAnd i64x1 a=$k_oh b=$k_kmask48
+node $k_i0 = Add i64x1 a=$k_obj b=$k_k1
+node $k_si0 = LocalSet i64x1 a=2 b=$k_i0
+node $k_ob = Block i64x1 a=0 b=0
+node $k_ol = Loop i64x1 proof=50 a=0 b=0
+node $k_sb = LocalSet i64x1 a=3 b=$k_k0
+node $k_ib = Block i64x1 a=0 b=0
+node $k_il = Loop i64x1 proof=51 a=0 b=0
+node $k_bud = LocalGet i64x1 a=3 b=0
+node $k_budok = CmpLt maskx1 a=$k_bud b=$k_kbud
+node $k_budx = MaskNot maskx1 a=$k_budok b=0
+node $k_brb = BrIf i64x1 a=$k_budx b=1
+node $k_bud1 = Add i64x1 a=$k_bud b=$k_k1
+node $k_sbud1 = LocalSet i64x1 a=3 b=$k_bud1
+node $k_i = LocalGet i64x1 a=2 b=0
+node $k_more = CmpLt maskx1 a=$k_i b=$k_oend
+node $k_done = MaskNot maskx1 a=$k_more b=0
+node $k_ifdone = If i64x1 a=$k_done b=0
+node $k_retnf = Return i64x1 a=$k_km1 b=0
+node $k_enddone = End i64x1 a=0 b=0
+node $k_i2 = Shl i64x1 a=$k_i b=$k_k1
+node $k_i21 = Add i64x1 a=$k_i2 b=$k_k1
+node $k_kh = RegionLoad i64x1 a=2 b=$k_i2
+node $k_kL = RegionLoad i64x1 a=2 b=$k_i21
+node $k_ks = BitAnd i64x1 a=$k_kh b=$k_kmask48
+node $k_ke0 = ShrU i64x1 a=$k_kh b=$k_k48
+node $k_ke = BitAnd i64x1 a=$k_ke0 b=$k_k1
+node $k_v = Add i64x1 a=$k_i b=$k_k1
+node $k_v2 = Shl i64x1 a=$k_v b=$k_k1
+node $k_vh = RegionLoad i64x1 a=2 b=$k_v2
+node $k_vt = ShrU i64x1 a=$k_vh b=$k_k56
+node $k_vt3 = CmpEq maskx1 a=$k_vt b=$k_k3
+node $k_vt1e = CmpEq maskx1 a=$k_vt b=$k_k1
+node $k_isc = MaskOr maskx1 a=$k_vt1e b=$k_vt3
+node $k_isci = Cast i64x1 a=$k_isc b=0
+node $k_vend = BitAnd i64x1 a=$k_vh b=$k_kmask48
+node $k_skip = Sub i64x1 a=$k_vend b=$k_v
+node $k_skipc = Mul i64x1 a=$k_skip b=$k_isci
+node $k_nx0 = Add i64x1 a=$k_v b=$k_k1
+node $k_nx = Add i64x1 a=$k_nx0 b=$k_skipc
+node $k_snx = LocalSet i64x1 a=2 b=$k_nx
+node $k_ca = CallArg i64x1 a=$k_ke b=$k_K
+node $k_eq = Call i64x1 a=14 b=$k_ks c=$k_kL
+node $k_hit = CmpEq maskx1 a=$k_eq b=$k_k1
+node $k_ifhit = If i64x1 a=$k_hit b=0
+node $k_rethit = Return i64x1 a=$k_v b=0
+node $k_endhit = End i64x1 a=0 b=0
+node $k_ibr = Br i64x1 a=0 b=0
+node $k_ile = End i64x1 a=0 b=0
+node $k_ibe = End i64x1 a=0 b=0
+node $k_obr = Br i64x1 a=0 b=0
+node $k_ole = End i64x1 a=0 b=0
+node $k_obe = End i64x1 a=0 b=0
+node $k_endin = End i64x1 a=0 b=0
+node $k_fend = End i64x1 a=$k_km2 b=1
 
 output $fn_12
