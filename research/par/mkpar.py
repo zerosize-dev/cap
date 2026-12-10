@@ -20,7 +20,7 @@ MAXL = 16777200
 TAG_OBJ_START = 1 << 56
 M48 = (1 << 48) - 1
 
-OPT2 = dict(prof=0, thp=0, thr2=262144, thr3=524288, thr4=1048576,
+OPT2 = dict(pop=3, popsrc=1, prof=0, thp=0, thr2=262144, thr3=524288, thr4=1048576,
             f2=128, f3a=85, f3b=170,
             f4a=70, f4b=135, f4c=198, dbg=1)
 
@@ -288,6 +288,17 @@ def build_worker(w, o={}):
             b.emit('d2', 'RegionDrop', 'i64x1', a=2, b=0)
             b.ret(n)
     wexit(1)
+    if o['popsrc']:
+        offp = b.band(aw, -512)
+        lenp = b.add(b.sub(aw, offp), cnt)
+        lenp = b.band(b.add(lenp, 511), -512)
+        fbp = b.emit('fbp', 'FfiBuf', 'i64x1', a=0, b='ptr_mut', c=offp, d=lenp)
+        b.emit('mp', 'FfiCall', 'i64x1', a=2, b=fbp, c=b.shl(lenp, 3), d=b.k(23))
+    if o['pop']:
+        # pre-fault the expected tape range with one madvise(MADV_POPULATE_WRITE)
+        tn = b.band(b.add(b.shr(b.mul(b.sub(G('Eb'), G('Ns')), o['pop']), 4), 511), -512)   # words
+        fbt = b.emit('fbt', 'FfiBuf', 'i64x1', a=2, b='ptr_mut', c=b.k(2048), d=tn)
+        b.emit('mt', 'FfiCall', 'i64x1', a=2, b=fbt, c=b.shl(tn, 3), d=b.k(23))
     fb = b.emit('fb', 'FfiBuf', 'i64x1', a=0, b='ptr_mut', c=aw, d=cnt)
     b.emit('mc', 'FfiCall', 'i64x1', a=0, b=fb, c=b.add(G('srca'), b.shl(aw, 3)), d=b.shl(cnt, 3))
     wexit(2)
