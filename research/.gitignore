@@ -1,4 +1,10 @@
-tools/rbench
+# build products and binaries (executables usually have no extension)
+*
+!*/
+!*.*
+!Makefile
 *.so
 *.rl
+*.o
+*.out
 out/
