@@ -5,7 +5,8 @@ M7 = 0x7f7f7f7f7f7f7f7f; H = s64(0x8080808080808080); ONES = 0x0101010101010101
 def rep(b): return int.from_bytes(bytes([b]) * 8, 'little')
 OPT = dict(a.split('=') for a in sys.argv[2:])
 NAME = sys.argv[1]
-SCAL = int(OPT.get('scal', 1))          # emit scalar starts
+SCAL = int(OPT.get('scal', 1))
+QONLY = int(OPT.get('qonly', 0))   # index only opening quotes (+ closing quotes if qonly=2)          # emit scalar starts
 EXTRACT = OPT.get('extract', 'loop')     # loop | two | none
 f = Fn(0, 1); f.constmode = OPT.get("cm", "imm")
 len_ = f.get(0)
@@ -54,6 +55,8 @@ if SCAL:
 else:
     X = S
 R = f.and_(f.and_(f.or_(X, Q), f.xor(P, nq)), H)
+if QONLY == 1: R = f.and_(f.and_(Q, P), H)
+if QONLY == 2: R = f.and_(Q, H)
 base = f.shl(i, 3)
 if EXTRACT == 'none':
     # count only: n += popcount lanes
