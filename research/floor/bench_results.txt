@@ -1,4 +1,6 @@
 F0      twitter=16.918 citm_catalog=16.710 gsoc-2018=15.633 canada=13.017
 F1      twitter=9.689 citm_catalog=8.919 gsoc-2018=4.655 canada=8.656
 F2      twitter=3.725 citm_catalog=4.375 gsoc-2018=4.365 canada=4.892
-F3cls   twitter=2.397
+F3cls   twitter=2.397 citm_catalog=2.497 gsoc-2018=2.374 canada=2.474
+F3pos   twitter=1.561 citm_catalog=1.660 gsoc-2018=1.265 canada=1.575
+F3tape  twitter=1.089
