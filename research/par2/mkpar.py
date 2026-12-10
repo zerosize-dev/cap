@@ -363,7 +363,11 @@ def build_worker(w, o={}):
             S('st', 3)
             b.br('WK')
     wexit(5)
-    b.emit('d0', 'RegionDrop', 'i64x1', a=0, b=0)
+    rc = 6 + (w - 1)
+    if o.get('hand'):
+        b.emit('cs0', 'ChanSend', 'i64x1', a=rc, b=0)
+    else:
+        b.emit('d0', 'RegionDrop', 'i64x1', a=0, b=0)
     mb = MBL
     with b.if_(b.mnot(b.eq(G('st'), 0))):
         b.store(1, mb + 7, G('st'))
@@ -394,15 +398,20 @@ def build_worker(w, o={}):
     if o.get('dn'):
         fbd = b.emit('fbd', 'FfiBuf', 'i64x1', a=2, b='ptr_mut', c=b.k(0), d=G('twv'))
         b.emit('md', 'FfiCall', 'i64x1', a=2, b=fbd, c=b.shl(G('twv'), 3), d=b.k(4))
+    def rel(slot, nm):
+        if o.get('hand'):
+            b.emit('cs' + nm, 'ChanSend', 'i64x1', a=rc, b=slot)
+        else:
+            b.emit('d' + nm, 'RegionDrop', 'i64x1', a=slot, b=0)
     if o['prof']:
-        b.emit('d2', 'RegionDrop', 'i64x1', a=2, b=0)
+        rel(2, '2')
         b.store(1, MBL + 326, clk(b))
         fb4 = b.emit('fb', 'FfiBuf', 'i64x1', a=1, b='ptr_mut', c=b.k(MBL + 326), d=b.k(6))
         b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(b.add(b.shl(G('L'), 1), MSTR * w + 326), 3)), c=fb4, d=b.k(48))
-        b.emit('d1', 'RegionDrop', 'i64x1', a=1, b=0)
-    elif not o.get('nodrop'):
-        b.emit('d1', 'RegionDrop', 'i64x1', a=1, b=0)
-        b.emit('d2', 'RegionDrop', 'i64x1', a=2, b=0)
+        rel(1, '1')
+    else:
+        rel(1, '1')
+        rel(2, '2')
     b.finish(G('st'))
     return b
 
@@ -675,7 +684,17 @@ def build_entry(o):
             b.store(1, 1910 + 8 * w + 6, b.load(2, b.add(b.shl(L, 1), MSTR * w + 326)))
             for j in range(1, 6):
                 b.store(1, 1950 + 6 * w + j, b.load(2, b.add(b.shl(L, 1), MSTR * w + 326 + j)))
+    if o.get('hand'):
+        for w in (1, 2, 3):
+            with b.if_(b.lt(w, G('K'))):
+                for j in range(3):
+                    b.emit('cr', 'ChanRecv', 'i64x1', a=6 + (w - 1), b=6)
+                    b.emit('rd6', 'RegionDrop', 'i64x1', a=6, b=0)
+    if o['prof']:
+        b.store(1, 1907, clk(b))
     b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
+    if o['prof']:
+        b.store(1, 1908, clk(b))
     with b.if_(b.mnot(b.lt(G('res'), 0))):
         if o['dbg']:
             b.store(1, 2040, 1)
@@ -722,18 +741,24 @@ def assemble(o):
     extra.append('ffi 1 lib="libc.so.6" sym="memmove" params=i64,ptr_mut,i64 ret=i64 worker_safe=true')
     extra.append('ffi 2 lib="libc.so.6" sym="madvise" params=ptr_mut,i64,i64 ret=i64 worker_safe=true')
     chans = [f'chan {c} cap=4 kind=i64' for c in range(6)]
+    if o.get('hand'):
+        chans += [f'chan {6 + c} cap=4 kind=region:i64 max=33554432' for c in range(3)]
     extra.append('export region par.scr 5')
+    if o.get('hand'):
+        extra.append('export region par.rcv 6')
     extra.append('export func cap::parse_par 26')
     extra.append('c_export 3 func=26 sym="cap_parse_par" params=buf_ro(0),buf_mut(1),buf_mut(2),i64,i64,i64 ret=i64')
     prf = []
     extra.append('c_export 4 func=27 sym="frag_dbg" params=buf_ro(0),buf_mut(1),buf_mut(2),i64,i64,i64 ret=i64')
     prf.append(f'proof {pn} rule=region_decl target=5 lo=0 hi=1048576 witness=i64:plain'); pn += 1
+    if o.get('hand'):
+        prf.append(f'proof {pn} rule=region_decl target=6 lo=0 hi=33554432 witness=i64:plain'); pn += 1
     for f, n in sigs.items():
         prf.append(f'proof {pn} rule=func_sig target={f} lo={n} hi={",".join(["i64"] * n)} witness=i64'); pn += 1
     eff = {17: [(0, 'leased'), (1, 'owned'), (2, 'owned')], 18: [(1, 'owned'), (2, 'owned')], 19: [(0, 'leased')],
            20: [(2, 'owned')], 21: [], 22: [(0, 'moved'), (1, 'moved'), (2, 'moved')], 23: [(0, 'moved'), (1, 'moved'), (2, 'moved')],
            24: [(0, 'moved'), (1, 'moved'), (2, 'moved')], 25: [(2, 'owned'), (5, 'owned')],
-           26: [(0, 'leased'), (1, 'owned'), (2, 'owned'), (5, 'moved')], 27: [(0, 'leased'), (1, 'owned'), (2, 'owned')]}
+           26: [(0, 'leased'), (1, 'owned'), (2, 'owned'), (5, 'moved')] + ([(6, 'moved')] if o.get('hand') else []), 27: [(0, 'leased'), (1, 'owned'), (2, 'owned')]}
     for f, lst in eff.items():
         if not lst:
             prf.append(f'proof {pn} rule=func_region_effect func={f} slot=none pre=owned post=owned'); pn += 1
