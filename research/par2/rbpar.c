@@ -27,8 +27,13 @@ int main(int argc,char**argv){
   while((now()-t0<secs||k<5)&&k<4096){double s0=now(); for(long i=0;i<per;i++){CALL(); runs++; if(par&&st[2040]!=1)fbs++;}
     double dt=now()-s0; rates[k]=(double)n*per/dt/1e9; us[k]=dt/per*1e6; k++;}
   qsort(rates,k,sizeof(double),cmpd); qsort(us,k,sizeof(double),cmpd);
-  printf("%s %.3f GB/s %.1f us result=%lld status=%d mode=%ld fb=%ld/%ld\n",argv[3],rates[k/2],us[k/2],(long long)r.bits,r.status,mode0,fbs,runs);
-  if(getenv("T")){ for(int rep=0;rep<5;rep++){ CALL(); long m0=st[1900];
-    printf("main: spawned %ld frag0 %ld waited %ld stitched %ld done2 %ld applied?(joinstart) %ld joined %ld\n",(long)(st[1901]-m0)/1000,0L,(long)(st[1902]-m0)/1000,(long)(st[1903]-m0)/1000,(long)(st[1904]-m0)/1000,(long)(st[1905]-m0)/1000,(long)(st[1906]-m0)/1000);
-    for(int w=1;w<=3;w++){ long*p=(long*)&st[1910+8*w]; printf("  w%d: start %ld copied %ld parsed %ld exported %ld gotbase %ld copiedout %ld\n",w,(p[0]-m0)/1000,(p[1]-m0)/1000,(p[2]-m0)/1000,(p[3]-m0)/1000,(p[4]-m0)/1000,(p[5]-m0)/1000);} } }
+  printf("%s %.3f GB/s %.1f us result=%lld status=%d mode=%ld fb=%ld/%ld reason=%ld\n",argv[3],rates[k/2],us[k/2],(long long)r.bits,r.status,mode0,fbs,runs,(long)st[2041]);
+  if(getenv("T")){ int N=atoi(getenv("T")); static double v[64][2000]; const char*nm[64]; int nv=0;
+    for(int rep=0;rep<N;rep++){ CALL(); long m0=st[1899]; int q=0;
+      #define REC(name,val) do{ v[q][rep]=((long)(val)-m0)/1000.0; nm[q]=name; q++; }while(0)
+      REC("main.spawned(m0)",st[1900]); REC("main.frag0done",st[1901]); REC("main.waited",st[1902]); REC("main.stitched",st[1903]); REC("main.done2",st[1904]); REC("main.joinstart",st[1905]); REC("main.joined",st[1906]);
+      for(int w=1;w<=3;w++){ long*p=(long*)&st[1910+8*w]; const char*n[7]={"start","copied","parsed","exported","gotbase","copiedout","exit"};
+        for(int k=0;k<7;k++){ char*nn=malloc(32); sprintf(nn,"w%d.%s",w,n[k]); REC(nn,p[k]); } const char*n2[5]={"regnew","gated","popsrc","poptape","patched"}; for(int k=0;k<5;k++){ char*nn=malloc(32); sprintf(nn,"w%d.%s",w,n2[k]); REC(nn,st[1950+6*w+1+k]); } nv=q; }
+      nv=q; }
+    for(int k=0;k<nv;k++){ qsort(v[k],N,sizeof(double),cmpd); printf("%-18s %7.0f  (p10 %5.0f p90 %5.0f)\n",nm[k],v[k][N/2],v[k][N/10],v[k][N*9/10]); } }
   return 0;}

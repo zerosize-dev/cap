@@ -264,7 +264,7 @@ def build_worker(w, o={}):
     cnt = b.sub(b.add(b.shr(G('Eb'), 3), 1), aw)
     nw = b.add(b.shr(G('L'), 3), 2)
     S('nwv', nw)
-    if o['thp']:
+    if o['thp'] == 1:
         with b.if_(b.lt(G('nwv'), THPW)):
             S('nwv', THPW)
     nwv = G('nwv')
@@ -275,10 +275,11 @@ def build_worker(w, o={}):
     if o['thp']:
         with b.if_(b.lt(G('twv'), THPW)):
             S('twv', THPW)
+        S('twv', b.band(b.add(G('twv'), 262143), -262144))
     tw = G('twv')
     b.emit('r2', 'RegionNew', 'i64x1', a=2, b=tw)
     if o['thp']:
-        for sl, nn in ((0, nwv), (2, tw)):
+        for sl, nn in (((0, nwv), (2, tw)) if o['thp'] == 1 else ((2, tw),)):
             fbm = b.emit('fbm', 'FfiBuf', 'i64x1', a=sl, b='ptr_mut', c=b.k(0), d=nn)
             b.emit('ma', 'FfiCall', 'i64x1', a=2, b=fbm, c=b.shl(nn, 3), d=b.k(14))
     def wexit(n):
@@ -288,6 +289,14 @@ def build_worker(w, o={}):
             b.emit('d2', 'RegionDrop', 'i64x1', a=2, b=0)
             b.ret(n)
     wexit(1)
+    if o['prof']:
+        b.store(1, MBL + 327, clk(b))
+    if o.get('gate'):
+        if o.get('gate') == 2:
+            send(b, done, 1)
+        spin_recv(b, ctl)
+    if o['prof']:
+        b.store(1, MBL + 328, clk(b))
     if o['popsrc']:
         offp = b.band(aw, -512)
         lenp = b.add(b.sub(aw, offp), cnt)
@@ -298,6 +307,8 @@ def build_worker(w, o={}):
         lenp = G('i')
         fbp = b.emit('fbp', 'FfiBuf', 'i64x1', a=0, b='ptr_mut', c=offp, d=lenp)
         b.emit('mp', 'FfiCall', 'i64x1', a=2, b=fbp, c=b.shl(lenp, 3), d=b.k(23))
+    if o['prof']:
+        b.store(1, MBL + 329, clk(b))
     if o['pop']:
         # pre-fault the expected tape range with one madvise(MADV_POPULATE_WRITE)
         tn = b.band(b.add(b.shr(b.mul(b.sub(G('Eb'), G('Ns')), o['pop']), 4), 511), -512)   # words
@@ -307,6 +318,8 @@ def build_worker(w, o={}):
         tn = G('i')
         fbt = b.emit('fbt', 'FfiBuf', 'i64x1', a=2, b='ptr_mut', c=b.k(2048), d=tn)
         b.emit('mt', 'FfiCall', 'i64x1', a=2, b=fbt, c=b.shl(tn, 3), d=b.k(23))
+    if o['prof']:
+        b.store(1, MBL + 330, clk(b))
     fb = b.emit('fb', 'FfiBuf', 'i64x1', a=0, b='ptr_mut', c=aw, d=cnt)
     b.emit('mc', 'FfiCall', 'i64x1', a=0, b=fb, c=b.add(G('srca'), b.shl(aw, 3)), d=b.shl(cnt, 3))
     wexit(2)
@@ -368,6 +381,8 @@ def build_worker(w, o={}):
         b.store(1, MBL + 324, clk(b))
     with b.if_(b.mand(b.mnot(b.lt(G('base'), 0)), b.eq(G('st'), 0))):
         b.callN(20, b.sub(G('base'), R0), G('nrec'))
+        if o['prof']:
+            b.store(1, MBL + 331, clk(b))
         with b.if_(b.gt(G('nrec'), 0)):
             fb2 = b.emit('fb', 'FfiBuf', 'i64x1', a=2, b='ptr_mut', c=b.k(R0 * 2), d=b.shl(G('nrec'), 1))
             b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(G('base'), 4)), c=fb2, d=b.shl(G('nrec'), 4))
@@ -376,7 +391,16 @@ def build_worker(w, o={}):
         fb3 = b.emit('fb', 'FfiBuf', 'i64x1', a=1, b='ptr_mut', c=b.k(MBL + 324), d=b.k(2))
         b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(b.add(b.shl(G('L'), 1), MSTR * w + 324), 3)), c=fb3, d=b.k(16))
     send(b, done, 1)
-    if not o.get('nodrop'):
+    if o.get('dn'):
+        fbd = b.emit('fbd', 'FfiBuf', 'i64x1', a=2, b='ptr_mut', c=b.k(0), d=G('twv'))
+        b.emit('md', 'FfiCall', 'i64x1', a=2, b=fbd, c=b.shl(G('twv'), 3), d=b.k(4))
+    if o['prof']:
+        b.emit('d2', 'RegionDrop', 'i64x1', a=2, b=0)
+        b.store(1, MBL + 326, clk(b))
+        fb4 = b.emit('fb', 'FfiBuf', 'i64x1', a=1, b='ptr_mut', c=b.k(MBL + 326), d=b.k(6))
+        b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(b.add(b.shl(G('L'), 1), MSTR * w + 326), 3)), c=fb4, d=b.k(48))
+        b.emit('d1', 'RegionDrop', 'i64x1', a=1, b=0)
+    elif not o.get('nodrop'):
         b.emit('d1', 'RegionDrop', 'i64x1', a=1, b=0)
         b.emit('d2', 'RegionDrop', 'i64x1', a=2, b=0)
     b.finish(G('st'))
@@ -391,104 +415,104 @@ MAXG = 200
 
 
 def build_stitch():
+    # incremental: stitch(w, L): fold fragment w (w=0..K-1 in order) into the persistent state kept in slot5
+    # words 4 (np), 5 (gs), 6 (tot), 7 (prev); returns base_w (>=0) or a negative error.  stitch(99, L) = final checks, returns tot.
     b = B2(25, 'st')
-    b.declare('K', 'L', 'w', 'gs', 'tot', 'np', 'prev', 'mb', 'base', 'nrec', 'stop', 'm', 'n', 'vk', 'vc', 'start',
+    b.declare('w', 'L', 'gs', 'tot', 'np', 'prev', 'mb', 'base', 'nrec', 'stop', 'm', 'n', 'vk', 'vc', 'start',
               'j', 'tk', 'ts', 'tc', 'hdr', 'cj', 'kj', 'i', 'r0')
     G, S = b.get, b.set
-    S('gs', 0); S('tot', 0); S('np', 0); S('w', 0); S('prev', 0)
-    with b.block('WB'):
-        with b.loop('WL', proof=50):
-            b.brif(b.mnot(b.lt(G('w'), G('K'))), 'WB')
-            w = G('w')
-            mb = b.add(b.shl(G('L'), 1), b.mul(w, MSTR))
-            S('mb', mb)
-            mb = G('mb')
-            S('hdr', b.load(2, b.add(mb, 7)))
-            with b.if_(b.mnot(b.eq(G('hdr'), 0))):
-                b.ret(b.sub(-100, b.add(G('hdr'), b.mul(G('w'), 10))))
-            S('nrec', b.load(2, mb))
-            S('stop', b.load(2, b.add(mb, 1)))
-            S('m', b.load(2, b.add(mb, 2)))
-            S('n', b.load(2, b.add(mb, 3)))
-            S('vk', b.load(2, b.add(mb, 4)))
-            S('vc', b.load(2, b.add(mb, 5)))
-            S('start', b.load(2, b.add(mb, 6)))
-            S('base', 0)
-            S('r0', 0)
-            with b.if_(b.gt(G('w'), 0)):
-                S('base', G('tot'))
-                S('r0', R0)
-                with b.if_(b.mnot(b.eq(G('start'), G('prev')))):
-                    b.ret(-2)
-            b.store(5, G('w'), G('base'))
-            S('tot', b.add(G('tot'), G('nrec')))
-            with b.if_(b.gt(G('w'), 0)):
-                with b.if_(b.gt(G('gs'), MAXG - 2 * MAXM)):
-                    b.ret(-3)
-                S('j', 0)
-                with b.block('JB'):
-                    with b.loop('JL', proof=50):
-                        b.brif(b.mnot(b.lt(G('j'), G('m'))), 'JB')
-                        with b.if_(b.eq(G('gs'), 0)):
-                            b.ret(-4)
-                        S('gs', b.sub(G('gs'), 1))
-                        ga = b.add(SC_G, b.mul(G('gs'), 3))
-                        S('tk', b.load(5, ga))
-                        S('ts', b.load(5, b.add(ga, 1)))
-                        S('tc', b.load(5, b.add(ga, 2)))
-                        o = b.add(b.add(G('mb'), 8), b.shl(G('j'), 1))
-                        S('hdr', b.load(2, o))
-                        S('cj', b.load(2, b.add(o, 1)))
-                        tag = b.shr(G('hdr'), 56)
-                        S('kj', b.shr(tag, 1))                 # tag 1 -> 0, tag 3 -> 1
-                        with b.if_(b.mnot(b.mor(b.eq(tag, 1), b.eq(tag, 3)))):
-                            b.ret(-5)
-                        with b.if_(b.mnot(b.eq(G('tk'), G('kj')))):
-                            b.ret(-5)
-                        endg = b.sub(b.add(G('base'), b.band(G('hdr'), M48)), R0)
-                        with b.if_(b.mnot(b.lt(G('np'), MAXPL))):
-                            b.ret(-6)
-                        pa = b.add(SC_PL, b.shl(G('np'), 2))
-                        b.store(5, pa, G('ts'))
-                        b.store(5, b.add(pa, 1), endg)
-                        b.store(5, b.add(pa, 2), b.add(G('tc'), G('cj')))
-                        b.store(5, b.add(pa, 3), G('kj'))
-                        S('np', b.add(G('np'), 1))
-                        S('j', b.add(G('j'), 1))
-                        b.br('JL')
+    with b.if_(b.eq(G('w'), 99)):
+        with b.if_(b.lt(b.load(5, 7), G('L'))):
+            b.ret(-9)
+        with b.if_(b.mnot(b.eq(b.load(5, 5), 0))):
+            b.ret(-10)
+        b.ret(b.load(5, 6))
+    S('gs', b.load(5, 5)); S('tot', b.load(5, 6)); S('np', b.load(5, 4)); S('prev', b.load(5, 7))
+    with b.if_(b.eq(G('w'), 0)):
+        S('gs', 0); S('tot', 0); S('np', 0); S('prev', 0)
+    w = G('w')
+    mb = b.add(b.shl(G('L'), 1), b.mul(w, MSTR))
+    S('mb', mb)
+    mb = G('mb')
+    S('hdr', b.load(2, b.add(mb, 7)))
+    with b.if_(b.mnot(b.eq(G('hdr'), 0))):
+        b.ret(b.sub(-100, b.add(G('hdr'), b.mul(G('w'), 10))))
+    S('nrec', b.load(2, mb))
+    S('stop', b.load(2, b.add(mb, 1)))
+    S('m', b.load(2, b.add(mb, 2)))
+    S('n', b.load(2, b.add(mb, 3)))
+    S('vk', b.load(2, b.add(mb, 4)))
+    S('vc', b.load(2, b.add(mb, 5)))
+    S('start', b.load(2, b.add(mb, 6)))
+    S('base', 0)
+    S('r0', 0)
+    with b.if_(b.gt(G('w'), 0)):
+        S('base', G('tot'))
+        S('r0', R0)
+        with b.if_(b.mnot(b.eq(G('start'), G('prev')))):
+            b.ret(-2)
+    b.store(5, G('w'), G('base'))
+    S('tot', b.add(G('tot'), G('nrec')))
+    with b.if_(b.gt(G('w'), 0)):
+        with b.if_(b.gt(G('gs'), MAXG - 2 * MAXM)):
+            b.ret(-3)
+        S('j', 0)
+        with b.block('JB'):
+            with b.loop('JL', proof=50):
+                b.brif(b.mnot(b.lt(G('j'), G('m'))), 'JB')
                 with b.if_(b.eq(G('gs'), 0)):
-                    with b.if_(b.mnot(b.eq(G('vc'), 0))):
-                        b.ret(-7)
-                    b.else_()
-                    ga = b.add(SC_G, b.mul(b.sub(G('gs'), 1), 3))
-                    with b.if_(b.mnot(b.eq(G('vk'), 6))):
-                        with b.if_(b.mnot(b.eq(G('vk'), b.load(5, ga)))):
-                            b.ret(-8)
-                    b.store(5, b.add(ga, 2), b.add(b.load(5, b.add(ga, 2)), G('vc')))
-            # push openers
-            S('i', 0)
-            with b.block('IB'):
-                with b.loop('IL', proof=50):
-                    b.brif(b.mnot(b.lt(G('i'), G('n'))), 'IB')
-                    o = b.add(b.add(b.add(G('mb'), 8), b.shl(G('m'), 1)), b.mul(G('i'), 3))
-                    with b.if_(b.mnot(b.lt(G('gs'), MAXG))):
-                        b.ret(-3)
-                    ga = b.add(SC_G, b.mul(G('gs'), 3))
-                    b.store(5, ga, b.load(2, o))
-                    b.store(5, b.add(ga, 1), b.sub(b.add(G('base'), b.load(2, b.add(o, 1))), G('r0')))
-                    b.store(5, b.add(ga, 2), b.load(2, b.add(o, 2)))
-                    S('gs', b.add(G('gs'), 1))
-                    S('i', b.add(G('i'), 1))
-                    b.br('IL')
-            S('prev', G('stop'))
-            S('w', b.add(G('w'), 1))
-            b.br('WL')
-    with b.if_(b.lt(G('prev'), G('L'))):
-        b.ret(-9)
-    with b.if_(b.mnot(b.eq(G('gs'), 0))):
-        b.ret(-10)
-    b.store(5, 4, G('np'))
-    b.finish(G('tot'))
+                    b.ret(-4)
+                S('gs', b.sub(G('gs'), 1))
+                ga = b.add(SC_G, b.mul(G('gs'), 3))
+                S('tk', b.load(5, ga))
+                S('ts', b.load(5, b.add(ga, 1)))
+                S('tc', b.load(5, b.add(ga, 2)))
+                o = b.add(b.add(G('mb'), 8), b.shl(G('j'), 1))
+                S('hdr', b.load(2, o))
+                S('cj', b.load(2, b.add(o, 1)))
+                tag = b.shr(G('hdr'), 56)
+                S('kj', b.shr(tag, 1))                 # tag 1 -> 0, tag 3 -> 1
+                with b.if_(b.mnot(b.mor(b.eq(tag, 1), b.eq(tag, 3)))):
+                    b.ret(-5)
+                with b.if_(b.mnot(b.eq(G('tk'), G('kj')))):
+                    b.ret(-5)
+                endg = b.sub(b.add(G('base'), b.band(G('hdr'), M48)), R0)
+                with b.if_(b.mnot(b.lt(G('np'), MAXPL))):
+                    b.ret(-6)
+                pa = b.add(SC_PL, b.shl(G('np'), 2))
+                b.store(5, pa, G('ts'))
+                b.store(5, b.add(pa, 1), endg)
+                b.store(5, b.add(pa, 2), b.add(G('tc'), G('cj')))
+                b.store(5, b.add(pa, 3), G('kj'))
+                S('np', b.add(G('np'), 1))
+                S('j', b.add(G('j'), 1))
+                b.br('JL')
+        with b.if_(b.eq(G('gs'), 0)):
+            with b.if_(b.mnot(b.eq(G('vc'), 0))):
+                b.ret(-7)
+            b.else_()
+            ga = b.add(SC_G, b.mul(b.sub(G('gs'), 1), 3))
+            with b.if_(b.mnot(b.eq(G('vk'), 6))):
+                with b.if_(b.mnot(b.eq(G('vk'), b.load(5, ga)))):
+                    b.ret(-8)
+            b.store(5, b.add(ga, 2), b.add(b.load(5, b.add(ga, 2)), G('vc')))
+    # push openers
+    S('i', 0)
+    with b.block('IB'):
+        with b.loop('IL', proof=50):
+            b.brif(b.mnot(b.lt(G('i'), G('n'))), 'IB')
+            o = b.add(b.add(b.add(G('mb'), 8), b.shl(G('m'), 1)), b.mul(G('i'), 3))
+            with b.if_(b.mnot(b.lt(G('gs'), MAXG))):
+                b.ret(-3)
+            ga = b.add(SC_G, b.mul(G('gs'), 3))
+            b.store(5, ga, b.load(2, o))
+            b.store(5, b.add(ga, 1), b.sub(b.add(G('base'), b.load(2, b.add(o, 1))), G('r0')))
+            b.store(5, b.add(ga, 2), b.load(2, b.add(o, 2)))
+            S('gs', b.add(G('gs'), 1))
+            S('i', b.add(G('i'), 1))
+            b.br('IL')
+    b.store(5, 7, G('stop')); b.store(5, 5, G('gs')); b.store(5, 6, G('tot')); b.store(5, 4, G('np'))
+    b.finish(G('base'))
     return b
 
 
@@ -499,6 +523,8 @@ def build_entry(o):
     G, S = b.get, b.set
     for hh in ('h1', 'h2', 'h3', 'res', 'e'):
         S(hh, 0)
+    if o['prof']:
+        b.store(1, 1899, clk(b))
     S('L', b.band(G('lenx'), 0xffffffff))
     S('cs', b.shr(G('lenx'), 32))
     L = G('L')
@@ -558,6 +584,14 @@ def build_entry(o):
                     b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
             b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
             b.ret(n)
+    if o.get('gate') == 2:
+        for w in (1, 2, 3):
+            with b.if_(b.lt(w, G('K'))):
+                spin_recv(b, 2 * (w - 1) + 1)
+    if o.get('gate'):
+        for w in (1, 2, 3):
+            with b.if_(b.lt(w, G('K'))):
+                send(b, 2 * (w - 1), 1)
     if o['prof']:
         b.store(1, 1900, clk(b))
     stage(1)
@@ -581,27 +615,38 @@ def build_entry(o):
             S('e', b.add(G('e'), 1))
             b.br('ML')
     stage(3)
-    for w in (1, 2, 3):
-        with b.if_(b.lt(w, G('K'))):
-            spin_recv(b, 2 * (w - 1) + 1)
-    stage(4)
     if o['prof']:
         b.store(1, 1902, clk(b))
-    S('res', b.callN(25, G('K'), L))
+    # incremental stitch: fold fragment w as soon as it is exported, release its worker immediately
+    S('res', b.callN(25, 0, L))
+    S('np', 0)
+    for w in (1, 2, 3):
+        with b.if_(b.lt(w, G('K'))):
+            with b.if_(b.lt(G('res'), 0)):
+                send(b, 2 * (w - 1), -1)
+                b.else_()
+                spin_recv(b, 2 * (w - 1) + 1)
+                S('e', b.callN(25, w, L))
+                with b.if_(b.lt(G('e'), 0)):
+                    S('res', G('e'))
+                    send(b, 2 * (w - 1), -1)
+                    b.else_()
+                    send(b, 2 * (w - 1), b.load(5, w))
+                    S('np', b.bor(G('np'), 1 << w))
+    with b.if_(b.mnot(b.lt(G('res'), 0))):
+        S('res', b.callN(25, 99, L))
     if o['prof']:
         b.store(1, 1903, clk(b))
+    # wait for the copy-out of every released worker
+    for w in (1, 2, 3):
+        with b.if_(b.mnot(b.eq(b.band(G('np'), 1 << w), 0))):
+            spin_recv(b, 2 * (w - 1) + 1)
+    if o['prof']:
+        b.store(1, 1904, clk(b))
+        for w in (1, 2, 3):
+            for k in range(6):
+                b.store(1, 1910 + 8 * w + k, b.load(2, b.add(b.shl(L, 1), MSTR * w + 320 + k)))
     with b.if_(b.mnot(b.lt(G('res'), 0))):
-        for w in (1, 2, 3):
-            with b.if_(b.lt(w, G('K'))):
-                send(b, 2 * (w - 1), b.load(5, w))
-        for w in (1, 2, 3):
-            with b.if_(b.lt(w, G('K'))):
-                spin_recv(b, 2 * (w - 1) + 1)
-        if o['prof']:
-            b.store(1, 1904, clk(b))
-            for w in (1, 2, 3):
-                for k in range(6):
-                    b.store(1, 1910 + 8 * w + k, b.load(2, b.add(b.shl(L, 1), MSTR * w + 320 + k)))
         # apply cross-fragment links
         S('np', b.load(5, 4))
         S('e', 0)
@@ -619,10 +664,6 @@ def build_entry(o):
                 b.store(2, b.shl(eg, 1), b.bor(b.add(2 << 56, k2), sg))
                 S('e', b.add(G('e'), 1))
                 b.br('AL')
-        b.else_()
-        for w in (1, 2, 3):
-            with b.if_(b.lt(w, G('K'))):
-                send(b, 2 * (w - 1), -1)
     if o['prof']:
         b.store(1, 1905, clk(b))
     for w in (1, 2, 3):
@@ -630,6 +671,10 @@ def build_entry(o):
             b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
     if o['prof']:
         b.store(1, 1906, clk(b))
+        for w in (1, 2, 3):
+            b.store(1, 1910 + 8 * w + 6, b.load(2, b.add(b.shl(L, 1), MSTR * w + 326)))
+            for j in range(1, 6):
+                b.store(1, 1950 + 6 * w + j, b.load(2, b.add(b.shl(L, 1), MSTR * w + 326 + j)))
     b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
     with b.if_(b.mnot(b.lt(G('res'), 0))):
         if o['dbg']:
