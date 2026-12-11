@@ -659,3 +659,26 @@ Negative this round:
   - twitter 120k / 160k / 120k / 136k
   - random 131k / 152k (noisy) / 95k / 142-165k
   - citm 310k / 332k / 317k / 283k
+
+## Round 13b (s123): drop the closing-quote landing
+
+**s123 = 0.936x SJ geomean** (rel2.sh R=3; s122 0.948 in the same runs). citm 1.07
+(from 1.15) and instruments 1.09.
+
+The change: the third landing (Cl, "every colon is the landing of a closing quote")
+is removed, so land3 becomes land2.h. Both stage-2 modes already imply that check,
+or get a cheap replacement.
+- **Scalar mode needs no replacement.**
+  - The `(PC^cc)` parity check forces colon-preceded events to be values (odd
+    `cc`) inside objects.
+  - `(inc&~cc)` forces object keys (even `cc`) to be strings.
+  - So the event before a colon-preceded event is always the string key.
+- **ev3 mode:** 2b adds, per 8 events, `vbad |= pc8 & ~((isq<<1)|lastq)`. An event
+  with its colon bit set must follow a string event.
+
+Tests:
+- tcheck, edge, vsuite, gram, gfuzz seeds 120-122, u8* and surtest are clean.
+- A new ev3-mode fuzz with non-string keys (number, literal, array or object as
+  key, at random positions across 8-event groups): 0/4000 mismatches.
+- s122a (force scalar on s122): only apache gains clearly (0.85); the rest is noise
+  or worse.
