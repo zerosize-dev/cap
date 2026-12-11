@@ -714,3 +714,51 @@ Results:
 - **s126 (neutral):** branch-free ev3 2a. 2a stays at 35k on instruments.
   - 2a is bound on port 5: three vpcompressb, one vpermi2b and two vpmovzx per
     block.
+
+## Round 14 (s127): numbatch store fix; branch predictability decides the stage-2 mode
+
+**s127:** numbatch's short→med→long handoff no longer uses `vpcompressq` to memory
+(now register compress plus a 64-byte store into NB+8 buffers). WIDE mode points
+MP/MR at the queue instead of copying it. Neutral to slightly better (canada -2%).
+
+**Forced scalar vs ev3 on s127** (s127a / s127, 3-5 runs):
+- **Scalar better:** instruments 0.85, apache 0.82, github 0.89, tree-pretty 0.88,
+  twitter_api 0.92/0.93, twitter_timeline 0.94, random 0.95.
+- **ev3 better:** update-center 1.10, gsoc 1.15, marine 1.19, mesh 1.08,
+  semanticscholar 1.11, twitterescaped 1.03, numbers 1.02, twitter 1.01.
+- Every file of 510 KB or less prefers scalar (except numbers, which has no
+  containers); every file of 533 KB or more prefers ev3.
+
+**Is that real or a benchmark artifact?** Generated random-structure documents
+(stage2probe/gendocs.py) at several sizes, same-process vs SJ:
+
+| doc | auto (ev3) / SJ | scalar / SJ | scalar / ev3 |
+|---|---|---|---|
+| g30 | 0.87 | 0.86 | 0.99 |
+| g100 | 0.49 | 0.93 | 1.90 |
+| g250 | 0.58 | 0.97 | 1.67 |
+| g500 | 0.61 | 0.97 | 1.59 |
+| g1000 | 0.67 | 1.02 | 1.53 |
+| g4000 | 0.68 | 1.03 | 1.52 |
+
+Container-heavy random documents (c*, NCONT/NEVT 0.61, so auto picks scalar):
+
+| doc | scalar (auto) / SJ | forced ev3 / SJ |
+|---|---|---|
+| c30 | 0.67 | 0.87 |
+| c250 | 0.84 | 0.78 |
+| c1000 | 0.84 | 0.78 |
+| c4000 | 0.82-0.84 | 0.77 |
+
+What this shows:
+- On documents the branch predictor cannot learn, the branch-light ev3 writer is
+  1.5-2x faster than SJ. Branchy code (SJ's stage 2 and our scalar loop) only
+  looks good on small documents parsed over and over, where the predictor learns
+  the document itself (30 KB: scalar ≈ ev3 even on random structure).
+- A size rule (scalar if L ≤ 512 KB) would fit the corpus, but it would exploit
+  that repeat-parse effect. It is not adopted.
+- A deterministic predictability proxy (predproxy.py: a history-4 class predictor's
+  miss rate) separates random documents (0.60-0.76) from real files (≤0.39). It
+  does not rank the real files by which mode wins (instruments 0.24 → scalar,
+  update-center 0.24 → ev3), so it is not used either.
+- The mode rule stays `3*NCONT >= NEVT`.
