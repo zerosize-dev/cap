@@ -120,3 +120,59 @@ Findings:
 - Structure-only floors: citm x1.16, twitter x1.09, mesh x3.2, marine_ik x2.2 of simdjson. The remaining losses on
   mesh/marine_ik/citm are conversion cost for many short numbers (~8-10 ns each, vs ~6 ns needed).
 - Caveat: these probes do not yet validate UTF-8 or the full grammar (commas/colons placement); simdjson does.
+
+## Round 4 (s39-s48): element counter, validation cost
+
+Measurement: `cref/cyc.c` runs libraries interleaved in one process and takes min rdtsc cycles per parse (15 rounds x 40 calls).
+simdjson is wrapped as `libSJ.so` (`cref/sjfl.cpp`, dom::parser, icelake kernel) so both sides are timed the same way.
+Ratios below are simdjson cycles / our cycles (>1 = we are faster).
+
+| file | s42 (no validation) | s44 (full validation) |
+|---|---|---|
+| twitter | 1.09-1.13 | 0.62 |
+| citm_catalog | 1.02-1.05 | 0.58 |
+| canada | 1.26 | 1.01 |
+| mesh | 1.45-1.47 | 1.18 |
+| marine_ik | 1.26-1.45 | 1.06 |
+| gsoc-2018 | 1.18 | 0.61 |
+| numbers | 1.50 | 1.13 |
+| github_events | 1.38-1.47 | 0.68 |
+| update-center | 0.99-1.06 | 0.66 |
+| instruments | 1.03-1.10 | 0.65 |
+| twitterescaped | 1.72-1.75 | 0.62 |
+| random | 1.13-1.16 | 0.77-0.80 |
+
+s40/s42: per-frame element counter. Every value event does cc++; open pushes (slot, cc) and resets; close pops.
+count = cc for arrays, cc>>1 for objects. This replaces the comma prefix popcounts (2 popcounts + parent RMW per bracket)
+and puts citm above simdjson for the first time (-10% cycles on citm, neutral elsewhere).
+s39 (flatten all events to a position list, then parse) is slower (0.77 on citm), as s35/s36 were.
+
+s43*: UTF-8 (Keiser-Lemire lookup). Inline with permutes and a per-block branch: twitter +28% (branch mispredicts).
+Deferred list of non-ASCII blocks: +21%. Deferred second pass: citm +15% (the re-read misses L2).
+Inline, branch-free, prev1..3 from unaligned loads instead of permutes (s43d): twitter +8%, citm +2%. Kept that one.
+
+s44: full validation. JSONTestSuite subset: 95/95 y accepted, 188/188 n rejected. 0 mismatches against a strict Python
+reference on 120k+ mutated documents (`gfuzz.py`; out-of-range numbers are rejected, as simdjson does).
+- Grammar via "landings": for a token-end mask X and whitespace mask W, ((X<<1)|carry) + W, & ~W puts one bit on
+  the next token start after each token end. The add carries across whitespace runs, and the carry-out continues
+  into the next block. Three landings (after ':', after ',', after an open bracket) give every token start
+  the type of its previous token. Context-free rules are then plain mask algebra: value after value, close after a
+  separator, separator after a separator or an open, control bytes.
+- Object/array context: per-frame increment (1 in objects, 2 in arrays), so cc & 1 is the expected
+  "previous token is ':'" bit for every element. One xor per event checks key/value alternation and that a
+  colon never appears in an array. A non-string at a key position is rejected (inc & ~cc).
+- Brackets are kind-checked at the close. Escapes (valid set, \u + 4 hex across blocks, surrogate pairing) go
+  through a rare out-of-line path. NUL counts as a delimiter only because NUL inside the document is rejected.
+
+Why validation is expensive here: with the fused loop the machine is uop-bound, and every added uop per block costs
+about 0.3 cycles per block, independent of dependencies (s46yd adds dummy independent ALU ops: 12 uops/block cost
++3.4 cycles/block on citm). The landings plus rules are ~25 uops/block; the per-event parity is ~3 uops/event.
+Things ruled out with experiments: port-5 pressure (s45 bit-plane transpose via gf2p8affine + vpermb + store/loads is
+slower: store-forward latency), register pressure (s48 keeps stage-1 state in memory: no change), mispredict flushes of
+the next block's stage 1 (s46 batches stage 1 for 16 blocks, then events: no change), code alignment (no change).
+
+A cheaper object check, not yet built: with context-free rules (each colon follows a string and precedes a value) an
+object frame with 2m elements has 2m-1 direct separators. If it has exactly m colons and no two colons around one
+element, the colons must sit at the odd separator positions, so key/value alternation follows from counts. Colons
+per frame can be counted at bracket events (spans between brackets belong to one frame), replacing the per-event
+parity. Also: citm has 8.7k empty containers (20% of its events), a fast-path candidate.
