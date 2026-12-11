@@ -606,3 +606,56 @@ Other results this round:
   - s115a: force scalar mode. instruments 164k → 186k.
   - s115b: force ev3 mode. citm 1.18M → 1.36M.
   The mode rule stays.
+
+## Round 13 (s116-s122): scalar loop as a noinline function, UTF-8 in bit planes (negative)
+
+**Result: s122 = 0.946x SJ geomean** (rel2.sh R=3; s115 0.954 in the same runs).
+- citm 1.15, instruments 1.09.
+- tcheck, edge, vsuite, gram, gfuzz seeds 117-119, u8big, u8bound, u8test and
+  surtest are all clean. Nesting deeper than the stack still returns 71.
+
+What made s122:
+- **s116 (ev3m.h):** ev3's `vpcompress*` to memory replaced with register compress
+  plus a plain store. 1-3% on ev3 files.
+- **s120:** the pointer-cursor scalar loop moved into `noinline scal()`, so it gets
+  its own register allocation. citm -1.5%.
+- **s121:** fewer live registers.
+  - QR lives at `QP+2*NB`, so one base register serves both queues.
+  - A sentinel frame (`st[0]=-1`) replaces the `S==st` underflow compare.
+  - citm 1.08M → 1.05M.
+- **s122:** close/open tags come from `inc` (1 = `{`, 2 = `[`).
+  - A close checks `bad|=cc|(inc^(c>>5))` with no load of the open word.
+  - It writes the open word whole.
+  - An open no longer stores its tag (the close overwrites it).
+  - 1-2%.
+
+Negative this round:
+- **s118/s118a-d: UTF-8 validation in the bit-plane domain.**
+  - The idea: high bytes get their own class codes and share the stage-1
+    transposition.
+    - Planes: cont 80-8F/90-9F/A0-BF, leads C2-DF/E0-EF/F0-F4, flags E0|F0 and
+      ED|F4.
+    - Rule: R = shl1(L2|L3|L4)|shl2(L3|L4)|shl3(L4) must equal cont.
+    - Bad bytes are `HB & ~(cont|lead)`.
+    - Overlong/surrogate/range need three shifted ANDs.
+    - Cross-block shifts use `valignq` + `vpshldq` carried from the previous batch.
+    - About 55 ops per batch, against about 100 for the byte-domain check.
+  - It is correct (all UTF-8 suites pass) but not faster.
+    - Phase-1 only on twitter: 150-155k vs 141-148k.
+    - Classification and plane cleanup alone already cost what the old check cost.
+    - A per-block `if(hib)` branch for the second lookup is clearly worse; a
+      per-batch branch restores ASCII files.
+  - Phase 1 is not throughput-bound on ports 0/5 the way the op count suggests.
+- **s119: software-pipelined phase 1.** Classify, tile and butterfly batch i+1
+  before the logic of batch i. Slightly worse, so per-batch latency is not the
+  limit either.
+- **s116a: force scalar mode.**
+  - Now better on apache (0.90), github (0.92), gmaps (0.94-0.96) and instruments
+    (0.99).
+  - Worse on twitter_timeline (1.05), update-center (1.06) and random (1.01).
+  - NCONT/NEVT does not separate them: instruments 0.163 vs twitter 0.156. Rule
+    unchanged.
+- **Measured ablations, phase-1 only (SJ stage 1 / ours / no UTF-8 / no landings):**
+  - twitter 120k / 160k / 120k / 136k
+  - random 131k / 152k (noisy) / 95k / 142-165k
+  - citm 310k / 332k / 317k / 283k
