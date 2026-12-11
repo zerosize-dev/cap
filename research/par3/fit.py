@@ -13,7 +13,7 @@ cols=[0,1,2,3] + ([5] if use_dot else [])
 A=np.array([[r[1][c] for c in cols] for r in rows],float); y=np.array([r[2] for r in rows],float)
 w=1/np.maximum(y,100)  # relative error weighting
 x=nnls(A*w[:,None],y*w)
-print('ns/unit (ws dig q com dot):',x, ' x16:',x*16)
+print('units (ws dig q com dot):',np.round(x*16000,1))
 pred=A@x
 for f in sorted(set(r[0] for r in rows)):
     idx=[i for i,r in enumerate(rows) if r[0]==f]

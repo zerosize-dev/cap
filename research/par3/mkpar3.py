@@ -24,7 +24,7 @@ M48 = (1 << 48) - 1
 OPT2 = dict(popsrc=1, prof=0, thr2=262144, thr3=524288, thr4=1048576,
             f2=128, f3a=85, f3b=170,
             f4a=70, f4b=135, f4c=198, dbg=1,
-            gate=2, thp=2, pop=0, dyn=1, ovh=60, beta=5, cws=19, cdig=22, cq=52, ccom=156, cdot=0, sshift=11, mg=16384)
+            gate=2, thp=2, pop=0, dyn=1, ovh=100, beta=5, cws=14, cdig=0, cq=32, ccom=172, cdot=183, cnl=0, ccol=0, pun=16, pbl=0, sshift=11, mg=16384)
 
 
 class B2(B):
@@ -186,11 +186,13 @@ def build_prescan():
 
 
 # ---------------------------------------------------------------- func 20 patch(delta, nrec)
-def build_patch():
+def build_patch(o={}):
     b = B2(20, 'pt')
-    b.declare('delta', 'nrec', 'i', 'lim')
+    b.declare('delta', 'nrec', 'i', 'lim', 'n4')
     G, S = b.get, b.set
+    U = o.get('pun', 1)
     S('i', 0)
+    S('n4', b.sub(G('nrec'), U - 1))
     with b.block('OB'):
         with b.loop('OL', proof=50):
             b.brif(b.mnot(b.lt(G('i'), G('nrec'))), 'OB')
@@ -198,6 +200,21 @@ def build_patch():
             with b.block('VB'):
                 with b.loop('VL', proof=51):
                     b.brif(b.mnot(b.lt(G('i'), G('lim'))), 'VB')
+                    if U > 1:
+                        with b.if_(b.lt(G('i'), G('n4'))):
+                            base = b.shl(b.add(G('i'), R0), 1)
+                            for j in range(U):
+                                idx = b.add(base, 2 * j) if j else base
+                                h = b.load(2, idx)
+                                tag = b.shr(h, 56)
+                                if o.get('pbl', 0):
+                                    m = b.cast(b.ltu(b.sub(tag, 1), 4))
+                                    b.store(2, idx, b.add(h, b.mul(G('delta'), m)))
+                                else:
+                                    with b.if_(b.ltu(b.sub(tag, 1), 4)):
+                                        b.store(2, idx, b.add(h, G('delta')))
+                            S('i', b.add(G('i'), U))
+                            b.br('VL')
                     b.brif(b.mnot(b.lt(G('i'), G('nrec'))), 'VB')
                     idx = b.shl(b.add(G('i'), R0), 1)
                     h = b.load(2, idx)
@@ -382,45 +399,58 @@ def build_worker(w, o={}):
     fb1 = b.emit('fb', 'FfiBuf', 'i64x1', a=1, b='ptr_mut', c=b.k(mb), d=b.k(MSTR))
     b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(b.add(b.shl(G('L'), 1), MSTR * w), 3)), c=fb1, d=b.k(MSTR * 8))
     send(b, done, 1)
-    if o.get('hand') or o.get('hs'):
-        b.emit('cs0', 'ChanSend', 'i64x1', a=rc, b=0)
-    elif not o.get('lsd'):
-        b.emit('d0', 'RegionDrop', 'i64x1', a=0, b=0)
-    base = spin_recv(b, ctl)
-    S('base', base)
-    if o['prof']:
-        b.store(1, MBL + 324, clk(b))
-    with b.if_(b.mand(b.mnot(b.lt(G('base'), 0)), b.eq(G('st'), 0))):
-        b.callN(20, b.sub(G('base'), R0), G('nrec'))
+    def tail(late):
+        base = spin_recv(b, ctl)
+        S('base', base)
         if o['prof']:
-            b.store(1, MBL + 331, clk(b))
-        with b.if_(b.gt(G('nrec'), 0)):
-            fb2 = b.emit('fb', 'FfiBuf', 'i64x1', a=2, b='ptr_mut', c=b.k(R0 * 2), d=b.shl(G('nrec'), 1))
-            b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(G('base'), 4)), c=fb2, d=b.shl(G('nrec'), 4))
-    if o['prof']:
-        b.store(1, MBL + 325, clk(b))
-        fb3 = b.emit('fb', 'FfiBuf', 'i64x1', a=1, b='ptr_mut', c=b.k(MBL + 324), d=b.k(2))
-        b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(b.add(b.shl(G('L'), 1), MSTR * w + 324), 3)), c=fb3, d=b.k(16))
-    send(b, done, 1)
-    if o.get('dn'):
-        fbd = b.emit('fbd', 'FfiBuf', 'i64x1', a=2, b='ptr_mut', c=b.k(0), d=G('twv'))
-        b.emit('md', 'FfiCall', 'i64x1', a=2, b=fbd, c=b.shl(G('twv'), 3), d=b.k(4))
-    def rel(slot, nm):
-        if o.get('hand'):
-            b.emit('cs' + nm, 'ChanSend', 'i64x1', a=rc, b=slot)
+            b.store(1, MBL + 324, clk(b))
+        with b.if_(b.mand(b.mnot(b.lt(G('base'), 0)), b.eq(G('st'), 0))):
+            b.callN(20, b.sub(G('base'), R0), G('nrec'))
+            if o['prof']:
+                b.store(1, MBL + 331, clk(b))
+            with b.if_(b.gt(G('nrec'), 0)):
+                fb2 = b.emit('fb', 'FfiBuf', 'i64x1', a=2, b='ptr_mut', c=b.k(R0 * 2), d=b.shl(G('nrec'), 1))
+                b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(G('base'), 4)), c=fb2, d=b.shl(G('nrec'), 4))
+        if o['prof']:
+            b.store(1, MBL + 325, clk(b))
+            fb3 = b.emit('fb', 'FfiBuf', 'i64x1', a=1, b='ptr_mut', c=b.k(MBL + 324), d=b.k(2))
+            b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(b.add(b.shl(G('L'), 1), MSTR * w + 324), 3)), c=fb3, d=b.k(16))
+        send(b, done, 1)
+        if o.get('dn'):
+            fbd = b.emit('fbd', 'FfiBuf', 'i64x1', a=2, b='ptr_mut', c=b.k(0), d=G('twv'))
+            b.emit('md', 'FfiCall', 'i64x1', a=2, b=fbd, c=b.shl(G('twv'), 3), d=b.k(4))
+        def rel(slot, nm):
+            if o.get('nodrop'):
+                return
+            if o.get('hand'):
+                b.emit('cs' + nm, 'ChanSend', 'i64x1', a=rc, b=slot)
+            else:
+                b.emit('d' + nm, 'RegionDrop', 'i64x1', a=slot, b=0)
+        if o['prof']:
+            rel(2, '2')
+            b.store(1, MBL + 326, clk(b))
+            fb4 = b.emit('fb', 'FfiBuf', 'i64x1', a=1, b='ptr_mut', c=b.k(MBL + 326), d=b.k(6))
+            b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(b.add(b.shl(G('L'), 1), MSTR * w + 326), 3)), c=fb4, d=b.k(48))
+            rel(1, '1')
         else:
-            b.emit('d' + nm, 'RegionDrop', 'i64x1', a=slot, b=0)
-    if o['prof']:
-        rel(2, '2')
-        b.store(1, MBL + 326, clk(b))
-        fb4 = b.emit('fb', 'FfiBuf', 'i64x1', a=1, b='ptr_mut', c=b.k(MBL + 326), d=b.k(6))
-        b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(b.add(b.shl(G('L'), 1), MSTR * w + 326), 3)), c=fb4, d=b.k(48))
-        rel(1, '1')
+            rel(1, '1')
+            rel(2, '2')
+        if late:
+            rel(0, '0')
+        if o.get('fin'):
+            send(b, done, 1)
+    if o.get('lsd') == 3:
+        with b.if_(b.eq(G('last'), 1)):
+            tail(True)
+            b.ret(G('st'))
+        b.emit('d0', 'RegionDrop', 'i64x1', a=0, b=0)
+        tail(False)
     else:
-        rel(1, '1')
-        rel(2, '2')
-    if o.get('lsd'):
-        rel(0, '0')
+        if o.get('hand') or o.get('hs'):
+            b.emit('cs0', 'ChanSend', 'i64x1', a=rc, b=0)
+        elif not o.get('lsd') and not o.get('nodrop'):
+            b.emit('d0', 'RegionDrop', 'i64x1', a=0, b=0)
+        tail(bool(o.get('lsd')))
     b.finish(G('st'))
     return b
 
@@ -543,7 +573,7 @@ def build_sample(o):
     # sample(L): sampled cost model.  Every (1<<sshift) bytes, classify the aligned 8-byte word (whitespace / digit / quote / comma)
     # and accumulate a predicted parse cost (units 1/16 ns).  cum[i] = predicted cost of bytes [0, (i+1)<<sshift).  Returns total.
     b = B2(28, 'sm')
-    b.declare('L', 'i', 'n', 'acc', 'w', 'x', 'c', 'lo7', 'ws', 'dg', 'q', 'cm', 'dt')
+    b.declare('L', 'i', 'n', 'acc', 'w', 'x', 'c', 'lo7', 'ws', 'dg', 'q', 'cm', 'dt', 'nl', 'co')
     G, S = b.get, b.set
     MM = M
     ONES = 0x0101010101010101
@@ -567,6 +597,14 @@ def build_sample(o):
                 S('dt', cnt(zmask(b.bxor(w, 0x2e2e2e2e2e2e2e2e))))
             else:
                 S('dt', 0)
+            if o['cnl']:
+                S('nl', cnt(zmask(b.bxor(w, 0x0a0a0a0a0a0a0a0a))))
+            else:
+                S('nl', 0)
+            if o['ccol']:
+                S('co', cnt(zmask(b.bxor(w, 0x3a3a3a3a3a3a3a3a))))
+            else:
+                S('co', 0)
             t = b.add(lo7, 0x5f5f5f5f5f5f5f5f)
             wsf = b.bxor(b.band(b.bor(t, w), H), H)
             S('ws', cnt(wsf))
@@ -574,7 +612,7 @@ def build_sample(o):
             g3a = b.add(lo7, 0x4646464646464646)
             dgf = b.band(b.band(g30, b.bxor(b.bor(g3a, w), -1)), H)
             S('dg', cnt(dgf))
-            c = b.add(b.add(b.mul(G('ws'), o['cws']), b.mul(G('dg'), o['cdig'])), b.add(b.add(b.mul(G('q'), o['cq']), b.mul(G('cm'), o['ccom'])), b.mul(G('dt'), o['cdot'])))
+            c = b.add(b.add(b.mul(G('ws'), o['cws']), b.mul(G('dg'), o['cdig'])), b.add(b.add(b.mul(G('q'), o['cq']), b.mul(G('cm'), o['ccom'])), b.add(b.mul(G('dt'), o['cdot']), b.add(b.mul(G('nl'), o['cnl']), b.mul(G('co'), o['ccol'])))))
             S('acc', b.add(G('acc'), b.shl(c, o['sshift'] - 3)))
             b.store(5, b.add(CUM, G('i')), G('acc'))
             S('i', b.add(G('i'), 1))
@@ -870,6 +908,8 @@ def build_entry(o):
                 with b.if_(b.eq(w + 1, G('K'))):
                     b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
             else:
+                if o.get('fin'):
+                    spin_recv(b, 2 * (w - 1) + 1)
                 b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
     if o['prof']:
         b.store(1, 1906, clk(b))
@@ -924,7 +964,7 @@ def assemble(o):
     base, _lays = gen_shapes3.make(sopt)
     lines = base.split('\n')
     out = []
-    funcs = [build(dict(sopt, probes=o.get('probes', 0)), frag=True, fid=17, pre='f'), build_fexport(), build_prescan(), build_patch(), build_nb(o)]
+    funcs = [build(dict(sopt, probes=o.get('probes', 0)), frag=True, fid=17, pre='f'), build_fexport(), build_prescan(), build_patch(o), build_nb(o)]
     funcs += [build_worker(w, o) for w in (1, 2, 3)]
     funcs += [build_stitch(), build_entry(o), build_dbg(), build_sample(o), build_bounds(o)]
     ftxt = '\n'.join(f.text(f'# func {f.fid}: generated by research/par/mkpar.py') for f in funcs)
@@ -957,7 +997,8 @@ def assemble(o):
         if not lst:
             prf.append(f'proof {pn} rule=func_region_effect func={f} slot=none pre=owned post=owned'); pn += 1
         for s, st in lst:
-            prf.append(f'proof {pn} rule=func_region_effect func={f} slot={s} pre={st} post={st}'); pn += 1
+            post = 'owned' if (o.get('nodrop') and f in (22, 23, 24)) else st
+            prf.append(f'proof {pn} rule=func_region_effect func={f} slot={s} pre={st} post={post}'); pn += 1
     for l in lines:
         if l.startswith('cap NONE'):
             l = 'cap TASK|DIVERGE|FFI|CLOCK' if o['prof'] else 'cap TASK|DIVERGE|FFI'

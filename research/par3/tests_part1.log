@@ -1,0 +1,46 @@
+== sh_run out/libfin3.so  --  [33 args]
+files=34 runs=34 mismatches=0 par_ok=10 fallback=11 seq=13
+   (1s)
+== sh_run out/libfint3.so  --  [26380 args]
+files=26244 runs=26244 mismatches=0 par_ok=2571 fallback=13048 seq=10625
+   (96s)
+== sh_run out/libfint3.so -s --  [322 args]
+files=322 runs=4326 mismatches=0 par_ok=661 fallback=3348 seq=317
+   (12s)
+== sh_run out/libfint3.so -s --  [4999 args]
+files=4864 runs=256621 mismatches=0 par_ok=69438 fallback=183245 seq=3938
+   (1039s)
+== sh_run out/libfin3.so -s -t4999 --  [21 args]
+files=22 runs=4842 mismatches=0 par_ok=2162 fallback=2680 seq=0
+   (54s)
+== sh_run out/libfin3.so  --  [115 args]
+files=116 runs=116 mismatches=0 par_ok=97 fallback=0 seq=19
+   (1s)
+== sh_run out/libfin3.so -s -t1999 --  [115 args]
+files=116 runs=25423 mismatches=0 par_ok=25423 fallback=0 seq=0
+   (134s)
+== sh_run out/libfin3.so  --  [115 args]
+files=116 runs=116 mismatches=0 par_ok=97 fallback=0 seq=19
+   (1s)
+== sh_run out/libfin3.so -s -t1999 --  [115 args]
+files=116 runs=25423 mismatches=0 par_ok=25423 fallback=0 seq=0
+   (135s)
+== sh_run out/libfin3.so  --  [115 args]
+files=116 runs=116 mismatches=0 par_ok=96 fallback=0 seq=20
+   (0s)
+== sh_run out/libfin3.so -s -t1999 --  [115 args]
+files=116 runs=24353 mismatches=0 par_ok=24353 fallback=0 seq=0
+   (114s)
+== sh_run out/libfin3.so  --  [115 args]
+files=116 runs=116 mismatches=0 par_ok=96 fallback=0 seq=20
+   (0s)
+== sh_run out/libfin3.so -s -t1999 --  [115 args]
+files=116 runs=24354 mismatches=0 par_ok=24353 fallback=1 seq=0
+   (115s)
+== sh_run out/libfin3.so -s --  [231 args]
+files=232 runs=46400 mismatches=0 par_ok=46400 fallback=0 seq=0
+   (265s)
+== sh_run out/libfint3.so  --  [231 args]
+files=232 runs=232 mismatches=0 par_ok=232 fallback=0 seq=0
+   (3s)
+== sh_run out/libfint3.so -s -t3 --  [5999 args]

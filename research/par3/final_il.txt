@@ -1,0 +1,27 @@
+== canada
+sjb 1.265 GB/s | par 1.434 1570.0
+sjb 1.347 GB/s | par 0.978 2318.1
+sjb 1.337 GB/s | par 1.098 2064.9
+sjb 1.271 GB/s | par 1.219 1897.3
+sjb 1.300 GB/s | par 1.329 1715.7
+sjb 1.287 GB/s | par 1.381 1630.4
+sjb 1.347 GB/s | par 1.410 1596.9
+sjb 1.373 GB/s | par 1.385 1631.2
+== marine_ik
+sjb 1.290 GB/s | par 1.332 2240.3
+sjb 1.303 GB/s | par 1.243 2407.2
+sjb 1.358 GB/s | par 1.260 2368.4
+sjb 1.355 GB/s | par 1.326 2249.5
+sjb 1.392 GB/s | par 1.262 2375.1
+sjb 1.279 GB/s | par 0.938 3181.8
+sjb 0.810 GB/s | par 0.865 3450.5
+sjb 0.846 GB/s | par 0.820 3639.4
+== mesh
+sjb 1.255 GB/s | par 0.449 1610.3
+sjb 0.716 GB/s | par 0.530 1367.9
+sjb 1.264 GB/s | par 0.652 1110.4
+sjb 1.324 GB/s | par 0.726 996.2
+sjb 1.323 GB/s | par 0.846 859.5
+sjb 1.320 GB/s | par 0.867 834.5
+sjb 1.327 GB/s | par 0.836 870.5
+sjb 1.318 GB/s | par 0.813 892.3

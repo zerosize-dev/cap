@@ -1,0 +1,22 @@
+== sh_run out/libfint3.so -s -t1 --  [231 args]
+files=232 runs=45240 mismatches=0 par_ok=44943 fallback=288 seq=9
+   (256s)
+== sh_run out/libfint3.so -s -t23 --  [5999 args]
+files=6000 runs=250335 mismatches=0 par_ok=410 fallback=249668 seq=257
+   (769s)
+== sh_run out/libfint3.so -s -t37 --  [4499 args]
+files=4500 runs=521257 mismatches=0 par_ok=125960 fallback=395169 seq=128
+   (2179s)
+== rep x2000
+/home/user/cap/bench/data/mesh.json runs=2000 bad=0
+/home/user/cap/bench/data/mesh.pretty.json runs=2000 bad=0
+TOTAL runs=8000 mismatches=0 nonpar=0
+== rep x300 (tiny thresholds)
+/home/user/cap/bench/data/citm_catalog.json runs=300 bad=0
+/home/user/cap/bench/data/numbers.json runs=300 bad=0
+TOTAL runs=1800 mismatches=0 nonpar=0
+== rep x400 layout docs
+/tmp/claude-0/s/841364354675/scratchpad/lay/m1/M_1_15_-1.json runs=400 bad=0
+/tmp/claude-0/s/841364354675/scratchpad/lay/m1/M_3_12_-1.json runs=400 bad=0
+TOTAL runs=1600 mismatches=0 nonpar=0
+ALLDONE
