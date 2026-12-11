@@ -55,6 +55,24 @@ node $s9 = RegionStore i64x1 a=2 b=$c9 c=$m_klt
 node $sum = Add i64x1 a=$m_eq b=$m_set
 node $mix = BitXor i64x1 a=$sum b=$cl
 node $s10 = RegionStore i64x1 a=2 b=$c10 c=$mix
+node $c11 = ConstI64 i64x1 const_i64=11
+node $c12 = ConstI64 i64x1 const_i64=12
+node $c13 = ConstI64 i64x1 const_i64=13
+node $w1 = ByteSetMask64 i64x1 a=0 b=$off c=$kset
+node $w2 = ByteEqMask64 i64x1 a=0 b=$off c=$val
+node $w3 = ByteLtMask64 i64x1 a=0 b=$off c=$kq
+node $w4 = ByteSetMask64 i64x1 a=0 b=$off c=$val
+node $w5 = ByteEqMask64 i64x1 a=0 b=$off c=$kq
+node $wx1 = Add i64x1 a=$w1 b=$w2
+node $wx2 = BitXor i64x1 a=$wx1 b=$w3
+node $wx3 = Mul i64x1 a=$wx2 b=$c3
+node $wx4 = Add i64x1 a=$wx3 b=$w4
+node $wx5 = BitXor i64x1 a=$wx4 b=$w5
+node $s11 = RegionStore i64x1 a=2 b=$c11 c=$wx5
+node $mh = MulHiU i64x1 a=$a b=$b
+node $s12 = RegionStore i64x1 a=2 b=$c12 c=$mh
+node $bl = ByteLoad64 i64x1 a=0 b=$off c=$c7
+node $s13 = RegionStore i64x1 a=2 b=$c13 c=$bl
 node $end = End i64x1 a=$c0 b=1
 
 output $fn

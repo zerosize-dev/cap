@@ -22,10 +22,13 @@ int main(){
     rs a={src,sizeof src}; rsm s={arg,sizeof arg}, o={out,sizeof out}; memset(out,0,sizeof out);
     rr r=t_run(&a,&s,&o,0); n++;
     const uint8_t*p=b+off; uint64_t A=arg[2];
-    uint64_t e[11]={ref(0,p,val),ref(1,p,val),ref(2,p,val),(uint64_t)__builtin_popcountll(A),A?(uint64_t)__builtin_ctzll(A):64,A?(uint64_t)__builtin_clzll(A):64,clmul(A,arg[3]),ref(2,p,KSET),ref(0,p,KQ),ref(1,p,KQ),0};
+    uint64_t e[14]={ref(0,p,val),ref(1,p,val),ref(2,p,val),(uint64_t)__builtin_popcountll(A),A?(uint64_t)__builtin_ctzll(A):64,A?(uint64_t)__builtin_clzll(A):64,clmul(A,arg[3]),ref(2,p,KSET),ref(0,p,KQ),ref(1,p,KQ),0,0,0,0};
     e[10]=(e[0]+e[2])^e[6];
+    e[11]=((((ref(2,p,KSET)+e[0])^e[9])*3)+e[2])^e[8];
+    e[12]=(uint64_t)(((unsigned __int128)A*arg[3])>>64);
+    memcpy(&e[13], p+7, 8);
     if(r.status){printf("status %d at it %d off %lu\n",r.status,it,off);bad++;continue;}
-    for(int k=0;k<11;k++) if(out[k]!=e[k]){ if(bad<10) printf("it %d k=%d off=%lu val=%016lx got %016lx want %016lx\n",it,k,off,val,out[k],e[k]); bad++; }
+    for(int k=0;k<14;k++) if(out[k]!=e[k]){ if(bad<10) printf("it %d k=%d off=%lu val=%016lx got %016lx want %016lx\n",it,k,off,val,out[k],e[k]); bad++; }
   }
   printf("runs=%ld mismatches=%ld\n",n,bad);
   // OOB: off=65 (needs 129 bytes) and negative

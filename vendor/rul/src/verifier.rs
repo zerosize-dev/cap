@@ -4211,6 +4211,7 @@ fn check_active_func_frame(
             | Opcode::ByteEqMask64
             | Opcode::ByteLtMask64
             | Opcode::ByteSetMask64
+            | Opcode::ByteLoad64
             | Opcode::RegionFree
             | Opcode::RegionLease
             | Opcode::RegionEndLease
@@ -4631,9 +4632,11 @@ pub(crate) fn check_opcode_capability_gate(
         | Opcode::Tzcnt
         | Opcode::Lzcnt
         | Opcode::Clmul
+        | Opcode::MulHiU
         | Opcode::ByteEqMask64
         | Opcode::ByteLtMask64
-        | Opcode::ByteSetMask64 => Ok(()),
+        | Opcode::ByteSetMask64
+        | Opcode::ByteLoad64 => Ok(()),
         // Hardware NIC ring enqueue requires CAP_NET_RING
         Opcode::RingEnqueue => {
             if (capability_mask & CAP_NET_RING) == 0 {
@@ -6615,7 +6618,7 @@ fn verify_node_semantics(
             check_region_read(node_idx, decl.slot, state)?;
             Ok(NodeMeta::value(ValueShape::Scalar, ElemType::I64, None))
         }
-        Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+        Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
             require_pure_token(node_idx, frame)?;
             if frame.proof_idx != 0 {
                 return Err(VerifyDiagnostic {
@@ -6626,7 +6629,7 @@ fn verify_node_semantics(
                 });
             }
             verify_i64_scalar_operand(node_idx, frame.in_a, metas, state)?;
-            if frame.opcode == Opcode::Clmul {
+            if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU) {
                 verify_i64_scalar_operand(node_idx, frame.in_b, metas, state)?;
             }
             verify_i64_scalar_lane(node_idx, frame)?;
@@ -6636,11 +6639,11 @@ fn verify_node_semantics(
                 origin_arena: None,
                 is_void: false,
                 const_i64: None,
-                nonneg_upper_bound: if frame.opcode == Opcode::Clmul { None } else { Some(64) },
+                nonneg_upper_bound: if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU) { None } else { Some(64) },
                 ffi_buf: None,
             })
         }
-        Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 => {
+        Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 | Opcode::ByteLoad64 => {
             require_pure_token(node_idx, frame)?;
             if frame.proof_idx != 0 {
                 return Err(VerifyDiagnostic {

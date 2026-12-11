@@ -1227,9 +1227,11 @@ pub(crate) fn analyze_columnar_program(program: &RulProgram) -> Result<ColumnarA
             | Opcode::Tzcnt
             | Opcode::Lzcnt
             | Opcode::Clmul
+            | Opcode::MulHiU
             | Opcode::ByteEqMask64
             | Opcode::ByteLtMask64
             | Opcode::ByteSetMask64
+            | Opcode::ByteLoad64
             | Opcode::RegionFree
             | Opcode::RegionLease
             | Opcode::RegionEndLease
@@ -1412,9 +1414,11 @@ pub(crate) fn analyze_columnar_program(program: &RulProgram) -> Result<ColumnarA
             | Opcode::Tzcnt
             | Opcode::Lzcnt
             | Opcode::Clmul
+            | Opcode::MulHiU
             | Opcode::ByteEqMask64
             | Opcode::ByteLtMask64
             | Opcode::ByteSetMask64
+            | Opcode::ByteLoad64
             | Opcode::RegionFree
             | Opcode::RegionLease
             | Opcode::RegionEndLease
@@ -10307,16 +10311,16 @@ pub(crate) fn sc_analyze_unit(
                     info.set_elem(ElemType::F64);
                 }
             }
-            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
                 record_use(scratch, a_idx, idx);
-                if frame.opcode == Opcode::Clmul {
+                if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU) {
                     record_use(scratch, b_idx, idx);
                 }
                 if let Some(info) = scratch.nodes.get_mut(idx) {
                     info.set_elem(ElemType::I64);
                 }
             }
-            Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 => {
+            Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 | Opcode::ByteLoad64 => {
                 let (off_node, val_node) = frame.decode_u16_pair();
                 record_use(scratch, off_node as usize, idx);
                 record_use(scratch, val_node as usize, idx);
@@ -12159,6 +12163,8 @@ fn sc_emit_unit(
     patches: &mut AotPatchLists,
     scratch: &mut ScUnitScratch,
 ) -> Result<(), AotError> {
+    byte_window_clear();
+    spill_fwd_clear();
     let func_mode = cur_sig.is_some();
     let len = unit_nodes.len();
     let output_node_opt = if func_mode {
@@ -12447,6 +12453,9 @@ fn sc_emit_unit(
                 .get(next_barrier_cursor)
                 .is_some_and(|&b| (b as usize) < eff_lu);
 
+            if !byte_window_keeps(frame.opcode) {
+                byte_window_clear();
+            }
             match frame.opcode {
                 Opcode::Func => {}
                 Opcode::ConstF64 => {
@@ -13267,10 +13276,14 @@ fn sc_emit_unit(
                             .get(proof_table_idx)
                             .ok_or(AotError::UnsupportedGraph("missing LoopBound proof"))?;
                         let fuel_spans = scratch.spans_barrier(idx, end_idx);
-                        // The fuel counter lives in a stack slot unless RUL_FUEL_REG is set: a
-                        // `sub [rbp+d], 1` per back-edge is off the critical path, while a pinned
-                        // register would starve the loop body's temporaries.
-                        let fuel_home = if std::env::var_os("RUL_FUEL_REG").is_some() {
+                        // An outer loop's fuel counter lives in a stack slot unless RUL_FUEL_REG is set:
+                        // a pinned register would starve the loop body's temporaries.
+                        // Innermost loops keep the counter in a register: through memory it would be
+                        // a loop-carried store-to-load chain of ~5 cycles per iteration.
+                        let innermost = !unit_nodes
+                            .get(idx + 1..end_idx)
+                            .is_some_and(|body| body.iter().any(|n| n.opcode == Opcode::Loop));
+                        let fuel_home = if innermost || std::env::var_os("RUL_FUEL_REG").is_some() {
                             alloc.alloc_home(idx, ElemType::I64, end_idx, fuel_spans, scratch)
                         } else {
                             ScHome::Spill(alloc.alloc_spill(end_idx, scratch))
@@ -13875,7 +13888,7 @@ fn sc_emit_unit(
                         scratch.set_home(idx, dst)?;
                     }
                 }
-                Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+                Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
                     if uc > 0 {
                         let dst = direct_local_dst(unit_nodes, scratch, &local_home, idx)
                             .unwrap_or_else(|| {
@@ -13901,6 +13914,15 @@ fn sc_emit_unit(
                             Opcode::Popcnt => out.extend_from_slice(&[0xF3, 0x48, 0x0F, 0xB8, 0xC0]),
                             Opcode::Tzcnt => out.extend_from_slice(&[0xF3, 0x48, 0x0F, 0xBC, 0xC0]),
                             Opcode::Lzcnt => out.extend_from_slice(&[0xF3, 0x48, 0x0F, 0xBD, 0xC0]),
+                            Opcode::MulHiU => {
+                                emit_load_home_into_gpr(out, REG_R11, home_b, spill_base_slot);
+                                out.extend_from_slice(&[
+                                    0x52, // push rdx
+                                    0x49, 0xF7, 0xE3, // mul r11  (rdx:rax = rax * r11)
+                                    0x48, 0x89, 0xD0, // mov rax, rdx
+                                    0x5A, // pop rdx
+                                ]);
+                            }
                             _ => {
                                 emit_load_home_into_gpr(out, REG_R11, home_b, spill_base_slot);
                                 out.extend_from_slice(&[
@@ -13914,6 +13936,61 @@ fn sc_emit_unit(
                         emit_store_gpr_into_home(out, dst, REG_RAX, spill_base_slot);
                         scratch.set_home(idx, dst)?;
                     }
+                }
+                Opcode::ByteLoad64 => {
+                    let slot = frame.in_a as usize;
+                    let decl = regions
+                        .get(slot)
+                        .and_then(|d| *d)
+                        .ok_or(AotError::UnsupportedGraph("undeclared ByteLoad64 region slot"))?;
+                    let (off_node, disp_node) = frame.decode_u16_pair();
+                    let off_home = scratch.get_home(off_node as usize, unit_nodes);
+                    let disp_home = scratch.get_home(disp_node as usize, unit_nodes);
+                    let dst = if uc > 0 {
+                        direct_local_dst(unit_nodes, scratch, &local_home, idx).unwrap_or_else(
+                            || alloc.alloc_home(idx, ElemType::I64, eff_lu, spans_bar, scratch),
+                        )
+                    } else {
+                        ScHome::None
+                    };
+                    // rax = off + disp; r11 = byte length - 8; trap unless 0 <= rax <= r11 (unsigned).
+                    emit_load_home_into_gpr(out, REG_RAX, off_home, spill_base_slot);
+                    match disp_home {
+                        ScHome::ConstI64(0) | ScHome::ConstU8(0) => {}
+                        ScHome::ConstI64(v) if i32::try_from(v).is_ok() => {
+                            emit_alu64_ri(out, 0, REG_RAX, v);
+                        }
+                        _ => {
+                            emit_load_home_into_gpr(out, REG_R11, disp_home, spill_base_slot);
+                            out.extend_from_slice(&[0x4C, 0x01, 0xD8]); // add rax, r11
+                        }
+                    }
+                    emit_load_reg_r15(out, REG_R11, sc_region_off(slot, 8));
+                    if decl.elem.region_elem_bytes() == 8 {
+                        out.extend_from_slice(&[0x49, 0xC1, 0xE3, 0x03]); // shl r11, 3
+                    }
+                    let mut emit_oob_jcc = |out: &mut Vec<u8>, bad_cc: u8| {
+                        if func_mode {
+                            out.extend_from_slice(&[0x0F, 0x80 | bad_cc, 0, 0, 0, 0]);
+                            patches
+                                .stub_patches
+                                .push((out.len() - 4, RuntimeStubKind::ExitOob71));
+                        } else {
+                            let mut exit_seq = Vec::new();
+                            emit_sys_exit(&mut exit_seq, AOT_EXIT_GATHER_OOB as u32);
+                            out.push(0x70 | (bad_cc ^ 1));
+                            out.push(u8::try_from(exit_seq.len()).unwrap_or(0));
+                            out.extend_from_slice(&exit_seq);
+                        }
+                    };
+                    out.extend_from_slice(&[0x49, 0x83, 0xEB, 0x08]); // sub r11, 8
+                    emit_oob_jcc(out, 0x2); // jb -> byte length < 8
+                    out.extend_from_slice(&[0x4C, 0x39, 0xD8]); // cmp rax, r11
+                    emit_oob_jcc(out, 0x7); // ja -> past the end (or negative)
+                    emit_load_reg_r15(out, REG_R11, sc_region_off(slot, 0));
+                    out.extend_from_slice(&[0x49, 0x8B, 0x04, 0x03]); // mov rax, [r11 + rax]
+                    emit_store_gpr_into_home(out, dst, REG_RAX, spill_base_slot);
+                    scratch.set_home(idx, dst)?;
                 }
                 Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 => {
                     let slot = frame.in_a as usize;
@@ -13947,6 +14024,25 @@ fn sc_emit_unit(
                     } else {
                         ScHome::None
                     };
+                    let avx512 = byte_mask_use_avx512();
+                    let cache = BYTE_WINDOW.with(std::cell::Cell::get);
+                    let cached = avx512
+                        && cache.is_some_and(|(s, o, _)| s == slot && o == off_node);
+                    if cached {
+                        if uc > 0 {
+                            let nib = cache.is_some_and(|c| c.2);
+                            let nib = emit_byte_mask64_avx512(
+                                out,
+                                frame.opcode,
+                                val_home,
+                                spill_base_slot,
+                                true,
+                                nib,
+                            );
+                            BYTE_WINDOW.with(|c| c.set(Some((slot, off_node, nib))));
+                            emit_store_gpr_into_home(out, dst, REG_RAX, spill_base_slot);
+                        }
+                    } else {
                     // r11 = region length in bytes; rax = byte offset.
                     emit_load_reg_r15(out, REG_R11, sc_region_off(slot, 8));
                     match decl.elem.region_elem_bytes() {
@@ -13977,12 +14073,21 @@ fn sc_emit_unit(
                     emit_load_reg_r15(out, REG_R11, sc_region_off(slot, 0));
                     out.extend_from_slice(&[0x49, 0x01, 0xC3]); // add r11, rax
                     if uc > 0 {
-                        if byte_mask_use_avx512() {
-                            emit_byte_mask64_avx512(out, frame.opcode, val_home, spill_base_slot);
+                        if avx512 {
+                            let nib = emit_byte_mask64_avx512(
+                                out,
+                                frame.opcode,
+                                val_home,
+                                spill_base_slot,
+                                false,
+                                false,
+                            );
+                            BYTE_WINDOW.with(|c| c.set(Some((slot, off_node, nib))));
                         } else {
                             emit_byte_mask64_avx2(out, frame.opcode, val_home, spill_base_slot);
                         }
                         emit_store_gpr_into_home(out, dst, REG_RAX, spill_base_slot);
+                    }
                     }
                     scratch.set_home(idx, dst)?;
                 }
@@ -18175,9 +18280,11 @@ fn emit_x86_64_machine_code(
                 | Opcode::Tzcnt
                 | Opcode::Lzcnt
                 | Opcode::Clmul
+                | Opcode::MulHiU
                 | Opcode::ByteEqMask64
                 | Opcode::ByteLtMask64
                 | Opcode::ByteSetMask64
+                | Opcode::ByteLoad64
                 | Opcode::RegionFree
                 | Opcode::RegionLease
                 | Opcode::RegionEndLease
@@ -18578,9 +18685,11 @@ fn emit_x86_64_machine_code(
                 | Opcode::Tzcnt
                 | Opcode::Lzcnt
                 | Opcode::Clmul
+                | Opcode::MulHiU
                 | Opcode::ByteEqMask64
                 | Opcode::ByteLtMask64
                 | Opcode::ByteSetMask64
+                | Opcode::ByteLoad64
                 | Opcode::RegionFree
                 | Opcode::RegionLease
                 | Opcode::RegionEndLease
@@ -19012,9 +19121,11 @@ fn emit_x86_64_machine_code(
             | Opcode::Tzcnt
             | Opcode::Lzcnt
             | Opcode::Clmul
+            | Opcode::MulHiU
             | Opcode::ByteEqMask64
             | Opcode::ByteLtMask64
             | Opcode::ByteSetMask64
+            | Opcode::ByteLoad64
             | Opcode::RegionFree
             | Opcode::RegionLease
             | Opcode::RegionEndLease
@@ -20178,23 +20289,141 @@ fn byte_mask_use_avx512() -> bool {
     })
 }
 
-/// Emits the AVX-512BW body of the byte-mask opcodes. Entry: `r11` = window address (bounds-checked).
-/// Exit: `rax` = mask. Uses only `zmm16..=zmm19` and `k1`/`k2` (never allocated), so no `vzeroupper`.
-fn emit_byte_mask64_avx512(out: &mut Vec<u8>, opcode: Opcode, val_home: ScHome, spill_base_slot: u32) {
-    const BCAST16_EAX: [u8; 6] = [0x62, 0xE2, 0x7D, 0x48, 0x7A, 0xC0]; // vpbroadcastb zmm16, eax
+/// EVEX-encoded 512-bit instruction, register-direct ModRM (`reg`, `vvvv` and `rm` are register numbers
+/// 0..=31: zmm, opmask or GPR as the instruction defines). `mm`: 1 = 0F, 2 = 0F38, 3 = 0F3A; `pp`: 0 =
+/// none, 1 = 66, 2 = F3, 3 = F2.
+fn evex512_rr(out: &mut Vec<u8>, mm: u8, pp: u8, w: bool, opcode: u8, reg: u8, vvvv: u8, rm: u8) {
+    out.extend_from_slice(&[
+        0x62,
+        ((!reg >> 3 & 1) << 7) | ((!rm >> 4 & 1) << 6) | ((!rm >> 3 & 1) << 5) | ((!reg >> 4 & 1) << 4) | mm,
+        (u8::from(w) << 7) | ((!vvvv & 15) << 3) | 0x04 | pp,
+        0x40 | ((!vvvv >> 4 & 1) << 3),
+        opcode,
+        0xC0 | ((reg & 7) << 3) | (rm & 7),
+    ]);
+}
+
+/// EVEX 512-bit instruction with a memory operand `[base]` (`base` a GPR other than rsp/rbp/r12/r13),
+/// or `[rip + disp32]` when `base` is `None`. `bcst` sets EVEX.b (embedded broadcast).
+#[expect(clippy::too_many_arguments, reason = "plain EVEX field list")]
+fn evex512_rm(
+    out: &mut Vec<u8>,
+    mm: u8,
+    pp: u8,
+    w: bool,
+    opcode: u8,
+    reg: u8,
+    vvvv: u8,
+    base: Option<u8>,
+    bcst: bool,
+    rip_target: usize,
+) {
+    let b_ext = base.map_or(0, |r| r >> 3 & 1);
+    out.extend_from_slice(&[
+        0x62,
+        ((!reg >> 3 & 1) << 7) | (1 << 6) | ((!b_ext & 1) << 5) | ((!reg >> 4 & 1) << 4) | mm,
+        (u8::from(w) << 7) | ((!vvvv & 15) << 3) | 0x04 | pp,
+        0x40 | (u8::from(bcst) << 4) | ((!vvvv >> 4 & 1) << 3),
+        opcode,
+    ]);
+    match base {
+        Some(r) => out.push(((reg & 7) << 3) | (r & 7)),
+        None => {
+            out.push(((reg & 7) << 3) | 5);
+            let next = out.len() + 4;
+            let d = i32::try_from(rip_target as i64 - next as i64).unwrap_or(0);
+            out.extend_from_slice(&d.to_le_bytes());
+        }
+    }
+}
+
+thread_local! {
+    /// AVX-512 window cache: the byte-mask op that last loaded `zmm20` = 64 bytes at (region slot,
+    /// offset node) and whether `zmm21`/`zmm22` hold that window's low/high nibbles. Later mask ops on
+    /// the same window skip the bounds check and the load. Cleared at the start of every unit and at
+    /// every node that is not plain arithmetic (control flow, stores, calls, ...).
+    static BYTE_WINDOW: std::cell::Cell<Option<(usize, u32, bool)>> = const { std::cell::Cell::new(None) };
+}
+
+fn byte_window_clear() {
+    BYTE_WINDOW.with(|c| c.set(None));
+}
+
+/// Whether the window cache survives a node with this opcode (pure scalar work, no labels, no
+/// memory writes).
+const fn byte_window_keeps(op: Opcode) -> bool {
+    matches!(
+        op,
+        Opcode::ConstF64
+            | Opcode::ConstI64
+            | Opcode::LocalGet
+            | Opcode::LocalSet
+            | Opcode::Add
+            | Opcode::Sub
+            | Opcode::Mul
+            | Opcode::CmpGt
+            | Opcode::CmpLt
+            | Opcode::CmpEq
+            | Opcode::CmpLtU
+            | Opcode::MaskAnd
+            | Opcode::MaskOr
+            | Opcode::MaskNot
+            | Opcode::Cast
+            | Opcode::BitAnd
+            | Opcode::BitOr
+            | Opcode::BitXor
+            | Opcode::Shl
+            | Opcode::ShrU
+            | Opcode::ShrS
+            | Opcode::RegionLen
+            | Opcode::RegionLoad
+            | Opcode::Popcnt
+            | Opcode::Tzcnt
+            | Opcode::Lzcnt
+            | Opcode::Clmul
+            | Opcode::MulHiU
+            | Opcode::ByteEqMask64
+            | Opcode::ByteLtMask64
+            | Opcode::ByteSetMask64
+            | Opcode::ByteLoad64
+    )
+}
+
+/// Emits the AVX-512BW body of the byte-mask opcodes. Entry: `r11` = window address (bounds-checked)
+/// unless `cached`, in which case `zmm20` already holds the window (and `zmm21`/`zmm22` its nibbles
+/// when `nib_ready`). Exit: `rax` = mask. Returns whether `zmm21`/`zmm22` now hold the nibbles.
+/// Uses only `zmm16..=zmm22` and `k1`/`k2` (never allocated), so no `vzeroupper`.
+fn emit_byte_mask64_avx512(
+    out: &mut Vec<u8>,
+    opcode: Opcode,
+    val_home: ScHome,
+    spill_base_slot: u32,
+    cached: bool,
+    nib_ready: bool,
+) -> bool {
+    const W: u8 = 20; // window
+    const LO: u8 = 21;
+    const HI: u8 = 22;
     const KMOVQ_RAX_K1: [u8; 5] = [0xC4, 0xE1, 0xFB, 0x93, 0xC1]; // kmovq rax, k1
+    if !cached {
+        evex512_rm(out, 1, 3, false, 0x6F, W, 0, Some(REG_R11), false, 0); // vmovdqu8 zmm20, [r11]
+    }
+    let bcast16_eax = |out: &mut Vec<u8>| evex512_rr(out, 2, 1, false, 0x7A, 16, 0, REG_RAX); // vpbroadcastb zmm16, eax
     match opcode {
         Opcode::ByteEqMask64 => {
             emit_load_home_into_gpr(out, REG_RAX, val_home, spill_base_slot);
-            out.extend_from_slice(&BCAST16_EAX);
-            out.extend_from_slice(&[0x62, 0xD1, 0x7D, 0x40, 0x74, 0x0B]); // vpcmpeqb k1, zmm16, [r11]
+            bcast16_eax(out);
+            evex512_rr(out, 1, 1, false, 0x74, 1, 16, W); // vpcmpeqb k1, zmm16, zmm20
             out.extend_from_slice(&KMOVQ_RAX_K1);
+            nib_ready
         }
         Opcode::ByteLtMask64 => {
             emit_load_home_into_gpr(out, REG_RAX, val_home, spill_base_slot);
-            out.extend_from_slice(&BCAST16_EAX);
-            out.extend_from_slice(&[0x62, 0xD3, 0x7D, 0x40, 0x3E, 0x0B, 0x06]); // vpcmpub k1, zmm16, [r11], NLE (c > x)
+            bcast16_eax(out);
+            evex512_rr(out, 3, 1, false, 0x3E, 1, 16, W); // vpcmpub k1, zmm16, zmm20, NLE (c > x)
+            out.push(0x06);
             out.extend_from_slice(&KMOVQ_RAX_K1);
+            nib_ready
         }
         _ => {
             let members: Option<Vec<u8>> = match val_home {
@@ -20223,31 +20452,21 @@ fn emit_byte_mask64_avx512(out: &mut Vec<u8>, opcode: Opcode, val_home: ScHome, 
                 out.extend_from_slice(&lo);
                 out.extend_from_slice(&hi);
                 out.extend_from_slice(&[0x0F; 4]);
-                let rip_disp = |out: &Vec<u8>, target: usize| -> [u8; 4] {
-                    let next = out.len() + 4;
-                    i32::try_from(target as i64 - next as i64).unwrap_or(0).to_le_bytes()
-                };
-                out.extend_from_slice(&[0x62, 0xE2, 0x7D, 0x48, 0x5A, 0x15]); // vbroadcasti32x4 zmm18, [rip+lo]
-                let d = rip_disp(out, data);
-                out.extend_from_slice(&d);
-                out.extend_from_slice(&[0x62, 0xE2, 0x7D, 0x48, 0x5A, 0x1D]); // vbroadcasti32x4 zmm19, [rip+hi]
-                let d = rip_disp(out, data + 16);
-                out.extend_from_slice(&d);
-                out.extend_from_slice(&[0x62, 0xC1, 0x7F, 0x48, 0x6F, 0x03]); // vmovdqu8 zmm16, [r11]
-                out.extend_from_slice(&[0x62, 0xB1, 0x75, 0x40, 0x71, 0xD0, 0x04]); // vpsrlw zmm17, zmm16, 4
-                out.extend_from_slice(&[0x62, 0xE1, 0x7D, 0x50, 0xDB, 0x05]); // vpandd zmm16, zmm16, [rip+0F]{1to16}
-                let d = rip_disp(out, data + 32);
-                out.extend_from_slice(&d);
-                out.extend_from_slice(&[0x62, 0xE1, 0x75, 0x50, 0xDB, 0x0D]); // vpandd zmm17, zmm17, [rip+0F]{1to16}
-                let d = rip_disp(out, data + 32);
-                out.extend_from_slice(&d);
-                out.extend_from_slice(&[0x62, 0xA2, 0x6D, 0x40, 0x00, 0xC0]); // vpshufb zmm16, zmm18, zmm16
-                out.extend_from_slice(&[0x62, 0xA2, 0x65, 0x40, 0x00, 0xC9]); // vpshufb zmm17, zmm19, zmm17
-                out.extend_from_slice(&[0x62, 0xB2, 0x7D, 0x40, 0x26, 0xC9]); // vptestmb k1, zmm16, zmm17
+                evex512_rm(out, 2, 1, false, 0x5A, 18, 0, None, false, data); // vbroadcasti32x4 zmm18, [rip+lo]
+                evex512_rm(out, 2, 1, false, 0x5A, 19, 0, None, false, data + 16); // vbroadcasti32x4 zmm19, [rip+hi]
+                if !nib_ready {
+                    evex512_rr(out, 1, 1, false, 0x71, 2, HI, W); // vpsrlw zmm22, zmm20, 4
+                    out.push(0x04);
+                    evex512_rm(out, 1, 1, false, 0xDB, LO, W, None, true, data + 32); // vpandd zmm21, zmm20, [0F]{1to16}
+                    evex512_rm(out, 1, 1, false, 0xDB, HI, HI, None, true, data + 32); // vpandd zmm22, zmm22, [0F]{1to16}
+                }
+                evex512_rr(out, 2, 1, false, 0x00, 16, 18, LO); // vpshufb zmm16, zmm18, zmm21
+                evex512_rr(out, 2, 1, false, 0x00, 17, 19, HI); // vpshufb zmm17, zmm19, zmm22
+                evex512_rr(out, 2, 1, false, 0x26, 1, 16, 17); // vptestmb k1, zmm16, zmm17
                 out.extend_from_slice(&KMOVQ_RAX_K1);
+                true
             } else {
                 // Few (constant) members or a runtime set: one compare per member, OR-ed in k1.
-                out.extend_from_slice(&[0x62, 0xC1, 0x7F, 0x48, 0x6F, 0x0B]); // vmovdqu8 zmm17, [r11]
                 let n = members.as_ref().map_or(8, Vec::len);
                 if members.is_none() {
                     emit_load_home_into_gpr(out, REG_RAX, val_home, spill_base_slot);
@@ -20257,11 +20476,11 @@ fn emit_byte_mask64_avx512(out: &mut Vec<u8>, opcode: Opcode, val_home: ScHome, 
                         out.push(0xB8); // mov eax, imm32
                         out.extend_from_slice(&u32::from(m[k]).to_le_bytes());
                     }
-                    out.extend_from_slice(&BCAST16_EAX);
+                    bcast16_eax(out);
                     if k == 0 {
-                        out.extend_from_slice(&[0x62, 0xB1, 0x7D, 0x40, 0x74, 0xC9]); // vpcmpeqb k1, zmm16, zmm17
+                        evex512_rr(out, 1, 1, false, 0x74, 1, 16, W); // vpcmpeqb k1, zmm16, zmm20
                     } else {
-                        out.extend_from_slice(&[0x62, 0xB1, 0x7D, 0x40, 0x74, 0xD1]); // vpcmpeqb k2, zmm16, zmm17
+                        evex512_rr(out, 1, 1, false, 0x74, 2, 16, W); // vpcmpeqb k2, zmm16, zmm20
                         out.extend_from_slice(&[0xC4, 0xE1, 0xF4, 0x45, 0xCA]); // korq k1, k1, k2
                     }
                     if members.is_none() {
@@ -20269,6 +20488,7 @@ fn emit_byte_mask64_avx512(out: &mut Vec<u8>, opcode: Opcode, val_home: ScHome, 
                     }
                 }
                 out.extend_from_slice(&KMOVQ_RAX_K1);
+                nib_ready
             }
         }
     }
@@ -23195,7 +23415,8 @@ fn compute_live_nodes(program: &RulProgram) -> Vec<bool> {
             Opcode::RegionStore
             | Opcode::ByteEqMask64
             | Opcode::ByteLtMask64
-            | Opcode::ByteSetMask64 => {
+            | Opcode::ByteSetMask64
+            | Opcode::ByteLoad64 => {
                 let (idx_node, val_node) = frame.decode_u16_pair();
                 if let Some(a) = live.get_mut(idx_node as usize) {
                     *a = true;
@@ -23204,11 +23425,11 @@ fn compute_live_nodes(program: &RulProgram) -> Vec<bool> {
                     *b = true;
                 }
             }
-            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
                 if let Some(a) = live.get_mut(frame.in_a as usize) {
                     *a = true;
                 }
-                if frame.opcode == Opcode::Clmul {
+                if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU) {
                     if let Some(b) = live.get_mut(frame.in_b as usize) {
                         *b = true;
                     }

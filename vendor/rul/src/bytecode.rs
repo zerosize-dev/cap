@@ -643,6 +643,11 @@ pub enum Opcode {
     /// when `bytes[off + i]` equals any of the 8 bytes of `set` (repeat a member to pad).
     /// Same bounds rule as [`Opcode::ByteEqMask64`].
     ByteSetMask64 = 0x99,
+    /// `MulHiU a, b` -> high 64 bits of the unsigned 128-bit product `a * b`.
+    MulHiU = 0x9A,
+    /// `ByteLoad64 slot, off, disp` -> the 8 bytes at byte offset `off + disp` of region `slot`,
+    /// little-endian, any alignment. Traps (71) unless `0 <= off + disp` and `off + disp + 8 <= byte length`.
+    ByteLoad64 = 0x9B,
 }
 
 impl Opcode {
@@ -764,6 +769,8 @@ impl Opcode {
             0x97 => Ok(Self::ByteEqMask64),
             0x98 => Ok(Self::ByteLtMask64),
             0x99 => Ok(Self::ByteSetMask64),
+            0x9A => Ok(Self::MulHiU),
+            0x9B => Ok(Self::ByteLoad64),
             other => Err(RulFormatError::UnknownOpcode(other)),
         }
     }
@@ -852,9 +859,11 @@ impl Opcode {
                 | Self::Tzcnt
                 | Self::Lzcnt
                 | Self::Clmul
+                | Self::MulHiU
                 | Self::ByteEqMask64
                 | Self::ByteLtMask64
                 | Self::ByteSetMask64
+                | Self::ByteLoad64
         )
     }
 
@@ -867,13 +876,13 @@ impl Opcode {
     /// Returns `true` for the scalar bit-manipulation opcodes (`Popcnt`, `Tzcnt`, `Lzcnt`, `Clmul`).
     #[must_use]
     pub const fn is_bit_op(self) -> bool {
-        matches!(self, Self::Popcnt | Self::Tzcnt | Self::Lzcnt | Self::Clmul)
+        matches!(self, Self::Popcnt | Self::Tzcnt | Self::Lzcnt | Self::Clmul | Self::MulHiU)
     }
 
     /// Returns `true` for the 64-byte region bitmask opcodes (`ByteEqMask64`, `ByteLtMask64`, `ByteSetMask64`).
     #[must_use]
     pub const fn is_byte_mask_op(self) -> bool {
-        matches!(self, Self::ByteEqMask64 | Self::ByteLtMask64 | Self::ByteSetMask64)
+        matches!(self, Self::ByteEqMask64 | Self::ByteLtMask64 | Self::ByteSetMask64 | Self::ByteLoad64)
     }
 
     /// Returns `true` if this opcode belongs to the v0.8 bounded channel ISA (`0x85..=0x8A`, `0x8C`).

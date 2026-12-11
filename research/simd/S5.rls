@@ -1,0 +1,280 @@
+cap NONE
+
+export region s.src 0
+export region s.stack 1
+export region s.tape 2
+export func s::run 0
+c_export 0 func=0 sym="fl" params=buf_ro(0),buf_mut(1),buf_mut(2),i64 ret=i64
+
+proof 1 rule=region_decl target=0 lo=0 hi=268435456 witness=u8:plain
+proof 2 rule=region_decl target=1 lo=0 hi=33554432 witness=i64:plain
+proof 3 rule=region_decl target=2 lo=0 hi=33554432 witness=i64:plain
+proof 4 rule=func_sig target=0 lo=1 hi=i64 witness=i64
+proof 5 rule=func_region_effect func=0 slot=0 pre=leased post=leased
+proof 6 rule=func_region_effect func=0 slot=1 pre=owned post=owned
+proof 7 rule=func_region_effect func=0 slot=2 pre=owned post=owned
+proof 8 rule=loop_bound target=0 lo=0 hi=1000000 witness=0
+proof 9 rule=loop_bound target=0 lo=0 hi=128 witness=0
+
+node $fn_0 = Func i64x1 a=0 b=0
+node $zk0 = ConstI64 i64x1 const_i64=0
+node $zk1 = ConstI64 i64x1 const_i64=-1
+node $zk2 = ConstI64 i64x1 const_i64=64
+node $zk3 = ConstI64 i64x1 const_i64=63
+node $zk4 = ConstI64 i64x1 const_i64=34
+node $zk5 = ConstI64 i64x1 const_i64=92
+node $zk6 = ConstI64 i64x1 const_i64=3182967665830100347
+node $zk7 = ConstI64 i64x1 const_i64=9042521284544800
+node $zk8 = ConstI64 i64x1 const_i64=6727108437208694139
+node $zk9 = ConstI64 i64x1 const_i64=1
+node $zk10 = ConstI64 i64x1 const_i64=6148914691236517205
+node $zk11 = ConstI64 i64x1 const_i64=432345564227567616
+node $zk12 = ConstI64 i64x1 const_i64=2
+node $zk13 = ConstI64 i64x1 const_i64=32
+node $zk14 = ConstI64 i64x1 const_i64=123
+node $zk15 = ConstI64 i64x1 const_i64=4
+node $zk16 = ConstI64 i64x1 const_i64=56
+node $zk17 = ConstI64 i64x1 const_i64=125
+node $zk18 = ConstI64 i64x1 const_i64=5
+node $zk19 = ConstI64 i64x1 const_i64=504403158265495552
+node $z1_s_off = LocalSet i64x1 a=1 b=$zk0
+node $z2_s_t = LocalSet i64x1 a=2 b=$zk0
+node $z3_s_pe = LocalSet i64x1 a=3 b=$zk0
+node $z4_s_pin = LocalSet i64x1 a=4 b=$zk0
+node $z5_s_psc = LocalSet i64x1 a=5 b=$zk0
+node $z6_s_sst = LocalSet i64x1 a=8 b=$zk1
+node $z7_s_d = LocalSet i64x1 a=9 b=$zk0
+node $z8_len = RegionLen i64x1 a=0 b=0
+node $z9_sub = Sub i64x1 a=$z8_len b=$zk2
+node $z10_s_lim = LocalSet i64x1 a=10 b=$z9_sub
+node $z11_g_L = LocalGet i64x1 a=0 b=0
+node $z12_add = Add i64x1 a=$z11_g_L b=$zk3
+node $z13_sub = Sub i64x1 a=$z12_add b=$zk2
+node $z14_s_end = LocalSet i64x1 a=6 b=$z13_sub
+node $z15_g_end = LocalGet i64x1 a=6 b=0
+node $z16_g_lim = LocalGet i64x1 a=10 b=0
+node $z17_cmpgt = CmpGt maskx1 a=$z15_g_end b=$z16_g_lim
+node $z18_if = If i64x1 a=$z17_cmpgt b=0
+node $z19_g_lim = LocalGet i64x1 a=10 b=0
+node $z20_s_end = LocalSet i64x1 a=6 b=$z19_g_lim
+node $z21_end = End i64x1 a=0 b=0
+node $z22_block = Block i64x1 a=0 b=0
+node $z23_loop = Loop i64x1 proof=8 a=0 b=0
+node $z24_g_off = LocalGet i64x1 a=1 b=0
+node $z25_g_end = LocalGet i64x1 a=6 b=0
+node $z26_cmpgt = CmpGt maskx1 a=$z24_g_off b=$z25_g_end
+node $z27_brif = BrIf i64x1 a=$z26_cmpgt b=1
+node $z28_g_off = LocalGet i64x1 a=1 b=0
+node $z29_byteeqmask64 = ByteEqMask64 i64x1 a=0 b=$z28_g_off c=$zk4
+node $z30_byteeqmask64 = ByteEqMask64 i64x1 a=0 b=$z28_g_off c=$zk5
+node $z31_bytesetmask64 = ByteSetMask64 i64x1 a=0 b=$z28_g_off c=$zk6
+node $z32_bytesetmask64 = ByteSetMask64 i64x1 a=0 b=$z28_g_off c=$zk7
+node $z33_bytesetmask64 = ByteSetMask64 i64x1 a=0 b=$z28_g_off c=$zk8
+node $z34_g_pe = LocalGet i64x1 a=3 b=0
+node $z35_bitxor = BitXor i64x1 a=$z34_g_pe b=$zk1
+node $z36_bitand = BitAnd i64x1 a=$z30_byteeqmask64 b=$z35_bitxor
+node $z37_shl = Shl i64x1 a=$z36_bitand b=$zk9
+node $z38_bitor = BitOr i64x1 a=$z37_shl b=$z34_g_pe
+node $z39_bitxor = BitXor i64x1 a=$zk10 b=$zk1
+node $z40_bitand = BitAnd i64x1 a=$z36_bitand b=$z39_bitxor
+node $z41_bitxor = BitXor i64x1 a=$z38_bitor b=$zk1
+node $z42_bitand = BitAnd i64x1 a=$z40_bitand b=$z41_bitxor
+node $z43_add = Add i64x1 a=$z42_bitand b=$z36_bitand
+node $z44_cmpltu = CmpLtU maskx1 a=$z43_add b=$z42_bitand
+node $z45_cast = Cast i64x1 a=$z44_cmpltu b=0
+node $z46_s_pe = LocalSet i64x1 a=3 b=$z45_cast
+node $z47_shl = Shl i64x1 a=$z43_add b=$zk9
+node $z48_bitxor = BitXor i64x1 a=$zk10 b=$z47_shl
+node $z49_bitand = BitAnd i64x1 a=$z48_bitxor b=$z38_bitor
+node $z50_s_ev = LocalSet i64x1 a=7 b=$z49_bitand
+node $z51_g_ev = LocalGet i64x1 a=7 b=0
+node $z52_bitxor = BitXor i64x1 a=$z51_g_ev b=$zk1
+node $z53_bitand = BitAnd i64x1 a=$z29_byteeqmask64 b=$z52_bitxor
+node $z54_clmul = Clmul i64x1 a=$z53_bitand b=$zk1
+node $z55_g_pin = LocalGet i64x1 a=4 b=0
+node $z56_bitxor = BitXor i64x1 a=$z54_clmul b=$z55_g_pin
+node $z57_sar = ShrS i64x1 a=$z56_bitxor b=$zk3
+node $z58_s_pin = LocalSet i64x1 a=4 b=$z57_sar
+node $z59_bitor = BitOr i64x1 a=$z31_bytesetmask64 b=$z32_bytesetmask64
+node $z60_bitor = BitOr i64x1 a=$z59_bitor b=$z29_byteeqmask64
+node $z61_bitxor = BitXor i64x1 a=$z60_bitor b=$zk1
+node $z62_shl = Shl i64x1 a=$z61_bitxor b=$zk9
+node $z63_g_psc = LocalGet i64x1 a=5 b=0
+node $z64_bitor = BitOr i64x1 a=$z62_shl b=$z63_g_psc
+node $z65_shru = ShrU i64x1 a=$z61_bitxor b=$zk3
+node $z66_s_psc = LocalSet i64x1 a=5 b=$z65_shru
+node $z67_bitxor = BitXor i64x1 a=$z64_bitor b=$zk1
+node $z68_bitand = BitAnd i64x1 a=$z61_bitxor b=$z67_bitxor
+node $z69_s_qm = LocalSet i64x1 a=14 b=$z53_bitand
+node $z70_bitor = BitOr i64x1 a=$z33_bytesetmask64 b=$z68_bitand
+node $z71_bitxor = BitXor i64x1 a=$z56_bitxor b=$zk1
+node $z72_bitand = BitAnd i64x1 a=$z70_bitor b=$z71_bitxor
+node $z73_bitand = BitAnd i64x1 a=$z53_bitand b=$z56_bitxor
+node $z74_bitor = BitOr i64x1 a=$z72_bitand b=$z73_bitand
+node $z75_s_ev = LocalSet i64x1 a=7 b=$z74_bitor
+node $z76_g_sst = LocalGet i64x1 a=8 b=0
+node $z77_cmpgt = CmpGt maskx1 a=$z76_g_sst b=$zk1
+node $z78_if = If i64x1 a=$z77_cmpgt b=0
+node $z79_g_qm = LocalGet i64x1 a=14 b=0
+node $z80_cmpeq = CmpEq maskx1 a=$z79_g_qm b=$zk0
+node $z81_mnot = MaskNot maskx1 a=$z80_cmpeq b=0
+node $z82_if = If i64x1 a=$z81_mnot b=0
+node $z83_g_qm = LocalGet i64x1 a=14 b=0
+node $z84_sub = Sub i64x1 a=$zk0 b=$z83_g_qm
+node $z85_bitand = BitAnd i64x1 a=$z83_g_qm b=$z84_sub
+node $z86_g_off = LocalGet i64x1 a=1 b=0
+node $z87_tz = Tzcnt i64x1 a=$z83_g_qm b=0
+node $z88_add = Add i64x1 a=$z86_g_off b=$z87_tz
+node $z89_g_t = LocalGet i64x1 a=2 b=0
+node $z90_g_sst = LocalGet i64x1 a=8 b=0
+node $z91_add = Add i64x1 a=$z90_g_sst b=$zk9
+node $z92_bitor = BitOr i64x1 a=$zk11 b=$z91_add
+node $z93_st = RegionStore i64x1 a=2 b=$z89_g_t c=$z92_bitor
+node $z94_add = Add i64x1 a=$z89_g_t b=$zk9
+node $z95_g_sst = LocalGet i64x1 a=8 b=0
+node $z96_sub = Sub i64x1 a=$z88_add b=$z95_g_sst
+node $z97_sub = Sub i64x1 a=$z96_sub b=$zk9
+node $z98_st = RegionStore i64x1 a=2 b=$z94_add c=$z97_sub
+node $z99_add = Add i64x1 a=$z89_g_t b=$zk12
+node $z100_s_t = LocalSet i64x1 a=2 b=$z99_add
+node $z101_s_sst = LocalSet i64x1 a=8 b=$zk1
+node $z102_g_qm = LocalGet i64x1 a=14 b=0
+node $z103_bitxor = BitXor i64x1 a=$z102_g_qm b=$z85_bitand
+node $z104_s_qm = LocalSet i64x1 a=14 b=$z103_bitxor
+node $z105_end = End i64x1 a=0 b=0
+node $z106_end = End i64x1 a=0 b=0
+node $z107_block = Block i64x1 a=0 b=0
+node $z108_loop = Loop i64x1 proof=9 a=0 b=0
+node $z109_g_ev = LocalGet i64x1 a=7 b=0
+node $z110_cmpeq = CmpEq maskx1 a=$z109_g_ev b=$zk0
+node $z111_brif = BrIf i64x1 a=$z110_cmpeq b=1
+node $z112_g_ev = LocalGet i64x1 a=7 b=0
+node $z113_g_off = LocalGet i64x1 a=1 b=0
+node $z114_tz = Tzcnt i64x1 a=$z112_g_ev b=0
+node $z115_add = Add i64x1 a=$z113_g_off b=$z114_tz
+node $z116_s_p = LocalSet i64x1 a=11 b=$z115_add
+node $z117_sub = Sub i64x1 a=$z112_g_ev b=$zk9
+node $z118_bitand = BitAnd i64x1 a=$z112_g_ev b=$z117_sub
+node $z119_s_ev = LocalSet i64x1 a=7 b=$z118_bitand
+node $z120_block = Block i64x1 a=0 b=0
+node $z121_g_p = LocalGet i64x1 a=11 b=0
+node $z122_ldb = RegionLoad u8x1 a=0 b=$z121_g_p
+node $z123_c8 = Cast i64x1 a=$z122_ldb b=0
+node $z124_s_c = LocalSet i64x1 a=12 b=$z123_c8
+node $z125_g_c = LocalGet i64x1 a=12 b=0
+node $z126_cmpeq = CmpEq maskx1 a=$z125_g_c b=$zk4
+node $z127_if = If i64x1 a=$z126_cmpeq b=0
+node $z128_g_p = LocalGet i64x1 a=11 b=0
+node $z129_bitand = BitAnd i64x1 a=$z128_g_p b=$zk3
+node $z130_g_qm = LocalGet i64x1 a=14 b=0
+node $z131_shl = Shl i64x1 a=$zk12 b=$z129_bitand
+node $z132_sub = Sub i64x1 a=$z131_shl b=$zk9
+node $z133_bitxor = BitXor i64x1 a=$z132_sub b=$zk1
+node $z134_bitand = BitAnd i64x1 a=$z130_g_qm b=$z133_bitxor
+node $z135_s_x = LocalSet i64x1 a=13 b=$z134_bitand
+node $z136_g_x = LocalGet i64x1 a=13 b=0
+node $z137_cmpeq = CmpEq maskx1 a=$z136_g_x b=$zk0
+node $z138_if = If i64x1 a=$z137_cmpeq b=0
+node $z139_g_p = LocalGet i64x1 a=11 b=0
+node $z140_s_sst = LocalSet i64x1 a=8 b=$z139_g_p
+node $z141_s_qm = LocalSet i64x1 a=14 b=$zk0
+node $z142_br = Br i64x1 a=2 b=0
+node $z143_end = End i64x1 a=0 b=0
+node $z144_g_x = LocalGet i64x1 a=13 b=0
+node $z145_sub = Sub i64x1 a=$zk0 b=$z144_g_x
+node $z146_bitand = BitAnd i64x1 a=$z144_g_x b=$z145_sub
+node $z147_g_qm = LocalGet i64x1 a=14 b=0
+node $z148_bitxor = BitXor i64x1 a=$z147_g_qm b=$z146_bitand
+node $z149_s_qm = LocalSet i64x1 a=14 b=$z148_bitxor
+node $z150_g_qm = LocalGet i64x1 a=14 b=0
+node $z151_shl = Shl i64x1 a=$zk9 b=$z129_bitand
+node $z152_bitxor = BitXor i64x1 a=$z150_g_qm b=$z151_shl
+node $z153_s_qm = LocalSet i64x1 a=14 b=$z152_bitxor
+node $z154_g_ev = LocalGet i64x1 a=7 b=0
+node $z155_bitxor = BitXor i64x1 a=$z146_bitand b=$zk1
+node $z156_bitand = BitAnd i64x1 a=$z154_g_ev b=$z155_bitxor
+node $z157_s_ev = LocalSet i64x1 a=7 b=$z156_bitand
+node $z158_g_off = LocalGet i64x1 a=1 b=0
+node $z159_tz = Tzcnt i64x1 a=$z144_g_x b=0
+node $z160_add = Add i64x1 a=$z158_g_off b=$z159_tz
+node $z161_g_t = LocalGet i64x1 a=2 b=0
+node $z162_g_p = LocalGet i64x1 a=11 b=0
+node $z163_add = Add i64x1 a=$z162_g_p b=$zk9
+node $z164_bitor = BitOr i64x1 a=$zk11 b=$z163_add
+node $z165_st = RegionStore i64x1 a=2 b=$z161_g_t c=$z164_bitor
+node $z166_add = Add i64x1 a=$z161_g_t b=$zk9
+node $z167_g_p = LocalGet i64x1 a=11 b=0
+node $z168_sub = Sub i64x1 a=$z160_add b=$z167_g_p
+node $z169_sub = Sub i64x1 a=$z168_sub b=$zk9
+node $z170_st = RegionStore i64x1 a=2 b=$z166_add c=$z169_sub
+node $z171_add = Add i64x1 a=$z161_g_t b=$zk12
+node $z172_s_t = LocalSet i64x1 a=2 b=$z171_add
+node $z173_br = Br i64x1 a=1 b=0
+node $z174_end = End i64x1 a=0 b=0
+node $z175_bitor = BitOr i64x1 a=$z125_g_c b=$zk13
+node $z176_cmpeq = CmpEq maskx1 a=$z175_bitor b=$zk14
+node $z177_if = If i64x1 a=$z176_cmpeq b=0
+node $z178_g_t = LocalGet i64x1 a=2 b=0
+node $z179_g_d = LocalGet i64x1 a=9 b=0
+node $z180_st = RegionStore i64x1 a=1 b=$z179_g_d c=$z178_g_t
+node $z181_g_d = LocalGet i64x1 a=9 b=0
+node $z182_add = Add i64x1 a=$z181_g_d b=$zk9
+node $z183_s_d = LocalSet i64x1 a=9 b=$z182_add
+node $z184_shru = ShrU i64x1 a=$z125_g_c b=$zk15
+node $z185_sub = Sub i64x1 a=$zk15 b=$z184_shru
+node $z186_shl = Shl i64x1 a=$z185_sub b=$zk16
+node $z187_st = RegionStore i64x1 a=2 b=$z178_g_t c=$z186_shl
+node $z188_add = Add i64x1 a=$z178_g_t b=$zk9
+node $z189_st = RegionStore i64x1 a=2 b=$z188_add c=$zk0
+node $z190_add = Add i64x1 a=$z178_g_t b=$zk12
+node $z191_s_t = LocalSet i64x1 a=2 b=$z190_add
+node $z192_br = Br i64x1 a=1 b=0
+node $z193_end = End i64x1 a=0 b=0
+node $z194_bitor = BitOr i64x1 a=$z125_g_c b=$zk13
+node $z195_cmpeq = CmpEq maskx1 a=$z194_bitor b=$zk17
+node $z196_if = If i64x1 a=$z195_cmpeq b=0
+node $z197_g_d = LocalGet i64x1 a=9 b=0
+node $z198_sub = Sub i64x1 a=$z197_g_d b=$zk9
+node $z199_s_d = LocalSet i64x1 a=9 b=$z198_sub
+node $z200_g_d = LocalGet i64x1 a=9 b=0
+node $z201_ld = RegionLoad i64x1 a=1 b=$z200_g_d
+node $z202_s_x = LocalSet i64x1 a=13 b=$z201_ld
+node $z203_g_t = LocalGet i64x1 a=2 b=0
+node $z204_shru = ShrU i64x1 a=$z125_g_c b=$zk15
+node $z205_sub = Sub i64x1 a=$zk18 b=$z204_shru
+node $z206_shl = Shl i64x1 a=$z205_sub b=$zk16
+node $z207_g_x = LocalGet i64x1 a=13 b=0
+node $z208_bitor = BitOr i64x1 a=$z206_shl b=$z207_g_x
+node $z209_st = RegionStore i64x1 a=2 b=$z203_g_t c=$z208_bitor
+node $z210_add = Add i64x1 a=$z203_g_t b=$zk9
+node $z211_st = RegionStore i64x1 a=2 b=$z210_add c=$zk0
+node $z212_g_x = LocalGet i64x1 a=13 b=0
+node $z213_ld = RegionLoad i64x1 a=2 b=$z212_g_x
+node $z214_bitor = BitOr i64x1 a=$z213_ld b=$z203_g_t
+node $z215_st = RegionStore i64x1 a=2 b=$z212_g_x c=$z214_bitor
+node $z216_add = Add i64x1 a=$z203_g_t b=$zk12
+node $z217_s_t = LocalSet i64x1 a=2 b=$z216_add
+node $z218_br = Br i64x1 a=1 b=0
+node $z219_end = End i64x1 a=0 b=0
+node $z220_g_t = LocalGet i64x1 a=2 b=0
+node $z221_g_p = LocalGet i64x1 a=11 b=0
+node $z222_bitor = BitOr i64x1 a=$zk19 b=$z221_g_p
+node $z223_st = RegionStore i64x1 a=2 b=$z220_g_t c=$z222_bitor
+node $z224_add = Add i64x1 a=$z220_g_t b=$zk9
+node $z225_st = RegionStore i64x1 a=2 b=$z224_add c=$zk0
+node $z226_add = Add i64x1 a=$z220_g_t b=$zk12
+node $z227_s_t = LocalSet i64x1 a=2 b=$z226_add
+node $z228_end = End i64x1 a=0 b=0
+node $z229_br = Br i64x1 a=0 b=0
+node $z230_end = End i64x1 a=0 b=0
+node $z231_end = End i64x1 a=0 b=0
+node $z232_g_off = LocalGet i64x1 a=1 b=0
+node $z233_add = Add i64x1 a=$z232_g_off b=$zk2
+node $z234_s_off = LocalSet i64x1 a=1 b=$z233_add
+node $z235_br = Br i64x1 a=0 b=0
+node $z236_end = End i64x1 a=0 b=0
+node $z237_end = End i64x1 a=0 b=0
+node $z238_g_t = LocalGet i64x1 a=2 b=0
+node $z239_fend = End i64x1 a=$z238_g_t b=1
+
+output $fn_0

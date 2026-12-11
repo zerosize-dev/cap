@@ -682,7 +682,8 @@ pub fn compute_live_nodes(program: &RulProgram) -> Vec<bool> {
             Opcode::RegionStore
             | Opcode::ByteEqMask64
             | Opcode::ByteLtMask64
-            | Opcode::ByteSetMask64 => {
+            | Opcode::ByteSetMask64
+            | Opcode::ByteLoad64 => {
                 let (idx_node, val_node) = frame.decode_u16_pair();
                 if let Some(a) = live.get_mut(idx_node as usize) {
                     *a = true;
@@ -691,11 +692,11 @@ pub fn compute_live_nodes(program: &RulProgram) -> Vec<bool> {
                     *b = true;
                 }
             }
-            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
                 if let Some(a) = live.get_mut(frame.in_a as usize) {
                     *a = true;
                 }
-                if frame.opcode == Opcode::Clmul {
+                if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU) {
                     if let Some(b) = live.get_mut(frame.in_b as usize) {
                         *b = true;
                     }
@@ -4119,6 +4120,7 @@ fn eval_bit_op(opcode: Opcode, a: i64, b: i64) -> i64 {
         Opcode::Popcnt => i64::from(x.count_ones()),
         Opcode::Tzcnt => i64::from(x.trailing_zeros()),
         Opcode::Lzcnt => i64::from(x.leading_zeros()),
+        Opcode::MulHiU => ((u128::from(x) * u128::from(y)) >> 64) as i64,
         _ => {
             let mut r = 0u64;
             for i in 0..64 {
@@ -4134,6 +4136,17 @@ fn eval_bit_op(opcode: Opcode, a: i64, b: i64) -> i64 {
 /// Reference semantics of `ByteEqMask64`/`ByteLtMask64`/`ByteSetMask64` (`None` = out of bounds).
 #[expect(clippy::cast_possible_wrap, clippy::cast_sign_loss, reason = "bit-pattern reinterpretation")]
 fn eval_byte_mask(opcode: Opcode, storage: &RegionStorage, off: i64, val: i64) -> Option<i64> {
+    if opcode == Opcode::ByteLoad64 {
+        let at = usize::try_from(off.checked_add(val)?).ok()?;
+        if at.checked_add(8)? > storage.byte_len() {
+            return None;
+        }
+        let mut w = [0u8; 8];
+        for (i, b) in w.iter_mut().enumerate() {
+            *b = storage.raw_byte(at + i)?;
+        }
+        return Some(i64::from_le_bytes(w));
+    }
     let off = usize::try_from(off).ok()?;
     if off.checked_add(64)? > storage.byte_len() {
         return None;
@@ -7450,12 +7463,12 @@ fn run_tier0_func_thread(
                     act.pc += 1;
                     FuncStepAction::Continue
                 }
-                Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+                Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
                     let a = match act.values.get(frame.in_a as usize) {
                         Some(EvalValue::ScalarI64(v)) => *v,
                         _ => return Err(ExecError::InvalidOperandState(node_idx)),
                     };
-                    let b = if frame.opcode == Opcode::Clmul {
+                    let b = if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU) {
                         match act.values.get(frame.in_b as usize) {
                             Some(EvalValue::ScalarI64(v)) => *v,
                             _ => return Err(ExecError::InvalidOperandState(node_idx)),
@@ -7471,7 +7484,7 @@ fn run_tier0_func_thread(
                     act.pc += 1;
                     FuncStepAction::Continue
                 }
-                Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 => {
+                Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 | Opcode::ByteLoad64 => {
                     let (off_node, val_node) = frame.decode_u16_pair();
                     let off = match act.values.get(off_node as usize) {
                         Some(EvalValue::ScalarI64(v)) => *v,
@@ -8558,12 +8571,12 @@ fn eval_structured_tier0_with_io<'a>(
                 *slot = EvalValue::ScalarI64(cur_len);
                 pc += 1;
             }
-            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
                 let a = match values.get(frame.in_a as usize) {
                     Some(EvalValue::ScalarI64(v)) => *v,
                     _ => return Err(ExecError::InvalidOperandState(node_idx)),
                 };
-                let b = if frame.opcode == Opcode::Clmul {
+                let b = if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU) {
                     match values.get(frame.in_b as usize) {
                         Some(EvalValue::ScalarI64(v)) => *v,
                         _ => return Err(ExecError::InvalidOperandState(node_idx)),
@@ -8577,7 +8590,7 @@ fn eval_structured_tier0_with_io<'a>(
                 *slot = EvalValue::ScalarI64(eval_bit_op(frame.opcode, a, b));
                 pc += 1;
             }
-            Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 => {
+            Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 | Opcode::ByteLoad64 => {
                 let (off_node, val_node) = frame.decode_u16_pair();
                 let off = match values.get(off_node as usize) {
                     Some(EvalValue::ScalarI64(v)) => *v,
@@ -9373,9 +9386,11 @@ fn eval_node_tier0<'a>(
         | Opcode::Tzcnt
         | Opcode::Lzcnt
         | Opcode::Clmul
+        | Opcode::MulHiU
         | Opcode::ByteEqMask64
         | Opcode::ByteLtMask64
         | Opcode::ByteSetMask64
+        | Opcode::ByteLoad64
         | Opcode::Func
         | Opcode::Return
         | Opcode::Call
@@ -10108,9 +10123,11 @@ fn build_l1_tile_plan(program: &RulProgram, live: &[bool]) -> Option<L1TilePlan>
             | Opcode::Tzcnt
             | Opcode::Lzcnt
             | Opcode::Clmul
+            | Opcode::MulHiU
             | Opcode::ByteEqMask64
             | Opcode::ByteLtMask64
             | Opcode::ByteSetMask64
+            | Opcode::ByteLoad64
             | Opcode::Func
             | Opcode::Return
             | Opcode::Call

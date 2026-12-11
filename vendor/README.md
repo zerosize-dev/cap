@@ -25,6 +25,13 @@ Build: `cargo build --release --manifest-path vendor/rul/Cargo.toml --bin rul`
 - The mask ops read the region's raw little-endian bytes, whatever its element type. They trap with
   `AOT_EXIT_GATHER_OOB` (71) unless `0 <= off` and `off + 64 <= region byte length`. No capability is needed.
   They are pure reads, forbidden in columnar kernels, and require `proof_idx == 0` (always runtime-checked).
+- **`MulHiU`** (0x9A) `a, b` → high 64 bits of the unsigned 128-bit product (`mul`).
+- **`ByteLoad64`** (0x9B) `slot, off, disp` → the 8 bytes at byte offset `off + disp`, little-endian,
+  any alignment. It traps 71 unless `0 ≤ off+disp` and `off+disp+8 ≤ byte length`. It replaces the
+  two-load-and-shift idiom for unaligned reads of an i64 region.
+- **Window cache (AVX-512 path)**: consecutive byte-mask ops on the same `(slot, offset node)`, with
+  only pure scalar nodes between them, reuse the window already in `zmm20` (and its nibbles in
+  `zmm21`/`zmm22`). They skip the bounds check and the load.
 - **x86-64 code** is AVX2: `vpbroadcastb`, two 32-byte `vpcmpeqb`/`vpminub`, then `vpmovmskb` and a merge,
   ending in `vzeroupper`. For `ByteSetMask64` with a constant set, only the distinct bytes are compared.
   The bit ops use `popcnt`/`tzcnt`/`lzcnt` (BMI1/ABM) and `pclmulqdq`, so the module needs an x86-64-v3
