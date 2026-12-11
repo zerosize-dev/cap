@@ -176,3 +176,45 @@ object frame with 2m elements has 2m-1 direct separators. If it has exactly m co
 element, the colons must sit at the odd separator positions, so key/value alternation follows from counts. Colons
 per frame can be counted at bracket events (spans between brackets belong to one frame), replacing the per-event
 parity. Also: citm has 8.7k empty containers (20% of its events), a fast-path candidate.
+
+## Round 5 (s49-s53): what validation actually costs
+
+Probes: s49 (2-landing grammar check, see round 4 theorem), s50 (16-block batched
+event loop), s51 (1-block software-pipelined stage 1: masks for block k+1 are
+computed before the event loop of block k), s51u (s51 + branch-free UTF-8),
+s52 (cmov carry for landings), s53 (single-copy rotated loop, 7 mask tests).
+s42s1 / s51s1 are stage-1-only kernels with a sink so nothing is dead-code eliminated.
+
+cyc cycles (min of 15), simdjson = libSJ:
+
+| probe | citm | twitter |
+|---|---|---|
+| simdjson | 0.90M | 0.32M |
+| s42 (no validation) | 0.89M | 0.29M |
+| s49 | 1.45M | 0.56M |
+| s51 (pipelined) | 1.29M | 0.50M |
+| s51u (+ branch-free UTF-8) | 1.29M | 0.41M |
+| s42 stage 1 only | 0.29M | 0.10M |
+| s51u stage 1 only | 0.70M | 0.26M |
+
+Findings:
+- **Earlier ablations were wrong.** NOLAND and the s50 NOEV split looked like
+  "landings cost 470k" or "stage 1 costs 154k". In those builds a carry or counter
+  stays at its initial value, so the final `-50` check always fires and clang
+  deletes all validation as dead code. Ablations must keep every result live: use
+  a sink XOR-ed into the return value.
+- Software pipelining stage 1 one block ahead is worth ~11%: its uops are then
+  older than the event-loop branches and survive their mispredict flushes.
+- The UTF-8 `(hib|uhp)` branch mispredicts on CJK-heavy text (twitter).
+  Unconditional UTF-8 costs ~2 cycles/block and saves 15% on twitter.
+- Validating stage 1 costs ~26 cycles/block against ~11 without validation. It is
+  bound on port 5 (vptestmb, vpshufb, vpermt2b, vpclmulqdq) plus zmm spills.
+  Breakdown by ablation (stage-1-only, cycles/block):
+  - UTF-8 ~2
+  - grammar error ORs ~4
+  - landings ~2.5
+  - extra tests and structure ~6
+- Results are very sensitive to codegen. Fewer tests (s51t/s53) measured slower,
+  and gcc 13 is 15-30% worse than clang on every probe. A per-block scalar budget
+  cannot reach simdjson on citm (3.2 events per block). Next: vectorize the
+  validation across 8 blocks (qword lanes, carry lookahead between lanes).
