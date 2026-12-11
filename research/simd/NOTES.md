@@ -364,3 +364,72 @@ Results (relative to simdjson, validating):
 | other files | | same within VM noise |
 
 All suites pass, plus surtest.py: 10,640 surrogate cases at every block offset, 0 mismatches vs s75.
+
+## Round 8: a SIMD tape writer (stage 2 without a per-event loop)
+
+### Where the batched validating parser loses
+- **s82** checks UTF-8 only in blocks with high bytes, or after a block ending in one: twitter about -5%.
+  - u8bound.py: 36,300 truncated or invalid sequences at every block and batch offset, 0 mismatches.
+- **Sink split of s82** (stage-1-only build s82s1, with all state folded into the return value):
+  - twitter: stage 1 187k, events ~374k.
+  - s42k: stage 1 105k, events ~193k (fused).
+- **Two-phase s82tp** (all masks for the whole file first, then the events) gives the same total as batched.
+  The event pass alone:
+
+  | event loop | twitter | citm |
+  |---|---|---|
+  | s82 (validating) | 355k | 852k |
+  | s42 code on the same masks | 304k | 718k |
+
+  The fused s42k hides ~100k+ of its event loop under stage 1; the batched design cannot.
+- **Pipelining failed:**
+  - s83 (stage 1 of batch b+1 before the events of b): only 3-5%.
+  - s80, s81, s84 interleave stage-1 work into the event stream at block granularity: all *worse*.
+    s84 reaches twitter 2.3x.
+  - On this machine, vector work placed between branchy event loops slows them down.
+
+### ev2/ev3: the tape written by vectors
+Events are sparse: ~3 per 64-byte block, ~25 per 512-byte batch. So the scalar event loop's ~10 cycles/event
+(branch-bound) is replaced by:
+- **2a.** Per block, vpcompressb extracts the event positions, the event chars (classified with one vpermb LUT)
+  and the closing-quote positions into flat lists.
+- **2b.** Eight events per zmm:
+  - word0 comes from a 16-entry qword table indexed by class, plus the position for strings and numbers.
+  - The k-th string pairs with the k-th closing quote (compress, subtract, expand), which gives the length.
+  - Tape slot = 2 x event ordinal, so both words go out with two contiguous stores after a permutex2var
+    interleave. No per-event branches.
+  - Numbers are compress-stored into the numbatch queue. Literals are checked per literal lane.
+- **2c.** A scalar loop over open/close events only.
+  - The count uses the span identity: children = (j_close - j_open - 1) - sum of direct child spans.
+  - The open word gets the close slot and the close word gets the open slot.
+
+**Validation without per-event parity (ev3).** The old check needed `cc` at every event. It is replaced by:
+1. Stage-1 landings, as before: every token follows exactly one of open, `:`, or `,`.
+2. A new landing: every colon must land right after a string's closing quote: `colon & ~land8(SC, ws)`.
+3. The per-event colon-preceded bit, extracted with pext into a flat bitstream, has no two adjacent ones.
+   - Siblings separated by a nested container are covered by rule 2: a colon after a close is already an error.
+4. Per container, own colons = PCP(j) - PCP(jo+1) - (inner colons of child containers), using popcount
+   prefix sums over the bitstream. An array needs own == 0. An object needs n even and own == n/2.
+   - The first child always follows the open (bit 0). So with no two adjacent ones, n/2 ones force exact
+     K:V,K:V alternation, and keys are strings by rule 2.
+5. Root: exactly one value and zero own colons.
+
+All suites pass, plus gram.py: 1,763 key/colon/nesting edge cases at block offsets, 0 mismatches vs Python json.
+
+### Results
+s86 (always ev3), relative to simdjson:
+
+| file | s82 | s86 |
+|---|---|---|
+| twitter | 1.65-1.70 | 1.27-1.31 |
+| twitterescaped | 1.32 | 1.02-1.07 |
+| update-center | 1.14-1.21 | 0.90-0.93 |
+| gsoc | 1.05 | 0.93-0.95 |
+| semanticscholar | 1.14 | 0.96-0.98 |
+| citm | 1.28-1.32 | 1.56-1.57 (worse) |
+
+- s86 loses where open/close events are ≥33% of events (citm 50%, canada, google_maps, repeat).
+  2c costs ~4.5 cycles per container event (open/close branch mispredicts).
+- A branch-free 2c, cmov on both paths, is worse: the stack store-to-load round trip sits on the dependency chain.
+- **s87:** phase 1 counts container and total events (vector popcounts). Phase 2 then picks the validated scalar
+  loop when containers are ≥1/3 of events, else ev3. This takes the better of the two on almost every file.
