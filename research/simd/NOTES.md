@@ -461,3 +461,45 @@ events cost ~9.6 cycles each and the ints ~12 each.
   and the event loop (~120k).
 - s87n/tdrvn.py: the `TNB` timer around `numbatch`; the driver prints (events-only,
   numbers) cycles.
+
+## Round 10 (s91-s102): measurement, UTF-8, layout, number lanes
+
+**Measurement.** The VM is noisy: the ratio to SJ drifts by ±0.05 between runs,
+and libraries loaded into the same `cyc` process disturb each other. Identical
+copies agree within ±0.02 in one run. `rel2.sh R libs...` runs SJ, S87 and the
+candidates in one process R times and reports geomeans against S87 and against SJ.
+Only compare within the same run.
+
+Results (geomean over the 22 files, against S87 in the same process):
+
+| build | change | vs S87 | vs SJ |
+|---|---|---|---|
+| s94 | masked tail load + unrolled branch-free UTF-8 for interior batches | 0.995-0.997 | 1.02-1.03 |
+| s96 | scalar event loop moved to a noinline function | 1.023 | 1.054 |
+| s99 | branch-free strings/numbers/literals (class tables), branch only on containers | gmaps 1.8, citm 1.25 | worse |
+| **s100** | s94 + ev3 noinline | **0.990** | **1.0165** |
+| s101 | s100 + land8 carries via ternlog + vpmovq2m (off port 5) | 0.996 | 1.023 |
+| s102 | numbers parsed inside ev3 2b per 8-event group (short8v, no scatter) | much worse | instruments 1.47 |
+
+Details:
+- **UTF-8 (s93/s94).** The per-block `while(need)` loop cost ~10 cycles/block on
+  Cyrillic or CJK text (repeat, random). Doing all 8 blocks unconditionally when any
+  high byte is present costs ~5. s94 merges the two lookups on the previous byte
+  into one 128-entry `vpermi2b` (`U1F`), with ASCII forced to `TL`.
+- **New test: u8big.py.** Docs of up to ~5 KB with UTF-8 sequences at every block
+  offset, so the interior-batch path runs. A build that drops the check shows 2492
+  mismatches out of 6000; s94/s100 show 0.
+- **s91: chunked interleave** (stage 1 for 8 KB, then that chunk's events; ev3 made
+  resumable in ev3i.h). Neutral. Picking the mode from the first chunk is wrong for
+  citm and semanticscholar.
+- **s96 vs s100: code layout moves files by 2-4%.** Moving ev3 out of line speeds up
+  the ev3-mode files (random 0.94, update-center 0.96, timeline 0.97). The
+  scalar-mode files slow down by 2-4% with no code change. `-falign-loops` is noise.
+- **ev3 phase times** (cycles, 2a / 2b / 2c):
+  - instruments: 33k / 71k / 14k; stage 1 46k; total 190k against SJ 143k
+  - twitter: 87k / 108k / 26k
+  - random: 84k / 167k / 58k
+- **s99.** The branch-free loop spills heavily. Feeding branches from a
+  class-table load adds latency, and container-heavy files get much slower.
+- **s102.** The 8-event groups hold one or two numbers each, so the per-group
+  gathers and the divide waste most lanes. Compacting numbers (numbatch) is better.
