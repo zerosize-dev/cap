@@ -13887,7 +13887,11 @@ fn sc_emit_unit(
                     emit_load_reg_r15(out, REG_R11, sc_region_off(slot, 0));
                     out.extend_from_slice(&[0x49, 0x01, 0xC3]); // add r11, rax
                     if uc > 0 {
-                        emit_byte_mask64_avx2(out, frame.opcode, val_home, spill_base_slot);
+                        if byte_mask_use_avx512() {
+                            emit_byte_mask64_avx512(out, frame.opcode, val_home, spill_base_slot);
+                        } else {
+                            emit_byte_mask64_avx2(out, frame.opcode, val_home, spill_base_slot);
+                        }
                         emit_store_gpr_into_home(out, dst, REG_RAX, spill_base_slot);
                     }
                     scratch.set_home(idx, dst)?;
@@ -20042,6 +20046,123 @@ fn win64_finalize_helpers(
     }
 
     Ok((iat, data))
+}
+
+/// Whether the byte-mask opcodes are emitted with AVX-512BW (`zmm16..=zmm31` + opmasks) instead of AVX2.
+/// `RUL_SIMD=avx512|avx2` forces a choice; otherwise AVX-512BW is used when the compiling CPU has it
+/// (the generated code targets the build host, like `-march=native`).
+fn byte_mask_use_avx512() -> bool {
+    static CHOICE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *CHOICE.get_or_init(|| match std::env::var("RUL_SIMD").ok().as_deref() {
+        Some("avx2") => false,
+        Some("avx512") => true,
+        _ => {
+            #[cfg(target_arch = "x86_64")]
+            {
+                std::arch::is_x86_feature_detected!("avx512bw")
+            }
+            #[cfg(not(target_arch = "x86_64"))]
+            {
+                false
+            }
+        }
+    })
+}
+
+/// Emits the AVX-512BW body of the byte-mask opcodes. Entry: `r11` = window address (bounds-checked).
+/// Exit: `rax` = mask. Uses only `zmm16..=zmm19` and `k1`/`k2` (never allocated), so no `vzeroupper`.
+fn emit_byte_mask64_avx512(out: &mut Vec<u8>, opcode: Opcode, val_home: ScHome, spill_base_slot: u32) {
+    const BCAST16_EAX: [u8; 6] = [0x62, 0xE2, 0x7D, 0x48, 0x7A, 0xC0]; // vpbroadcastb zmm16, eax
+    const KMOVQ_RAX_K1: [u8; 5] = [0xC4, 0xE1, 0xFB, 0x93, 0xC1]; // kmovq rax, k1
+    match opcode {
+        Opcode::ByteEqMask64 => {
+            emit_load_home_into_gpr(out, REG_RAX, val_home, spill_base_slot);
+            out.extend_from_slice(&BCAST16_EAX);
+            out.extend_from_slice(&[0x62, 0xD1, 0x7D, 0x40, 0x74, 0x0B]); // vpcmpeqb k1, zmm16, [r11]
+            out.extend_from_slice(&KMOVQ_RAX_K1);
+        }
+        Opcode::ByteLtMask64 => {
+            emit_load_home_into_gpr(out, REG_RAX, val_home, spill_base_slot);
+            out.extend_from_slice(&BCAST16_EAX);
+            out.extend_from_slice(&[0x62, 0xD3, 0x7D, 0x40, 0x3E, 0x0B, 0x06]); // vpcmpub k1, zmm16, [r11], NLE (c > x)
+            out.extend_from_slice(&KMOVQ_RAX_K1);
+        }
+        _ => {
+            let members: Option<Vec<u8>> = match val_home {
+                ScHome::ConstI64(v) => {
+                    let mut u: Vec<u8> = Vec::with_capacity(8);
+                    for b in v.to_le_bytes() {
+                        if !u.contains(&b) {
+                            u.push(b);
+                        }
+                    }
+                    Some(u)
+                }
+                ScHome::ConstU8(b) => Some(if b == 0 { vec![0] } else { vec![b, 0] }),
+                _ => None,
+            };
+            if let Some(m) = members.as_ref().filter(|m| m.len() >= 3) {
+                // Nibble lookup: x in S  <=>  lo[x & 15] & hi[x >> 4] != 0 (bit k = member k; exact for <= 8 members).
+                let mut lo = [0u8; 16];
+                let mut hi = [0u8; 16];
+                for (k, &x) in m.iter().enumerate() {
+                    lo[usize::from(x & 15)] |= 1 << k;
+                    hi[usize::from(x >> 4)] |= 1 << k;
+                }
+                out.extend_from_slice(&[0xEB, 36]); // jmp over the inline tables
+                let data = out.len();
+                out.extend_from_slice(&lo);
+                out.extend_from_slice(&hi);
+                out.extend_from_slice(&[0x0F; 4]);
+                let rip_disp = |out: &Vec<u8>, target: usize| -> [u8; 4] {
+                    let next = out.len() + 4;
+                    i32::try_from(target as i64 - next as i64).unwrap_or(0).to_le_bytes()
+                };
+                out.extend_from_slice(&[0x62, 0xE2, 0x7D, 0x48, 0x5A, 0x15]); // vbroadcasti32x4 zmm18, [rip+lo]
+                let d = rip_disp(out, data);
+                out.extend_from_slice(&d);
+                out.extend_from_slice(&[0x62, 0xE2, 0x7D, 0x48, 0x5A, 0x1D]); // vbroadcasti32x4 zmm19, [rip+hi]
+                let d = rip_disp(out, data + 16);
+                out.extend_from_slice(&d);
+                out.extend_from_slice(&[0x62, 0xC1, 0x7F, 0x48, 0x6F, 0x03]); // vmovdqu8 zmm16, [r11]
+                out.extend_from_slice(&[0x62, 0xB1, 0x75, 0x40, 0x71, 0xD0, 0x04]); // vpsrlw zmm17, zmm16, 4
+                out.extend_from_slice(&[0x62, 0xE1, 0x7D, 0x50, 0xDB, 0x05]); // vpandd zmm16, zmm16, [rip+0F]{1to16}
+                let d = rip_disp(out, data + 32);
+                out.extend_from_slice(&d);
+                out.extend_from_slice(&[0x62, 0xE1, 0x75, 0x50, 0xDB, 0x0D]); // vpandd zmm17, zmm17, [rip+0F]{1to16}
+                let d = rip_disp(out, data + 32);
+                out.extend_from_slice(&d);
+                out.extend_from_slice(&[0x62, 0xA2, 0x6D, 0x40, 0x00, 0xC0]); // vpshufb zmm16, zmm18, zmm16
+                out.extend_from_slice(&[0x62, 0xA2, 0x65, 0x40, 0x00, 0xC9]); // vpshufb zmm17, zmm19, zmm17
+                out.extend_from_slice(&[0x62, 0xB2, 0x7D, 0x40, 0x26, 0xC9]); // vptestmb k1, zmm16, zmm17
+                out.extend_from_slice(&KMOVQ_RAX_K1);
+            } else {
+                // Few (constant) members or a runtime set: one compare per member, OR-ed in k1.
+                out.extend_from_slice(&[0x62, 0xC1, 0x7F, 0x48, 0x6F, 0x0B]); // vmovdqu8 zmm17, [r11]
+                let n = members.as_ref().map_or(8, Vec::len);
+                if members.is_none() {
+                    emit_load_home_into_gpr(out, REG_RAX, val_home, spill_base_slot);
+                }
+                for k in 0..n {
+                    if let Some(m) = members.as_ref() {
+                        out.push(0xB8); // mov eax, imm32
+                        out.extend_from_slice(&u32::from(m[k]).to_le_bytes());
+                    }
+                    out.extend_from_slice(&BCAST16_EAX);
+                    if k == 0 {
+                        out.extend_from_slice(&[0x62, 0xB1, 0x7D, 0x40, 0x74, 0xC9]); // vpcmpeqb k1, zmm16, zmm17
+                    } else {
+                        out.extend_from_slice(&[0x62, 0xB1, 0x7D, 0x40, 0x74, 0xD1]); // vpcmpeqb k2, zmm16, zmm17
+                        out.extend_from_slice(&[0xC4, 0xE1, 0xF4, 0x45, 0xCA]); // korq k1, k1, k2
+                    }
+                    if members.is_none() {
+                        out.extend_from_slice(&[0x48, 0xC1, 0xC8, 0x08]); // ror rax, 8
+                    }
+                }
+                out.extend_from_slice(&KMOVQ_RAX_K1);
+            }
+        }
+    }
 }
 
 /// Emits the AVX2 body of `ByteEqMask64` / `ByteLtMask64` / `ByteSetMask64`.

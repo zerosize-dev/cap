@@ -29,6 +29,14 @@ Build: `cargo build --release --manifest-path vendor/rul/Cargo.toml --bin rul`
   ending in `vzeroupper`. For `ByteSetMask64` with a constant set, only the distinct bytes are compared.
   The bit ops use `popcnt`/`tzcnt`/`lzcnt` (BMI1/ABM) and `pclmulqdq`, so the module needs an x86-64-v3
   CPU (Haswell or later). The AArch64 backend rejects these opcodes (`UnsupportedGraph`).
+- **AVX-512BW path.** When the compiling CPU has AVX-512BW (or `RUL_SIMD=avx512`), the byte-mask ops use
+  `zmm16..zmm19` and `k1`/`k2` only, which the allocator never touches, so no `vzeroupper` is needed:
+  `vpbroadcastb zmm,eax` + `vpcmpeqb k1,zmm,[r11]` (Eq), `vpcmpub` (Lt), and for a constant set of 3–8
+  bytes a nibble lookup (`vpshufb` on two 16-byte tables stored inline in `.text`, then `vptestmb`). A
+  runtime set, or a constant one with fewer than 3 bytes, ORs per-member compares in `k1`.
+  `RUL_SIMD=avx2` forces the AVX2 code. The generated code targets the build host, like `-march=native`.
+- **Upstream test suite.** 137 tests pass. The 10 that fail are the ISA-freeze checks, which assert exactly
+  105 opcodes (there are now 112).
 - Text form: `node $m = ByteEqMask64 i64x1 a=<slot> b=$off c=$byte`, `node $n = Popcnt i64x1 a=$x b=0`.
 - Touched: `bytecode.rs` (opcodes), `transpiler.rs` (text form), `verifier.rs` (typing, capability gate,
   columnar ban), `engine.rs` (reference semantics, liveness), `aot.rs` (analysis, liveness, x86 emission).
