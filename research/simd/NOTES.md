@@ -69,3 +69,23 @@ Findings:
    - a much better number algorithm (one with fewer data-dependent branches, or batched);
    - a backend whose register allocation is close to gcc's: a real linear scan with eviction and
      splitting, or a Cranelift-based backend for scalar functions.
+
+## Round 3: new algorithms for stage 2 (C ceilings, canada GB/s, same-session simdjson 0.97-1.00)
+
+| probe | idea | gcc | clang |
+|---|---|---|---|
+| s8.c | ordered fused stage 2, SWAR numbers (round 2 best) | 0.71-0.75 | 0.75-0.80 |
+| s9.c | mask-driven branch-free number assembly | 0.64-0.66 | |
+| s10.c | class-separated, rank-addressed tape: slot = base + 2*popcount(V & below(i)); scalars, strings and brackets in separate loops; container counts from comma prefix popcounts | 0.59-0.62 | |
+| s11.c | s10 + stage-interleaved batch number conversion (8 numbers per stage) | 0.77-0.86 | 0.90-0.91 |
+| s12.c | s11 with SIMD digit gather (vpcompressb drops the dot, vpermb right-aligns, maddubs/madd reduce) | 0.81-0.84 | 0.84-0.88 |
+| s13.c | block digit stream: one vpcompressb per block, numbers as runs in the stream | 0.65-0.69 | |
+
+- The class-separated layout alone (s10) is slower. It only pays once number conversion is batched,
+  because all numbers become independent work. s11 then gains 30% over s10.
+- s11 with no number conversion at all runs at 1.9 GB/s. Conversion is ~60% of the time.
+  In s12: gather ~1.0 ms, Eisel-Lemire ~0.3 ms, out of 2.7 ms per parse.
+- s13 is slower. The per-number 128-bit window bookkeeping costs more than the gather it removes,
+  and loads from a just-compressed stream likely miss store forwarding.
+- valgrind's branch simulator said s10 cut mispredicts 3x, yet s10 is slower on this CPU. Don't trust it for design choices.
+- thash.c / tdiff.c: tape hash and number-entry diff between two libs. s11/s12/s13 number entries equal s8's.
