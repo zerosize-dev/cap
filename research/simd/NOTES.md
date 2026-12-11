@@ -1,5 +1,8 @@
 # research/simd: two-stage / fused designs on the vendored compiler's byte-SIMD ops
 
+> The vendored, SIMD-extended Rul compiler these Rul probes need was removed from the tree in the commit after 2622cbd.
+> Restore it with `git checkout 2622cbd -- vendor` to rebuild the `.rls` probes here. The C probes in `cref/` do not need it.
+
 All numbers in GB/s, best of 5 × 0.3 s (`bm.sh`), on the shared Ice Lake VM. Run-to-run noise is about ±5%.
 
 | rung | what | twitter | citm | gsoc | canada |
