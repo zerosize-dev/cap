@@ -261,7 +261,7 @@ def build_worker(w, o={}):
     fid = 21 + w
     ctl, done = 2 * (w - 1), 2 * (w - 1) + 1
     b = B2(fid, f'w{w}')
-    b.declare('srca', 'packed', 'tapa', 'L', 'K', 'kcs', 'Ns', 'Ne', 'last', 'spos', 'st', 'stop', 'r', 'nrec', 'base', 'i', 'Eb', 'nwv', 'twv', 'ts0')
+    b.declare('srca', 'packed', 'tapa', 'L', 'K', 'kcs', 'Ns', 'Ne', 'last', 'spos', 'st', 'stop', 'r', 'nrec', 'base', 'i', 'Eb', 'nwv', 'twv', 'ts0', 'ab')
     G, S = b.get, b.set
     if o['prof']:
         S('ts0', clk(b))
@@ -305,6 +305,7 @@ def build_worker(w, o={}):
         b.store(1, MBL + 327, clk(b))
     if not o.get('eb'):
         send(b, done, 1)
+    S('ab', 0)
     S('i', spin_recv(b, ctl))
     S('Ns', b.band(G('i'), 0x1ffffff))
     S('Ne', b.shr(G('i'), 25))
@@ -312,6 +313,7 @@ def build_worker(w, o={}):
         S('Ns', 0)
         S('Ne', 4096)
         S('last', 0)
+        S('ab', 1)
     eb = b.add(b.add(G('Ne'), WIN), 64)
     S('Eb', eb)
     with b.if_(b.mor(b.eq(G('last'), 1), b.lt(G('L'), G('Eb')))):
@@ -400,9 +402,23 @@ def build_worker(w, o={}):
     fb1 = b.emit('fb', 'FfiBuf', 'i64x1', a=1, b='ptr_mut', c=b.k(mb), d=b.k(MSTR))
     b.emit('mm', 'FfiCall', 'i64x1', a=1, b=b.add(G('tapa'), b.shl(b.add(b.shl(G('L'), 1), MSTR * w), 3)), c=fb1, d=b.k(MSTR * 8))
     send(b, done, 1)
+    if o.get('dx'):
+        for v in range(w + 1, 4):
+            with b.if_(b.mand(b.lt(v, G('K')), b.eq(G('ab'), 0))):
+                send(b, NIN + (v - 1), G('nrec'))
     def tail(late):
-        base = spin_recv(b, ctl)
-        S('base', base)
+        if o.get('dx'):
+            S('base', 0)
+            with b.if_(b.eq(G('ab'), 1)):
+                S('base', spin_recv(b, ctl))
+                b.else_()
+                for _ in range(w):
+                    S('base', b.add(G('base'), spin_recv(b, NIN + (w - 1))))
+                with b.if_(b.lt(G('L'), b.add(G('base'), G('nrec')))):
+                    S('base', -1)
+        else:
+            base = spin_recv(b, ctl)
+            S('base', base)
         if o['prof']:
             b.store(1, MBL + 324, clk(b))
         with b.if_(b.mand(b.mnot(b.lt(G('base'), 0)), b.eq(G('st'), 0))):
@@ -457,6 +473,7 @@ def build_worker(w, o={}):
 
 
 # ---------------------------------------------------------------- func 25 stitch(K, L)
+NIN = 9             # worker nrec-exchange channels 9..11 (dx=1)
 SC_PL = 8            # patch list at slot5 word 8 (4 words/entry)
 SC_G = 1024          # global stack at slot5 word 1024 (3 words/entry)
 MAXPL = 150
@@ -574,7 +591,7 @@ def build_sample(o):
     # sample(L): sampled cost model.  Every (1<<sshift) bytes, classify the aligned 8-byte word (whitespace / digit / quote / comma)
     # and accumulate a predicted parse cost (units 1/16 ns).  cum[i] = predicted cost of bytes [0, (i+1)<<sshift).  Returns total.
     b = B2(28, 'sm')
-    b.declare('L', 'i', 'n', 'acc', 'w', 'x', 'c', 'lo7', 'ws', 'dg', 'q', 'cm', 'dt', 'nl', 'co', 'gq', 'gn')
+    b.declare('L', 'g', 'i', 'n', 'acc', 'w', 'x', 'c', 'lo7', 'ws', 'dg', 'q', 'cm', 'dt', 'nl', 'co', 'gq', 'gn', 'shv')
     G, S = b.get, b.set
     MM = M
     ONES = 0x0101010101010101
@@ -582,7 +599,8 @@ def build_sample(o):
         return b.shr(b.mul(b.shr(z, 7), ONES), 56)
     def zmask(x):      # 0x80 in bytes of x that are zero (exact)
         return b.band(b.bxor(b.bor(b.bor(b.add(b.band(x, MM), MM), x), MM), -1), H)
-    S('n', b.add(b.shr(G('L'), o['sshift']), 1))
+    S('shv', b.add(o['sshift'], b.mul(G('g'), 3)))
+    S('n', b.add(b.shr(G('L'), G('shv')), 1))
     S('i', 0)
     S('acc', 0)
     S('gq', 0)
@@ -590,7 +608,7 @@ def build_sample(o):
     with b.block('SB'):
         with b.loop('SL', proof=51):
             b.brif(b.mnot(b.lt(G('i'), G('n'))), 'SB')
-            S('w', b.load(0, b.shl(G('i'), o['sshift'] - 3)))
+            S('w', b.load(0, b.shl(G('i'), b.sub(G('shv'), 3))))
             w = G('w')
             S('lo7', b.band(w, MM))
             lo7 = G('lo7')
@@ -616,7 +634,7 @@ def build_sample(o):
             dgf = b.band(b.band(g30, b.bxor(b.bor(g3a, w), -1)), H)
             S('dg', cnt(dgf))
             c = b.add(b.add(b.mul(G('ws'), o['cws']), b.mul(G('dg'), o['cdig'])), b.add(b.add(b.mul(G('q'), o['cq']), b.mul(G('cm'), o['ccom'])), b.add(b.mul(G('dt'), o['cdot']), b.add(b.mul(G('nl'), o['cnl']), b.mul(G('co'), o['ccol'])))))
-            S('acc', b.add(G('acc'), b.shl(c, o['sshift'] - 3)))
+            S('acc', b.add(G('acc'), b.shl(c, b.sub(G('shv'), 3))))
             S('gq', b.add(G('gq'), G('q')))
             S('gn', b.add(G('gn'), b.add(G('cm'), G('dt'))))
             b.store(5, b.add(CUM, G('i')), G('acc'))
@@ -703,7 +721,7 @@ def build_bounds(o):
 # ---------------------------------------------------------------- func 26 entry
 def build_entry(o):
     b = B2(26, 'en')
-    b.declare('lenx', 'srca', 'tapa', 'L', 'cs', 'K', 'kcs', 'h1', 'h2', 'h3', 'r0', 'res', 'w', 'e', 'bw', 'np', 'sg', 'ok', 'sf')
+    b.declare('lenx', 'srca', 'tapa', 'L', 'cs', 'K', 'kcs', 'h1', 'h2', 'h3', 'r0', 'res', 'w', 'e', 'bw', 'np', 'sg', 'ok', 'sf', 'nr0')
     G, S = b.get, b.set
     for hh in ('h1', 'h2', 'h3', 'res', 'e'):
         S(hh, 0)
@@ -749,7 +767,7 @@ def build_entry(o):
     b.emit('rn', 'RegionNew', 'i64x1', a=5, b=b.add(b.shr(L, o['sshift']), 4160))
     if o['dyn'] and o.get('gate2', 1):
         with b.if_(b.eq(G('cs'), 0)):
-            with b.if_(b.eq(b.callN(28, L), 0)):
+            with b.if_(b.eq(b.callN(28, L, 1 if o.get('gs') else 0), 0)):
                 b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
                 r = b.callN(12, L)
                 if o['dbg']:
@@ -764,8 +782,8 @@ def build_entry(o):
         S('e', -1)
         if o['dyn']:
             with b.if_(b.eq(G('cs'), 0)):
-                if not o.get('gate2', 1):
-                    b.callN(28, L)
+                if not o.get('gate2', 1) or o.get('gs'):
+                    b.callN(28, L, 0)
                 S('e', b.callN(29, L, G('K')))
         with b.if_(b.lt(G('e'), 0)):
             for j in range(0, 5):
@@ -851,12 +869,19 @@ def build_entry(o):
     if o['prof']:
         b.store(1, 1901, clk(b))
     b.store(1, MBL + 7, 0)
+    S('nr0', 0)
     with b.if_(b.lt(G('r0'), 0)):
         b.store(1, MBL + 7, 2)
         b.else_()
         e = b.callN(18, 0, 0, G('r0'), 0)
         with b.if_(b.lt(e, 0)):
             b.store(1, MBL + 7, 3)
+            b.else_()
+            S('nr0', b.load(1, MBL))
+    if o.get('dx'):
+        for w in (1, 2, 3):
+            with b.if_(b.lt(w, G('K'))):
+                send(b, NIN + (w - 1), G('nr0'))
     S('e', 0)
     with b.block('MB'):
         with b.loop('ML', proof=51):
@@ -871,7 +896,16 @@ def build_entry(o):
     S('res', b.callN(25, 0, L))
     S('np', 0)
     S('bw', 0)
-    for w in (1, 2, 3):
+    if o.get('dx'):
+        for w in (1, 2, 3):
+            with b.if_(b.lt(w, G('K'))):
+                spin_recv(b, 2 * (w - 1) + 1)
+                S('np', b.bor(G('np'), 1 << w))
+                with b.if_(b.mnot(b.lt(G('res'), 0))):
+                    S('e', b.callN(25, w, L))
+                    with b.if_(b.lt(G('e'), 0)):
+                        S('res', G('e'))
+    for w in ((1, 2, 3) if not o.get('dx') else ()):
         with b.if_(b.lt(w, G('K'))):
             with b.if_(b.lt(G('res'), 0)):
                 send(b, 2 * (w - 1), -1)
@@ -1002,7 +1036,7 @@ def assemble(o):
     funcs += [build_worker(w, o) for w in (1, 2, 3)]
     funcs += [build_stitch(), build_entry(o), build_dbg(), build_sample(o), build_bounds(o)]
     ftxt = '\n'.join(f.text(f'# func {f.fid}: generated by research/par/mkpar.py') for f in funcs)
-    sigs = {28: 1, 29: 2, 27: 3, 17: 3, 18: 4, 19: 3, 20: 2, 21: 3, 22: 3, 23: 3, 24: 3, 25: 2, 26: 3}
+    sigs = {28: 2, 29: 2, 27: 3, 17: 3, 18: 4, 19: 3, 20: 2, 21: 3, 22: 3, 23: 3, 24: 3, 25: 2, 26: 3}
     pn = 100
     extra = []
     extra.append('ffi 0 lib="libc.so.6" sym="memcpy" params=ptr_mut,i64,i64 ret=i64 worker_safe=true')
@@ -1011,6 +1045,8 @@ def assemble(o):
     chans = [f'chan {c} cap=4 kind=i64' for c in range(6)]
     if o.get('hand') or o.get('hs'):
         chans += [f'chan {6 + c} cap=4 kind=region:i64 max=33554432' for c in range(3)]
+    if o.get('dx'):
+        chans += [f'chan {NIN + c} cap=4 kind=i64' for c in range(3)]
     extra.append('export region par.scr 5')
     if o.get('hand') or o.get('hs'):
         extra.append('export region par.rcv 6')
