@@ -2741,7 +2741,33 @@ fn emit_rbp_disp_modrm(code: &mut Vec<u8>, reg_field: u8, disp: i32) {
     }
 }
 
+thread_local! {
+    /// The last spill store emitted by `emit_store_gpr_into_home`: (code length right after it, rbp
+    /// displacement, source register). A load of the same slot emitted at exactly that length reads a
+    /// value the source register still holds, so it becomes a register move (no store-to-load
+    /// forwarding stall). Control-flow nodes clear it, since they may bind a label at that position.
+    static SPILL_FWD: std::cell::Cell<(usize, i32, u8)> = const { std::cell::Cell::new((usize::MAX, 0, 0)) };
+}
+
+#[inline]
+fn spill_fwd_clear() {
+    SPILL_FWD.with(|c| c.set((usize::MAX, 0, 0)));
+}
+
+#[inline]
+fn spill_fwd_reg(code: &[u8], disp: i32) -> Option<u8> {
+    let (pos, d, r) = SPILL_FWD.with(std::cell::Cell::get);
+    (pos == code.len() && d == disp).then_some(r)
+}
+
 fn emit_load_gpr_rbp(code: &mut Vec<u8>, dst: u8, disp: i32) {
+    if let Some(r) = spill_fwd_reg(code, disp) {
+        if r != dst {
+            emit_mov_gpr_gpr(code, dst, r);
+            SPILL_FWD.with(|c| c.set((code.len(), disp, r)));
+        }
+        return;
+    }
     code.extend_from_slice(&[sc_rex(true, dst, 0, REG_RBP), 0x8B]);
     emit_rbp_disp_modrm(code, dst, disp);
 }
@@ -2828,6 +2854,11 @@ fn emit_alu64_rr(code: &mut Vec<u8>, op: u8, dst: u8, src: u8) {
 }
 
 fn emit_alu64_rm_rbp(code: &mut Vec<u8>, op: u8, dst: u8, disp: i32) {
+    if let Some(r) = spill_fwd_reg(code, disp) {
+        // `op r64, r/m64` with a register source: the same opcode, ModRM mod=11.
+        code.extend_from_slice(&[sc_rex(true, dst, 0, r), op, 0xC0 | ((dst & 7) << 3) | (r & 7)]);
+        return;
+    }
     code.extend_from_slice(&[sc_rex(true, dst, 0, REG_RBP), op]);
     emit_rbp_disp_modrm(code, dst, disp);
 }
@@ -3161,7 +3192,13 @@ fn emit_store_gpr_into_home(code: &mut Vec<u8>, home: ScHome, src: u8, spill_bas
         ScHome::None | ScHome::ConstI64(_) | ScHome::ConstU8(_) | ScHome::ConstF64(_) => {}
         ScHome::Gpr(r) | ScHome::AliasGpr(r) => emit_mov_gpr_gpr(code, r, src),
         ScHome::Xmm(x) | ScHome::AliasXmm(x) => emit_movq_xmm_gpr(code, x, src),
-        ScHome::Spill(s) => emit_store_rbp_gpr(code, sc_spill_disp(spill_base_slot, s), src),
+        ScHome::Spill(s) => {
+            let disp = sc_spill_disp(spill_base_slot, s);
+            emit_store_rbp_gpr(code, disp, src);
+            if src != REG_R11 && std::env::var_os("RUL_NO_SPILL_FWD").is_none() {
+                SPILL_FWD.with(|c| c.set((code.len(), disp, src)));
+            }
+        }
     }
 }
 
@@ -3257,12 +3294,16 @@ fn emit_loop_backedge_jump(
                 code.extend_from_slice(&[sc_rex(true, 0, 0, r), 0xFF, 0xC8 | (r & 7)]);
             }
             ScHome::Spill(s) => {
+                // sub qword [rbp+d], 1; jnc +12; exit(70)   (borrow <=> the counter was 0)
                 let disp = sc_spill_disp(spill_base_slot, s);
-                emit_load_gpr_rbp(code, REG_RAX, disp);
-                code.extend_from_slice(&[0x48, 0x85, 0xC0, 0x75, 0x0C]);
+                code.push(0x48);
+                code.push(0x83);
+                emit_rbp_disp_modrm(code, 5, disp);
+                code.push(0x01);
+                code.extend_from_slice(&[0x73, 0x0C]);
+                let before = code.len();
                 emit_sys_exit(code, AOT_EXIT_CONTRACT_FAILED as u32);
-                code.extend_from_slice(&[0x48, 0xFF, 0xC8]);
-                emit_store_rbp_gpr(code, disp, REG_RAX);
+                debug_assert_eq!(code.len() - before, 12);
             }
             _ => {}
         }
@@ -9765,6 +9806,39 @@ fn emit_sc_shift(
         return;
     }
 
+    if !is_u8 && host_has_bmi2() {
+        // BMI2 `shlx`/`shrx`/`sarx dst, src, cnt`: any count register, no `rcx` traffic. The hardware
+        // masks the count to 6 bits, as `shl r64, cl` does.
+        let cnt_r = match home_b {
+            ScHome::Gpr(r) | ScHome::AliasGpr(r) => r,
+            _ => {
+                emit_load_home_into_gpr(code, REG_R11, home_b, spill_base_slot);
+                REG_R11
+            }
+        };
+        let src_r = match home_a {
+            ScHome::Gpr(r) | ScHome::AliasGpr(r) => r,
+            _ => {
+                emit_load_home_into_gpr(code, REG_RAX, home_a, spill_base_slot);
+                REG_RAX
+            }
+        };
+        let dst_r = dst_home.gpr_reg().unwrap_or(REG_RAX);
+        let pp = match opcode {
+            Opcode::Shl => 1u8,
+            Opcode::ShrU => 3,
+            _ => 2,
+        };
+        code.extend_from_slice(&[
+            0xC4,
+            (((!dst_r >> 3) & 1) << 7) | (1 << 6) | (((!src_r >> 3) & 1) << 5) | 0x02,
+            0x80 | ((!cnt_r & 15) << 3) | pp,
+            0xF7,
+            0xC0 | ((dst_r & 7) << 3) | (src_r & 7),
+        ]);
+        emit_store_gpr_into_home(code, dst_home, dst_r, spill_base_slot);
+        return;
+    }
     // Dynamic shift amount requires `cl` (`REG_RCX`).
     emit_load_home_into_gpr(code, REG_RAX, home_a, spill_base_slot);
     let save_rcx = rcx_live && dst_home.gpr_reg() != Some(REG_RCX);
@@ -12144,7 +12218,10 @@ fn sc_emit_unit(
     let mut free_xmm_mask = SC_ALLOC_XMM_MASK;
     let mut used_callee_saved_mask: u16 = 0;
 
-    let max_pinned_gpr = if has_any_barrier { 5usize } else { 7usize };
+    let max_pinned_gpr = std::env::var("RUL_MAX_PIN")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(if has_any_barrier { 5usize } else { 7usize });
     let winner_count = gpr_candidates.len().min(max_pinned_gpr);
     let gpr_winners = gpr_candidates.get(..winner_count).unwrap_or(&[]);
 
@@ -13143,6 +13220,7 @@ fn sc_emit_unit(
                     scratch.set_home(idx, dst)?;
                 }
                 Opcode::Block => {
+                    spill_fwd_clear();
                     let hdr_info = scratch.nodes.get(idx).copied();
                     let end_idx = hdr_info.map_or(0, |n| n.aux as usize);
                     if hdr_info.is_some_and(|n| (n.elem_flags & FLAG_SCOPE_HAS_RESULT) != 0) {
@@ -13165,6 +13243,7 @@ fn sc_emit_unit(
                     });
                 }
                 Opcode::Loop => {
+                    spill_fwd_clear();
                     let end_idx = scratch.nodes.get(idx).map_or(0, |n| n.aux as usize);
                     let bounded = if frame.proof_idx > 0 {
                         let proof_count = u32::try_from(program.proofs.len()).unwrap_or(u32::MAX);
@@ -13188,8 +13267,14 @@ fn sc_emit_unit(
                             .get(proof_table_idx)
                             .ok_or(AotError::UnsupportedGraph("missing LoopBound proof"))?;
                         let fuel_spans = scratch.spans_barrier(idx, end_idx);
-                        let fuel_home =
-                            alloc.alloc_home(idx, ElemType::I64, end_idx, fuel_spans, scratch);
+                        // The fuel counter lives in a stack slot unless RUL_FUEL_REG is set: a
+                        // `sub [rbp+d], 1` per back-edge is off the critical path, while a pinned
+                        // register would starve the loop body's temporaries.
+                        let fuel_home = if std::env::var_os("RUL_FUEL_REG").is_some() {
+                            alloc.alloc_home(idx, ElemType::I64, end_idx, fuel_spans, scratch)
+                        } else {
+                            ScHome::Spill(alloc.alloc_spill(end_idx, scratch))
+                        };
                         match fuel_home {
                             ScHome::Gpr(r) | ScHome::AliasGpr(r) => {
                                 emit_mov_gpr_imm64(out, r, u64::from(proof.bound_hi));
@@ -13217,6 +13302,7 @@ fn sc_emit_unit(
                     });
                 }
                 Opcode::If => {
+                    spill_fwd_clear();
                     let hdr_info = scratch.nodes.get(idx).copied();
                     let end_idx = hdr_info.map_or(0, |n| n.aux as usize);
                     if hdr_info.is_some_and(|n| (n.elem_flags & FLAG_SCOPE_HAS_RESULT) != 0) {
@@ -13271,6 +13357,7 @@ fn sc_emit_unit(
                     });
                 }
                 Opcode::Else => {
+                    spill_fwd_clear();
                     let (end_node_idx, false_jump_patch) = {
                         let top = scratch
                             .ctrl_stack
@@ -13305,6 +13392,7 @@ fn sc_emit_unit(
                     }
                 }
                 Opcode::End => {
+                    spill_fwd_clear();
                     if let Some(popped) = scratch.ctrl_stack.pop() {
                         match popped.kind {
                             AotCtrlKind::Block { end_node_idx } => {
@@ -13393,6 +13481,7 @@ fn sc_emit_unit(
                     }
                 }
                 Opcode::Br => {
+                    spill_fwd_clear();
                     let depth = frame.in_a as usize;
                     let pos = scratch
                         .ctrl_stack
@@ -13425,6 +13514,7 @@ fn sc_emit_unit(
                     }
                 }
                 Opcode::BrIf => {
+                    spill_fwd_clear();
                     let depth = frame.in_b as usize;
                     let pos = scratch
                         .ctrl_stack
@@ -20046,6 +20136,25 @@ fn win64_finalize_helpers(
     }
 
     Ok((iat, data))
+}
+
+/// Whether variable shifts use BMI2 `shlx`/`shrx`/`sarx` (when the compiling CPU has BMI2, unless
+/// `RUL_NO_BMI2` is set). Like the AVX-512 choice, the generated code targets the build host.
+fn host_has_bmi2() -> bool {
+    static CHOICE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *CHOICE.get_or_init(|| {
+        if std::env::var_os("RUL_NO_BMI2").is_some() {
+            return false;
+        }
+        #[cfg(target_arch = "x86_64")]
+        {
+            std::arch::is_x86_feature_detected!("bmi2")
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        {
+            false
+        }
+    })
 }
 
 /// Whether the byte-mask opcodes are emitted with AVX-512BW (`zmm16..=zmm31` + opmasks) instead of AVX2.

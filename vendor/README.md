@@ -35,6 +35,16 @@ Build: `cargo build --release --manifest-path vendor/rul/Cargo.toml --bin rul`
   bytes a nibble lookup (`vpshufb` on two 16-byte tables stored inline in `.text`, then `vptestmb`). A
   runtime set, or a constant one with fewer than 3 bytes, ORs per-member compares in `k1`.
   `RUL_SIMD=avx2` forces the AVX2 code. The generated code targets the build host, like `-march=native`.
+- **Emitter changes** (generic, not tied to the new opcodes):
+  - *Spill forwarding*: a load of a spill slot emitted right after the store to that slot becomes a
+    register move (or ALU reg-reg form), avoiding a store-to-load forwarding stall. Control-flow nodes
+    reset the tracker, since they can bind a label there. `RUL_NO_SPILL_FWD` disables it.
+  - *BMI2 shifts*: variable 64-bit shifts use `shlx`/`shrx`/`sarx` when the build host has BMI2, so
+    no more `push rcx; mov rcx, n; shl; pop rcx`. `RUL_NO_BMI2` disables it.
+  - *Loop fuel in memory*: a `LoopBound` counter lives in a stack slot (`sub qword [rbp+d],1; jnc`)
+    instead of a pinned register, which frees a GPR per nesting level for the loop body. Trap 70 is
+    unchanged. `RUL_FUEL_REG` restores the register counter.
+  - `RUL_MAX_PIN=n` overrides how many hot locals are pinned to registers (default 7, or 5 with calls).
 - **Upstream test suite.** 137 tests pass. The 10 that fail are the ISA-freeze checks, which assert exactly
   105 opcodes (there are now 112).
 - Text form: `node $m = ByteEqMask64 i64x1 a=<slot> b=$off c=$byte`, `node $n = Popcnt i64x1 a=$x b=0`.
