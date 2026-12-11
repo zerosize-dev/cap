@@ -24,3 +24,24 @@ static inline uint64_t E_test(v512 x, v512 y){ __m256i z=_mm256_setzero_si256();
 #define _mm512_cmpeq_epi8_mask E_eq
 #define _mm512_cmplt_epu8_mask E_ltu
 #define _mm512_test_epi8_mask E_test
+// number-conversion ops (s20+)
+#define E2(name,op) static inline v512 name(v512 x, v512 y){ v512 r={op(x.a,y.a),op(x.b,y.b)}; return r; }
+E2(E_maddubs,_mm256_maddubs_epi16) E2(E_madd,_mm256_madd_epi16) E2(E_mulu32,_mm256_mul_epu32) E2(E_add64,_mm256_add_epi64)
+static inline v512 E_srli64(v512 x,int k){ v512 r={_mm256_srli_epi64(x.a,k),_mm256_srli_epi64(x.b,k)}; return r; }
+static inline v512 E_s16(short c){ v512 r={_mm256_set1_epi16(c),_mm256_set1_epi16(c)}; return r; }
+static inline v512 E_s32(int c){ v512 r={_mm256_set1_epi32(c),_mm256_set1_epi32(c)}; return r; }
+static inline v512 E_s64(long long c){ v512 r={_mm256_set1_epi64x(c),_mm256_set1_epi64x(c)}; return r; }
+static inline void E_store(void *p, v512 x){ _mm256_storeu_si256((__m256i*)p,x.a); _mm256_storeu_si256((__m256i*)((char*)p+32),x.b); }
+static inline v512 E_mullo64(v512 x, v512 y){ uint64_t a[8],b[8]; E_store(a,x); E_store(b,y); for(int i=0;i<8;i++) a[i]*=b[i]; return E_load(a); }
+#define _mm512_maddubs_epi16 E_maddubs
+#define _mm512_madd_epi16 E_madd
+#define _mm512_mul_epu32 E_mulu32
+#define _mm512_add_epi64 E_add64
+#define _mm512_srli_epi64 E_srli64
+#define _mm512_set1_epi16 E_s16
+#define _mm512_set1_epi32 E_s32
+#define _mm512_set1_epi64 E_s64
+#define _mm512_load_si512 E_load
+#define _mm512_store_si512 E_store
+#define _mm512_storeu_si512 E_store
+#define _mm512_mullo_epi64 E_mullo64
