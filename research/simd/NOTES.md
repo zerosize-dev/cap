@@ -433,3 +433,31 @@ s86 (always ev3), relative to simdjson:
 - A branch-free 2c, cmov on both paths, is worse: the stack store-to-load round trip sits on the dependency chain.
 - **s87:** phase 1 counts container and total events (vector popcounts). Phase 2 then picks the validated scalar
   loop when containers are ≥1/3 of events, else ev3. This takes the better of the two on almost every file.
+
+## Round 9 (s88-s90): stage-1 transpose, flat events, number timing (all negative)
+
+Per-call breakdown of s87 on citm (cycles): total 1.24M; stage 1 0.39M; events
+0.85M, of which the number batch is 0.17M. SJ total is 0.92M. citm has ~85k
+events: 25.9k keys, 14.4k ints, 21.4k containers (x2 events). So the non-number
+events cost ~9.6 cycles each and the ints ~12 each.
+
+- **s88: qword transpose instead of the byte butterfly.** Per block, a `vpermb`
+  regroups the `gf2p8affine` tile output into plane qwords. Then an 8x8 qword
+  transpose (unpack, `vpermt2q`, `vshufi64x2`) replaces the 23-`vpermt2b`
+  butterfly. All checks pass, but it is 5-10% slower (citm 1.47 vs 1.35): 32 port-5
+  shuffles against 23. The butterfly stays.
+- **s89: flat event index (simdjson-style flatten, then one loop).** The positions
+  are flattened with 8 unconditional `tzcnt` writes per block, then one loop runs
+  over the index array. All checks pass, but citm gets slower (1.66 vs 1.34) and so
+  does repeat (1.82 vs 1.42). Per-block loop exits are not the bottleneck; the
+  flatten pass is pure extra work.
+- **s90n: skip the `vdivpd` in short8/med8 when no lane has a dot.** No change
+  (citm numbers 172k vs 188k, within noise). The divide is off the critical path.
+- Stage-1 validation cost, measured again: s42s1 citm 275k / twitter 99k against
+  s82s1 386k / 187k.
+- s42k (non-validating) beats SJ on every small loser: repeat 0.78, tree-pretty
+  0.95, instruments 0.89, random 0.89, github_events 0.76, twitter_api 0.86. The
+  remaining gap is the cost of validation, split between stage 1 (~110k on citm)
+  and the event loop (~120k).
+- s87n/tdrvn.py: the `TNB` timer around `numbatch`; the driver prints (events-only,
+  numbers) cycles.
