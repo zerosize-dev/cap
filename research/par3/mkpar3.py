@@ -573,7 +573,7 @@ def build_sample(o):
     # sample(L): sampled cost model.  Every (1<<sshift) bytes, classify the aligned 8-byte word (whitespace / digit / quote / comma)
     # and accumulate a predicted parse cost (units 1/16 ns).  cum[i] = predicted cost of bytes [0, (i+1)<<sshift).  Returns total.
     b = B2(28, 'sm')
-    b.declare('L', 'i', 'n', 'acc', 'w', 'x', 'c', 'lo7', 'ws', 'dg', 'q', 'cm', 'dt', 'nl', 'co')
+    b.declare('L', 'i', 'n', 'acc', 'w', 'x', 'c', 'lo7', 'ws', 'dg', 'q', 'cm', 'dt', 'nl', 'co', 'gq', 'gn')
     G, S = b.get, b.set
     MM = M
     ONES = 0x0101010101010101
@@ -584,6 +584,8 @@ def build_sample(o):
     S('n', b.add(b.shr(G('L'), o['sshift']), 1))
     S('i', 0)
     S('acc', 0)
+    S('gq', 0)
+    S('gn', 0)
     with b.block('SB'):
         with b.loop('SL', proof=51):
             b.brif(b.mnot(b.lt(G('i'), G('n'))), 'SB')
@@ -614,10 +616,16 @@ def build_sample(o):
             S('dg', cnt(dgf))
             c = b.add(b.add(b.mul(G('ws'), o['cws']), b.mul(G('dg'), o['cdig'])), b.add(b.add(b.mul(G('q'), o['cq']), b.mul(G('cm'), o['ccom'])), b.add(b.mul(G('dt'), o['cdot']), b.add(b.mul(G('nl'), o['cnl']), b.mul(G('co'), o['ccol'])))))
             S('acc', b.add(G('acc'), b.shl(c, o['sshift'] - 3)))
+            S('gq', b.add(G('gq'), G('q')))
+            S('gn', b.add(G('gn'), b.add(G('cm'), G('dt'))))
             b.store(5, b.add(CUM, G('i')), G('acc'))
             S('i', b.add(G('i'), 1))
             b.br('SL')
-    b.finish(G('acc'))
+    # density gate: parallel pays only on number-dense docs (numeric separators > 2x quotes, > 0.3 per sampled word);
+    # string-dense docs are fast sequentially and mis-speculate string state at chunk boundaries.
+    g1 = b.cast(b.lt(b.shl(G('gq'), 1), G('gn')))
+    g2 = b.cast(b.lt(b.mul(G('n'), 3), b.mul(G('gn'), 10)))
+    b.finish(b.band(g1, g2))
     return b
 
 
@@ -738,6 +746,15 @@ def build_entry(o):
             b.store(1, 2040, 0)
         b.ret(r)
     b.emit('rn', 'RegionNew', 'i64x1', a=5, b=b.add(b.shr(L, o['sshift']), 4160))
+    if o['dyn'] and o.get('gate2', 1):
+        with b.if_(b.eq(G('cs'), 0)):
+            with b.if_(b.eq(b.callN(28, L), 0)):
+                b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
+                r = b.callN(12, L)
+                if o['dbg']:
+                    b.store(1, 2040, 0)
+                    b.store(1, 2041, -50)
+                b.ret(r)
     if o.get('stage', 99) == 0:
         b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
         b.ret(0)
@@ -794,7 +811,8 @@ def build_entry(o):
     S('e', -1)
     if o['dyn']:
         with b.if_(b.eq(G('cs'), 0)):
-            b.callN(28, L)
+            if not o.get('gate2', 1):
+                b.callN(28, L)
             S('e', b.callN(29, L, G('K')))
     with b.if_(b.lt(G('e'), 0)):
         for j in range(0, 5):

@@ -51,19 +51,22 @@ fn main() {
     let rul = rul_bin();
 
     let json_rls = root.join("src/cap.rls");
+    let par_rls = root.join("src/cap_par.rls");
     let tape_rls = root.join("bench/baseline/json_tape.rls");
     let tape_cabi = root.join("bench/baseline/json_tape_cabi.rls");
-    for p in [&json_rls, &tape_rls, &tape_cabi] {
+    for p in [&json_rls, &par_rls, &tape_rls, &tape_cabi] {
         println!("cargo:rerun-if-changed={}", p.display());
     }
     println!("cargo:rerun-if-env-changed=RUL");
     println!("cargo:rerun-if-env-changed=SIMDJSON_DIR");
 
     build_shared(&rul, &out, "cap", &[json_rls]);
+    build_shared(&rul, &out, "cap_par", &[par_rls]);
     build_shared(&rul, &out, "ruljsontape", &[tape_rls, tape_cabi]);
 
     println!("cargo:rustc-link-search=native={}", out.display());
     println!("cargo:rustc-link-lib=dylib=cap");
+    println!("cargo:rustc-link-lib=dylib=cap_par");
     println!("cargo:rustc-link-lib=dylib=ruljsontape");
     println!("cargo:rustc-link-arg=-Wl,-rpath,{}", out.display());
 

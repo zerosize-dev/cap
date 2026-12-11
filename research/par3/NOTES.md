@@ -105,3 +105,11 @@ marine_ik: tie.  Idle window: wins the first 3 rounds by 3-5%, loses the rest by
 candidate (thread start/teardown, src munmap, join latency) is OS/runtime cost that A/B shows cannot be moved (only cut by the Rul runtime or a persistent worker pool, which a stateless C-ABI function cannot own).
 mesh: 0.78-0.87 GB/s vs 1.4 (0.6x), +5-10% over par2 only; fixed cost (~400 us) is 45% of its wall time, so it cannot win in this design.
 Net: the port gives +9-10% on canada and +3-5% on marine_ik/mesh over par2 (single-core speed + balance + patch); a marine_ik win needs a lower-overhead runtime path, not more tuning.
+
+## Density gate (adopted into src/cap_par.rls)
+Integration benchmark showed the default policy *losing* 2-3x vs sequential on string-dense docs (twitter, twitterescaped, update-center, gsoc, semanticscholar):
+their chunks mis-speculate string state, which stitch only detects after every worker finished, then the sequential parser runs again.
+Fix (`gate2=1`, default): func 28 (sampler) now also sums quotes and numeric separators (`,` + `.`) of the sampled words and runs *before* spawning;
+parallel only if `numeric > 2*quotes` and `numeric > 0.3 per sampled word`, else plain cap::parse (stack[2041] = -50).
+Bench-corpus routing: parallel = canada, marine_ik, mesh, mesh.pretty; sequential = everything else; zero abandoned attempts (was 5 of 11 big files).
+Forced chunk sizes (cs>0) bypass the gate, so the sweeps still exercise the parallel path.

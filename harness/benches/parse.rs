@@ -62,8 +62,8 @@ fn main() {
     let sj_name = "n/a".to_string();
 
     println!("corpus: {dir}  (median GB/s, {secs}s per cell; simdjson kernel: {sj_name})\n");
-    println!("| file | size | cap | json_tape (Rul stdlib) | simdjson (C++) | simd-json (Rust) | sonic-rs (Rust) | serde_json | cap / json_tape | cap / simdjson |");
-    println!("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+    println!("| file | size | cap | cap_par (multicore) | json_tape (Rul stdlib) | simdjson (C++) | simd-json (Rust) | sonic-rs (Rust) | serde_json | cap / json_tape | cap / simdjson | cap_par / simdjson |");
+    println!("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
     let fmt = |x: Option<f64>| x.map_or("—".to_string(), |v| format!("{v:.3}"));
     for name in FILES {
         let path = format!("{dir}/{name}");
@@ -84,6 +84,9 @@ fn main() {
             Err(e) => { eprintln!("{name}: cap rejected: {e:?}"); "✗" }
         };
         let cap = measure(n, budget, || parser.parse_padded(&padded).is_ok());
+        // cap_par: multicore export; default chunk policy (falls back to sequential on small docs).
+        let mut pp = Parser::new();
+        let par = measure(n, budget, || pp.parse_par_padded(&padded, 0).is_ok());
 
         let jt = if n <= JSON_TAPE_MAX_SRC {
             let mut jt = JsonTape::new(&data);
@@ -116,9 +119,9 @@ fn main() {
             _ => "—".into(),
         };
         println!(
-            "| {name} | {:.0} KB | {} {check} | {} | {} | {} | {} | {} | {} | {} |",
-            n as f64 / 1024.0, fmt(cap), fmt(jt), fmt(sjr), fmt(simd), fmt(sonic), fmt(serde),
-            ratio(cap, jt), ratio(cap, sjr)
+            "| {name} | {:.0} KB | {} {check} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
+            n as f64 / 1024.0, fmt(cap), fmt(par), fmt(jt), fmt(sjr), fmt(simd), fmt(sonic), fmt(serde),
+            ratio(cap, jt), ratio(cap, sjr), ratio(par, sjr)
         );
     }
 }

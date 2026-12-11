@@ -47,6 +47,19 @@ pub mod ffi {
             obj: i64,
             klen: i64,
         ) -> RulAbiResult;
+        /// src/cap_par.rls `cap::parse_par`: multicore parse of one document (cap TASK|DIVERGE|FFI).
+        /// Same buffers as `cap_parse`, plus the raw addresses of `src` and `tape` (workers copy
+        /// through libc memcpy).  `len_knob = len | forced_chunk_bytes << 32` (0 = default policy).
+        /// The tape must hold `2 * len + 1536` words for the parallel path (else it runs
+        /// sequentially).  Tapes and results are bit-identical to `cap_parse`.
+        pub fn cap_parse_par(
+            src: *const RulSlice,
+            stack: *mut RulSliceMut,
+            tape: *mut RulSliceMut,
+            len_knob: i64,
+            src_addr: i64,
+            tape_addr: i64,
+        ) -> RulAbiResult;
         /// Baseline: the Rul v1.2 stdlib `json_tape.rls` (json::parse) behind a thin C export.
         pub fn jt_parse(
             src: *mut RulSliceMut,
@@ -151,6 +164,8 @@ impl PaddedInput {
 /// Reusable parser state: the A2 depth stack and the A3 tape (no allocation per parse once warm).
 pub struct Parser {
     stack: Vec<u64>,
+    /// (route, reason) of the last `parse_par_padded`: route 0 = sequential, 1 = parallel, 2 = parallel attempt abandoned.
+    pub last_route: (u64, i64),
     tape: Vec<u64>,
 }
 
@@ -170,7 +185,7 @@ fn decode_err(v: i64) -> Error {
 
 impl Parser {
     pub fn new() -> Self {
-        Self { stack: vec![0; STACK_WORDS], tape: Vec::new() }
+        Self { stack: vec![0; STACK_WORDS], tape: Vec::new(), last_route: (0, 0) }
     }
 
     /// Make sure the tape can hold the worst case for `len` input bytes (2 words per byte).
@@ -194,6 +209,31 @@ impl Parser {
         }
         let v = r.bits as i64;
         if v >= 0 { Ok(v as usize) } else { Err(decode_err(v)) }
+    }
+
+    /// Multicore parse (`cap_parse_par`).  `chunk` forces the chunk size in bytes (testing
+    /// only; 0 = default size policy).  Returns the tape word count and whether the parallel
+    /// path ran (false: sequential by size policy or after a safety fallback).
+    pub fn parse_par_padded(&mut self, input: &PaddedInput, chunk: u32) -> Result<(usize, bool), Error> {
+        let need = 2 * input.len() + 2 + 4096;
+        if self.tape.len() < need {
+            self.tape.resize(need, 0);
+        }
+        let src = input.slice();
+        let mut stack = ffi::RulSliceMut { ptr: self.stack.as_mut_ptr().cast(), byte_len: self.stack.len() * 8 };
+        let mut tape = ffi::RulSliceMut { ptr: self.tape.as_mut_ptr().cast(), byte_len: self.tape.len() * 8 };
+        let knob = input.len() as i64 | (i64::from(chunk) << 32);
+        // SAFETY: as in parse_padded; the raw addresses describe the same live buffers.
+        let r = unsafe {
+            ffi::cap_parse_par(&src, &mut stack, &mut tape, knob, src.ptr as i64, self.tape.as_ptr() as i64)
+        };
+        if r.status != 0 {
+            return Err(Error::Abi(r.status));
+        }
+        let parallel = self.stack[2040] == 1;
+        self.last_route = (self.stack[2040], self.stack[2041] as i64);
+        let v = r.bits as i64;
+        if v >= 0 { Ok((v as usize, parallel)) } else { Err(decode_err(v)) }
     }
 
     pub fn parse<'a>(&'a mut self, input: &'a PaddedInput) -> Result<Tape<'a>, Error> {
