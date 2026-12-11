@@ -47,6 +47,43 @@ rul_abi_result_t cap_find_key(const rul_slice_t *src, const rul_slice_t *tape,
                               const rul_slice_t *key /* u8 */, int64_t obj, int64_t klen);
 ```
 
+### Multicore: `cap_parse_par` (`src/cap_par.rls`)
+
+`src/cap_par.rls` has the same parser plus a parallel driver. It is `cap TASK|DIVERGE|FFI`, not
+`cap NONE`. It builds as `libcap_par.so` and exports `cap_parse_par`. Its other exports are
+renamed `cap_par_seq`, `cap_par_unescape` and `cap_par_find_key`, so both libraries can be
+linked together. The tape it produces is bit-identical to `cap_parse`'s, and so are the
+result and the error codes.
+
+```c
+rul_abi_result_t cap_parse_par(const rul_slice_t *src, rul_slice_mut_t *stack /* >= 2048 words */,
+                               rul_slice_mut_t *tape  /* >= 2*len + 1536 words */,
+                               int64_t len_knob,      /* len | chunk << 32; chunk 0 = default policy */
+                               int64_t src_addr,      /* (int64_t)src->ptr  */
+                               int64_t tape_addr);    /* (int64_t)tape->ptr */
+```
+
+- **Pipeline**:
+  - A sampler estimates per-chunk cost.
+  - Up to three `TaskSpawn` workers parse fragments. A fragment may hold unmatched closers and
+    openers, and its string state is guessed and later verified by quote parity.
+  - The main thread stitches fragments, patches container links and moves worker tapes into
+    the caller's tape.
+  - Workers are share-nothing in Rul, so the bytes move through libc `memcpy`/`memmove`,
+    using the raw addresses passed in. libc `madvise` requests huge pages for the tape. No C
+    code parses anything.
+- **When it parallelizes**: only for docs ≥ 256 KiB that pass the density gate (numeric
+  separators > 2 × quotes in the sampled words). Every other doc takes the sequential parser
+  with no threads started. Any doubt (a mis-guessed string state, an error in any fragment,
+  a failed spawn) also falls back to the sequential parser, so errors and positions are
+  always those of `cap_parse`.
+- **Speed**: on number-dense docs it beats simdjson on canada (1.19× in the bench table,
+  6/6 interleaved rounds) and is about even on marine_ik. It loses on mesh (≈0.6×), whose
+  ~400 µs fixed thread cost is most of the runtime. See
+  [bench/RESULTS.md](bench/RESULTS.md).
+- **Chunk knob**: `chunk > 0` forces fixed chunk sizes and bypasses both the gate and the
+  size threshold; the tests use it.
+
 ### Tape (two u64 words per record)
 
 Word 0 holds the tag in bits 63:56, aux in bits 55:48 and a 48-bit value. Word 1 is the
@@ -113,6 +150,7 @@ Run `cargo test --release` in `harness/`:
 | `differential` | Random documents, byte mutations, numbers and serde round-trips against serde_json. `CAP_FUZZ_ITERS` sets the count (default 20 k per test; also run at 200 k). |
 | `access` | `cap_unescape` on every string of random, JSONTestSuite and corpus documents vs a reference decoder and serde_json; `cap_find_key` on every key (first-occurrence, prefix/extension near misses, escaped spellings, error codes, 300 k-member objects, 3 MB strings). |
 | `corpus` | Each `bench/data` file must equal serde_json at several alignments. |
+| `par` | `cap_parse_par` vs `cap_parse` (tape words or error): corpus ×3 with the default policy (canada must go parallel); forced chunk sizes 1…64 on all of JSONTestSuite and 7…4000 on a mixed document; 50 repeated runs on four big files to catch races. The research sweeps add more than 1.4 M runs with 0 mismatches (`research/par3/NOTES.md`). |
 
 ## Benchmark
 
@@ -134,6 +172,13 @@ Full table: [bench/RESULTS.md](bench/RESULTS.md).
 converts every number to i64/u64/f64, which json_tape does not, and it accepts inputs above
 json_tape's 512 KiB limit.
 
-**Against the native parsers:** cap runs at 0.15–0.35× simdjson C++, roughly 0.4–0.6× simd-json
-and sonic-rs, and 1.5–4× serde_json. Each `cap_parse` call also pays a fixed C-ABI entry cost of
-about 5 µs.
+**Against the native parsers:**
+- Single-core cap runs at 0.23–0.66× simdjson C++, 0.7–1.7× simd-json, 0.4–1.4× sonic-rs
+  and 1.4–9× serde_json.
+- Multicore `cap_parse_par` beats simdjson on canada.json (1.19×) and roughly ties it on
+  marine_ik.json.
+- Each call also pays a fixed C-ABI entry cost of about 5 µs.
+
+`research/` holds the speed research: per-track notes, generators and negative results.
+`research/BOUND.md` explains why string-heavy files stay below simdjson under the Rul 1.2 ISA:
+no byte-SIMD, no movemask/tzcnt/popcnt/clmul.
