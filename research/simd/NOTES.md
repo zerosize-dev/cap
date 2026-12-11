@@ -682,3 +682,35 @@ Tests:
   key, at random positions across 8-event groups): 0/4000 mismatches.
 - s122a (force scalar on s122): only apache gains clearly (0.85); the rest is noise
   or worse.
+
+## Round 13c (s124-s126): where the remaining citm/instruments time is
+
+**Per-file split (min of 3 same-process runs).** Phase 1 = ours phase-1-only (p1_123)
+vs SJ stage 1 (sjs1); stage 2 = total minus phase 1.
+
+| file | phase 1, ours/SJ | stage 2, ours/SJ |
+|---|---|---|
+| citm | 1.01 | 1.09 |
+| instruments | 1.04 | 1.08 |
+| twitter | 1.16 (UTF-8) | 1.15 |
+| twitterescaped | 1.77 (escape validation, which SJ leaves to stage 2) | 0.77 |
+| tree-pretty | 1.03 | 1.31 |
+
+**Number ablation (s123x stubs numbatch):**
+- citm drops 985k → 873k, below SJ's ~913k. citm's numbers cost ~115k, about
+  8 cycles each in the parser; 92% of them are 9-digit integers.
+- instruments drops ~150k → 130-142k, about 5 cycles per number.
+
+Results:
+- **s124 (negative):** an inline SWAR integer fast path in the scalar loop
+  (`x=rd^0x30..`, non-digit mask `((x+0x76..)|x)&0x80..`, 8-digit multiply
+  conversion, up to 16 digits, `delim` check).
+  - Correct, but citm is no faster.
+  - canada gets ~17% slower because floats fall back after the wasted work.
+- **s125 (small win):** numbers are tested before true/false/null in the scalar
+  dispatch, and an unknown atom fails at once.
+  - citm 1-2% faster.
+  - rel2 R=3: 0.928x SJ (s123 0.932 in the same runs).
+- **s126 (neutral):** branch-free ev3 2a. 2a stays at 35k on instruments.
+  - 2a is bound on port 5: three vpcompressb, one vpermi2b and two vpmovzx per
+    block.
