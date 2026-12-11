@@ -334,3 +334,33 @@ All other files are unchanged within noise. s75 passes vsuite, tcheck, edge, u8t
 - **Lesson:** per-number work in any form costs ~20 cycles/number on long floats. Beating that needs block-level
   number work: grammar checks as bitmask algebra over a 64-byte block, and one vpcompressb of all digits per block
   so that each number is a contiguous range of a compacted digit stream.
+
+### Escapes in the lane-parallel parser (s76-s79)
+Ablation found escape *validation* as the cost, not escape detection:
+- gsoc has 3908 of 6499 batches with a backslash.
+- Removing the escchk loop (s76n) took gsoc from 1.83M to 1.30M cycles.
+- A loop that only loads each escaped block and takes a movemask (s77a) still cost ~400k. So the cost was the
+  unpredictable per-lane branch inside the 8-lane loop, ~100 cycles per batch, not the arithmetic.
+
+Changes:
+- **s76, lane-parallel odd-run escapes.** A lane's carry-out does not depend on its carry-in unless all 64 bytes
+  are backslashes. So pass 1 (carry-in 0) gives every carry-out, they shift one lane over (mask << 1 | pe), and
+  pass 2 computes the escapes. All-backslash lanes fall back to the serial loop. Correct, neutral on its own.
+- **s77, escape validation inlined as masks.** One vpermb lookup gives "valid escape character" and "hex digit".
+  - `\u` needs hex at U<<1..4.
+  - The carry into the next block is h|h>>1|h>>2|h>>3 with h = U>>60.
+- **s78, no per-lane branch and no cross-block state.**
+  - `while(m)` over the lanes with escapes: one mispredict per batch.
+  - Hex digits that spill into the next block are checked in place (rare), so lanes are independent.
+- **s79, surrogate prefilter.** surr() runs only when some `\u` is followed by `d`/`D`, a low surrogate is
+  pending, or a `\u` sits at bit 63.
+
+Results (relative to simdjson, validating):
+
+| file | s75 | s79 |
+|---|---|---|
+| gsoc | 1.24 | 1.05 |
+| twitterescaped | 1.71 | 1.38-1.41 |
+| other files | | same within VM noise |
+
+All suites pass, plus surtest.py: 10,640 surrogate cases at every block offset, 0 mismatches vs s75.
