@@ -260,3 +260,77 @@ fallbacks run often, and batching itself costs twitter 15-40% even for plain
 s42 (s42bN). That last cost is a register-allocation effect of the nested loop,
 not lost overlap: batch size 2 costs as much as 16, and interleaving the
 per-block stage-1 work with the events (s61) does not recover it.
+
+## Round 7: where the cycles go, and the number lanes
+
+### The cost model holds; the batching penalty does not come from memory
+- s62 (stage 1 as a noinline batch function) is about the same as s60. s62s1, stage 1 alone, costs ~1.39x s42s1 on citm,
+  so validated stage 1 is now cheap. s62e (s62 with s42's event loop, no parity) is only ~50k cycles faster.
+- s63 (noinline event function) and s64 (flat loop, st1batch every 512 B) are both worse.
+- s42b{1,2,4,8,16}: batching blocks costs s42 12-15% on citm and 19-46% on twitter.
+  - s42m round-trips the masks through memory and is fine, so the penalty is not memory traffic.
+  - Spill counts do not explain it either. The cause is still unexplained.
+- s65, type-split event loops:
+  - Index-slot math: tape slot = t + 2*popcnt(bzhi(ev,i)); container count = (span>>1) - 1 - sum(child span>>1).
+  - Correct, about neutral.
+- s66, flatten then parse, with closing quotes in the index so string length = ix[1]-p-1: correct but slower.
+  - Phase 1 with the flatten costs 618k on citm vs s42s1's 280k.
+  - Phase 2 costs 686k, or 335k without numbers.
+- s67 (inline SWAR integer fast path, fastint.h) and s68 (queue the raw words, short8 without gathers):
+  both correct, neither gains in context.
+
+### Numbers dominate several files
+Fused s42 with numbers stubbed (s42nn), in cycles:
+
+| file | s42 | s42nn |
+|---|---|---|
+| citm | 894k | 676k |
+| twitter | 283k | 241k |
+| canada | 3.82M | 1.39M |
+
+Isolated cost (nbench, cycles/number): marine_ik 7.4, mesh 8.7, numbers 11.5, citm 13.5, twitter 13.8,
+canada ~20, mesh.pretty ~28. The floor, just touching each number and writing its tape slot, is 2-4 cycles/number.
+
+### mesh.pretty: leading zeros are not significant digits
+mesh.pretty has ~20k floats like `-0.0095913559198400004`. That has 20 raw digits but only 17 significant ones.
+numlong counted raw digits, so all of them went to strtod at ~100 cycles each.
+
+**long8 (long8.h): a vector lane for 8 numbers, tokens up to 31 bytes, any number of leading zeros.**
+1. The token after the sign is gathered as 4 qwords per lane.
+2. The dot is deleted by a masked one-byte funnel shift.
+3. The digit string is right-aligned into a 32-byte field (u0..u3) with a variable byte shift across qwords.
+   Leading zeros fall into u0, which must be all zero. Then value = c1*1e16 + c2*1e8 + c3, with c1 < 1000.
+4. Floats use a double-double conversion with FMA, with no 128-bit integer multiply:
+   - x = (Vh+Vl)*(PH[nf]+PL[nf]), where Vh = (double)V and Vl = V - (uint64)Vh is exact.
+   - p = Vh*Ph; e = fma(Vh,Ph,-p); c = fma(Vh,Pl,fma(Vl,Ph,e)); s = p+c; t = c-(s-p).
+   - The error is < 2^-103|x|. s is the correctly rounded result unless | |t| - ulp(s)/2 | <= 2^-98|s|,
+     or s is a power of two; those rare lanes go to the scalar path.
+   - The table is the exact double-double of 10^-k for k = 0..31, built with fractions (ddtab32.h).
+
+Dispatch (s74, ported to the validating s60 as s75):
+- short8 → med8 → long8 → strtod.
+- In LONGISH mode (canada-type batches), the scalar 2-word numlong runs first. Batches where more than a quarter
+  of tokens start with `0.` go straight to long8.
+
+Results, relative to simdjson (<1 = faster):
+
+| parser | mesh.pretty before | mesh.pretty after |
+|---|---|---|
+| s42 → s74 | 1.35 | 0.79 |
+| validating s60 → s75 | 1.46 | 0.90 |
+
+All other files are unchanged within noise. s75 passes vsuite, tcheck, edge, u8test and gfuzz (seeds 61 and 62).
+
+### Things that did not pay
+- **s69:** the double-double tail inside scalar numlong. canada goes 20.4 → 16.8 cycles/number in isolation, but
+  nothing gains in context.
+- **s42y:** 3-word fractions in scalar numlong. Fixes mesh.pretty but costs canada ~4 cycles/number.
+- **long8 on canada:** ~20 cycles/number, the same as scalar.
+  - llvm-mca shows ~370 instructions per 8 numbers, bound on ports 0 and 5.
+  - The qword-lane layout spends 4 ops for every byte-level step.
+  - long8t, with ymm loads plus a 4x8 transpose instead of gathers, is no better.
+- **numcx:** 2 numbers per zmm, vpcompressb the digits, vpexpandb them into a right-aligned 24-byte field.
+  - The vector part is elegant, but per-number scalar validation makes it ~187 instructions per pair. Worse.
+- **Lesson:** per-number work in any form costs ~20 cycles/number on long floats. Beating that needs block-level
+  number work: grammar checks as bitmask algebra over a 64-byte block, and one vpcompressb of all digits per block
+  so that each number is a contiguous range of a compacted digit stream.
