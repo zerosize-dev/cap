@@ -503,3 +503,67 @@ Details:
   class-table load adds latency, and container-heavy files get much slower.
 - **s102.** The 8-event groups hold one or two numbers each, so the per-group
   gathers and the divide waste most lanes. Compacting numbers (numbatch) is better.
+
+## Round 11 (s103-s110): fused landings, first validating build under simdjson
+
+**Where the gap was.** libSJS1.so (sjb/sjs1.cpp) runs only simdjson's icelake
+stage 1, through `dom_parser_implementation::stage1`. Cycles, simdjson stage 1
+against our phase 1:
+
+| file | simdjson stage 1 | our phase 1 |
+|---|---|---|
+| citm | 298k | 358k |
+| twitter | 119k | 168k |
+| random | 122k | 178k |
+| instruments | 35k | 45k |
+
+Our event phase is level with simdjson's stage 2 (minus its stage 1), or faster:
+apache, github and random win, citm and instruments lose. So stage 1 was the
+broad lever.
+
+**Ablation of phase 1** (sink-kept): with the three `land8` landings removed,
+phase 1 matches simdjson's stage 1 (citm 265-285k). The landings cost 74k on citm
+(20%), 30k on twitter and 18k on random. Each `land8` moves vector data to masks,
+does a scalar carry lookahead, moves the result back to a mask and applies a
+masked add.
+
+**s104: `land3` (new): three landings with one packed carry lookahead** (land3.h).
+- All three landings share the whitespace plane W. The propagate condition "lane
+  is all whitespace" depends only on W, so it is computed once.
+- Per landing: the generate bit is the carry out of `(X<<1)+W` (one
+  `vpternlogq 0xD4` of X<<1, W and the sum), OR the top bit of X, read with
+  `vpmovq2m` (port 0, not a port-5 compare).
+- The three 8-lane lookaheads are packed into one 64-bit add, in 9-bit groups at
+  offsets 0, 9 and 18. Bit 8 of each group receives the carry out and stops it, so
+  `C=(A+G+cin)^A^G` resolves all 24 lane carries at once.
+- The +1 corrections use one broadcast of C, then per landing a variable shift by
+  a lane index vector and `&1`. There is no mask round trip.
+- Phase 1 on citm drops from 363k to 331k.
+
+**Result (rel2.sh, 5 interleaved runs, geomean over 22 files): s104 = 0.988x SJ
+time** (s87 = 1.029 in the same runs). In other runs s104 measured 0.973, 0.991
+and 0.992. It is faster than SJ on 11 of 22 files.
+- **Faster than SJ:** apache 0.99, canada 0.97, gmaps-pretty 1.00, gsoc 0.89,
+  marine 0.72, mesh 0.68, mesh.pretty 0.86, numbers 0.65, semanticscholar 0.91,
+  twitterescaped 0.95, update-center 0.86.
+- **Still slower:** citm 1.33, instruments 1.28, repeat 1.31, tree-pretty 1.17,
+  twitter 1.17, twitter_api 1.17, random 1.08.
+
+Negative or neutral this round:
+- **s103:** vector accumulators for the NEVT/NCONT popcounts. Neutral.
+- **s105:** an integer lane (int8l.h, up to 15 digits, 2 gathers, no divide) in
+  front of med8. Mixed: the gathers and scatters keep a floor of ~8 cycles per
+  number.
+- **s106-s108:** a scalar SWAR integer (sint.h: `pshufb` right-align, then
+  maddubs/madd/packus/madd). In isolation it measures 11-14 cycles/number on
+  citm's integers. Removing its stores makes it slower (22), so the cost is a
+  memory-ordering effect, not the arithmetic. The full parser shows no gain.
+- **s109:** UTF-8 and escape blocks moved to noinline functions. Slightly worse.
+  The ablation gains seen earlier come from the work itself (high-byte masks,
+  HB stores), not from register pressure.
+- **s110:** classify `min(w,0x7F)` with no `~hib` mask, and detect high bytes once
+  per batch with a vector OR. Slightly worse: UTF-heavy files pay to recompute the
+  masks.
+- **NB:** 32 is worse; 128 is the same as 64.
+- **Noise:** separate processes differ by up to ±10% on phase-1 timings. Decide
+  only on same-process ratios over several runs.
