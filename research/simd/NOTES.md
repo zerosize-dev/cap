@@ -801,3 +801,33 @@ Results (3 same-process runs):
 - canada +2-3%.
 - edge, vsuite, gram, u8test and gfuzz 127/128 are clean, as are hand cases
   (leading zero, 16/17 digits, `-0`, `1.5`, `1e3`, `123x`).
+
+## Round 16 (s130-s134): instruments below simdjson
+
+- s130 (ev3i.h): inline gather-based short-int lane inside ev3 2b. Correct but
+  +7% on instruments (gathers are about 4.2 cycles each and run on p0/p5). Negative.
+- **s131 (ev3j.h): winner.** `numbatch_int` takes a `staged` flag. The scalar
+  path stages the 16-byte windows when it queues a number (staged=1). The ev3
+  path stages all NB windows in one tight loop just before the int lane
+  (staged=0). This lets the integer-only lane also run on ev3-mode documents.
+  Instruments goes from ev3 + the old numbatch to the vpermt2q int lane.
+- s132 (ev3k.h): a rank table replaces compress/expand in 2b. No gain.
+- s133 (ev3l.h): branchless isn/isc compaction plus a literal list. 2b got slower. Negative.
+- s134 (ev3n64.h): EP3/CQ3 stored as u64, so 2b loads them without cvt. Instruments
+  is level with s131, but canada and the geomean are worse, so it was not adopted.
+
+R=5 same-process rel2 (ratio of time vs simdjson; lower is better; full
+table in rel2_s131_s134.txt):
+
+| lib  | geomean | instruments | citm  | twitter |
+|------|---------|-------------|-------|---------|
+| s129 | 0.891   | 0.924       | 0.954 | 1.138   |
+| s131 | 0.880   | 0.880       | 0.956 | 1.103   |
+| s134 | 0.895   | 0.886       | 0.958 | 1.121   |
+
+**Instruments and citm are both below simdjson with s131.** Remaining above
+1.0: twitter*, random, repeat (strings and escapes dominate).
+
+s131 passed the full correctness suite: edge 0, vsuite clean, gram 1763/0,
+u8test, u8big and u8bound 0, surtest 0, gfuzz seeds 131-133 0/20000 each, and
+tcheck on bench, the simdjson examples and gen with 0 failures.
