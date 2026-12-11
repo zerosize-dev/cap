@@ -624,6 +624,25 @@ pub enum Opcode {
     FfiBuf = 0x91,
     /// Invoke a statically declared Section 5c foreign C ABI function (`in_a = (ffi_id: u16, arg0: u16)`, `in_b = (arg1: u16, arg2: u16)`, optional preceding `CallArg(proof=1)` for `arg3..=arg5`; requires [`CAP_FFI`]).
     FfiCall = 0x92,
+    /// Population count of an `I64` (`in_a = value_node`, `in_b = 0`; yields `0..=64`).
+    Popcnt = 0x93,
+    /// Trailing-zero count of an `I64` (`in_a = value_node`, `in_b = 0`; yields `0..=64`, `64` for `0`).
+    Tzcnt = 0x94,
+    /// Leading-zero count of an `I64` (`in_a = value_node`, `in_b = 0`; yields `0..=64`, `64` for `0`).
+    Lzcnt = 0x95,
+    /// Low 64 bits of the carry-less (GF(2)\[x\]) product of two `I64`s (`in_a`, `in_b` = value nodes).
+    Clmul = 0x96,
+    /// 64-byte equality bitmask over a declared region's raw bytes (`in_a = slot`,
+    /// `in_b = (byte_off_node: u16, byte_node: u16)`): bit `i` = `bytes[off + i] == (byte & 0xFF)`.
+    /// Traps (`AOT_EXIT_GATHER_OOB`) unless `0 <= off` and `off + 64 <= region byte length`.
+    ByteEqMask64 = 0x97,
+    /// 64-byte unsigned less-than bitmask (`in_a = slot`, `in_b = (byte_off_node, byte_node)`):
+    /// bit `i` = `bytes[off + i] < (byte & 0xFF)` (unsigned). Same bounds rule as [`Opcode::ByteEqMask64`].
+    ByteLtMask64 = 0x98,
+    /// 64-byte set-membership bitmask (`in_a = slot`, `in_b = (byte_off_node, set_node)`): bit `i` is set
+    /// when `bytes[off + i]` equals any of the 8 bytes of `set` (repeat a member to pad).
+    /// Same bounds rule as [`Opcode::ByteEqMask64`].
+    ByteSetMask64 = 0x99,
 }
 
 impl Opcode {
@@ -738,6 +757,13 @@ impl Opcode {
             0x90 => Ok(Self::SysCpuCount),
             0x91 => Ok(Self::FfiBuf),
             0x92 => Ok(Self::FfiCall),
+            0x93 => Ok(Self::Popcnt),
+            0x94 => Ok(Self::Tzcnt),
+            0x95 => Ok(Self::Lzcnt),
+            0x96 => Ok(Self::Clmul),
+            0x97 => Ok(Self::ByteEqMask64),
+            0x98 => Ok(Self::ByteLtMask64),
+            0x99 => Ok(Self::ByteSetMask64),
             other => Err(RulFormatError::UnknownOpcode(other)),
         }
     }
@@ -822,6 +848,13 @@ impl Opcode {
                 | Self::SysCpuCount
                 | Self::FfiBuf
                 | Self::FfiCall
+                | Self::Popcnt
+                | Self::Tzcnt
+                | Self::Lzcnt
+                | Self::Clmul
+                | Self::ByteEqMask64
+                | Self::ByteLtMask64
+                | Self::ByteSetMask64
         )
     }
 
@@ -829,6 +862,18 @@ impl Opcode {
     #[must_use]
     pub const fn is_ffi_op(self) -> bool {
         matches!(self, Self::FfiBuf | Self::FfiCall)
+    }
+
+    /// Returns `true` for the scalar bit-manipulation opcodes (`Popcnt`, `Tzcnt`, `Lzcnt`, `Clmul`).
+    #[must_use]
+    pub const fn is_bit_op(self) -> bool {
+        matches!(self, Self::Popcnt | Self::Tzcnt | Self::Lzcnt | Self::Clmul)
+    }
+
+    /// Returns `true` for the 64-byte region bitmask opcodes (`ByteEqMask64`, `ByteLtMask64`, `ByteSetMask64`).
+    #[must_use]
+    pub const fn is_byte_mask_op(self) -> bool {
+        matches!(self, Self::ByteEqMask64 | Self::ByteLtMask64 | Self::ByteSetMask64)
     }
 
     /// Returns `true` if this opcode belongs to the v0.8 bounded channel ISA (`0x85..=0x8A`, `0x8C`).

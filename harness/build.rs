@@ -3,24 +3,39 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-fn rul_bin() -> PathBuf {
+/// The Rul compiler: `$RUL` if set, else the vendored toolchain in `../vendor/rul`
+/// (built here on demand, in its own target dir, because cap uses its SIMD extensions).
+fn rul_bin(root: &Path) -> PathBuf {
     if let Some(p) = std::env::var_os("RUL") {
         return PathBuf::from(p);
     }
-    if let Some(path) = std::env::var_os("PATH") {
-        for dir in std::env::split_paths(&path) {
-            let cand = dir.join("rul");
-            if cand.is_file() {
-                return cand;
-            }
+    let vendor = root.join("vendor/rul");
+    println!("cargo:rerun-if-changed={}", vendor.join("src").display());
+    println!("cargo:rerun-if-changed={}", vendor.join("Cargo.toml").display());
+    let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    let mut cmd = Command::new(cargo);
+    cmd.arg("build")
+        .arg("--release")
+        .arg("--bin")
+        .arg("rul")
+        .arg("--manifest-path")
+        .arg(vendor.join("Cargo.toml"))
+        .env("CARGO_TARGET_DIR", vendor.join("target"));
+    // Do not leak this build's flags/profile/target into the nested toolchain build.
+    for (k, _) in std::env::vars_os() {
+        let k = k.to_string_lossy().into_owned();
+        if k == "RUSTFLAGS" || k == "CARGO_ENCODED_RUSTFLAGS" || k == "CARGO_BUILD_TARGET" || k == "CARGO_MAKEFLAGS"
+            || k.starts_with("CARGO_PROFILE_") || k == "RUSTC_WORKSPACE_WRAPPER"
+        {
+            cmd.env_remove(&k);
         }
     }
-    let home = std::env::var_os("HOME").expect("HOME");
-    PathBuf::from(home).join(".local/bin/rul")
+    run(&mut cmd);
+    vendor.join("target/release/rul")
 }
 
 fn run(cmd: &mut Command) {
-    let out = cmd.output().unwrap_or_else(|e| panic!("failed to run {cmd:?}: {e} (install Rul: https://rul-lang.org)"));
+    let out = cmd.output().unwrap_or_else(|e| panic!("failed to run {cmd:?}: {e} "));
     if !out.status.success() {
         panic!(
             "{cmd:?} failed:\n{}\n{}",
@@ -48,7 +63,7 @@ fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let root = manifest.parent().unwrap().to_path_buf();
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-    let rul = rul_bin();
+    let rul = rul_bin(&root);
 
     let json_rls = root.join("src/cap.rls");
     let par_rls = root.join("src/cap_par.rls");

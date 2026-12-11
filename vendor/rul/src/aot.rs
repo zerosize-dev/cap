@@ -1223,6 +1223,13 @@ pub(crate) fn analyze_columnar_program(program: &RulProgram) -> Result<ColumnarA
             | Opcode::RegionLen
             | Opcode::RegionLoad
             | Opcode::RegionStore
+            | Opcode::Popcnt
+            | Opcode::Tzcnt
+            | Opcode::Lzcnt
+            | Opcode::Clmul
+            | Opcode::ByteEqMask64
+            | Opcode::ByteLtMask64
+            | Opcode::ByteSetMask64
             | Opcode::RegionFree
             | Opcode::RegionLease
             | Opcode::RegionEndLease
@@ -1401,6 +1408,13 @@ pub(crate) fn analyze_columnar_program(program: &RulProgram) -> Result<ColumnarA
             | Opcode::RegionLen
             | Opcode::RegionLoad
             | Opcode::RegionStore
+            | Opcode::Popcnt
+            | Opcode::Tzcnt
+            | Opcode::Lzcnt
+            | Opcode::Clmul
+            | Opcode::ByteEqMask64
+            | Opcode::ByteLtMask64
+            | Opcode::ByteSetMask64
             | Opcode::RegionFree
             | Opcode::RegionLease
             | Opcode::RegionEndLease
@@ -10219,6 +10233,23 @@ pub(crate) fn sc_analyze_unit(
                     info.set_elem(ElemType::F64);
                 }
             }
+            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+                record_use(scratch, a_idx, idx);
+                if frame.opcode == Opcode::Clmul {
+                    record_use(scratch, b_idx, idx);
+                }
+                if let Some(info) = scratch.nodes.get_mut(idx) {
+                    info.set_elem(ElemType::I64);
+                }
+            }
+            Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 => {
+                let (off_node, val_node) = frame.decode_u16_pair();
+                record_use(scratch, off_node as usize, idx);
+                record_use(scratch, val_node as usize, idx);
+                if let Some(info) = scratch.nodes.get_mut(idx) {
+                    info.set_elem(ElemType::I64);
+                }
+            }
             Opcode::Fma => {
                 let (in_b, in_c) = frame.decode_fma_bc();
                 record_use(scratch, a_idx, idx);
@@ -13753,6 +13784,113 @@ fn sc_emit_unit(
                         emit_store_gpr_into_home(out, dst, dst_r, spill_base_slot);
                         scratch.set_home(idx, dst)?;
                     }
+                }
+                Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+                    if uc > 0 {
+                        let dst = direct_local_dst(unit_nodes, scratch, &local_home, idx)
+                            .unwrap_or_else(|| {
+                                if alloc.free_gpr_mask == 0
+                                    && can_use_transient_rax(
+                                        unit_nodes,
+                                        scratch,
+                                        idx,
+                                        ElemType::I64,
+                                        uc,
+                                        eff_lu,
+                                        spans_bar,
+                                    )
+                                {
+                                    ScHome::AliasGpr(REG_RAX)
+                                } else {
+                                    alloc.alloc_home(idx, ElemType::I64, eff_lu, spans_bar, scratch)
+                                }
+                            });
+                        emit_load_home_into_gpr(out, REG_RAX, home_a, spill_base_slot);
+                        match frame.opcode {
+                            // popcnt / tzcnt / lzcnt rax, rax
+                            Opcode::Popcnt => out.extend_from_slice(&[0xF3, 0x48, 0x0F, 0xB8, 0xC0]),
+                            Opcode::Tzcnt => out.extend_from_slice(&[0xF3, 0x48, 0x0F, 0xBC, 0xC0]),
+                            Opcode::Lzcnt => out.extend_from_slice(&[0xF3, 0x48, 0x0F, 0xBD, 0xC0]),
+                            _ => {
+                                emit_load_home_into_gpr(out, REG_R11, home_b, spill_base_slot);
+                                out.extend_from_slice(&[
+                                    0x66, 0x48, 0x0F, 0x6E, 0xC0, // movq xmm0, rax
+                                    0x66, 0x49, 0x0F, 0x6E, 0xCB, // movq xmm1, r11
+                                    0x66, 0x0F, 0x3A, 0x44, 0xC1, 0x00, // pclmulqdq xmm0, xmm1, 0
+                                    0x66, 0x48, 0x0F, 0x7E, 0xC0, // movq rax, xmm0
+                                ]);
+                            }
+                        }
+                        emit_store_gpr_into_home(out, dst, REG_RAX, spill_base_slot);
+                        scratch.set_home(idx, dst)?;
+                    }
+                }
+                Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 => {
+                    let slot = frame.in_a as usize;
+                    let decl = regions
+                        .get(slot)
+                        .and_then(|d| *d)
+                        .ok_or(AotError::UnsupportedGraph("undeclared byte-mask region slot"))?;
+                    let (off_node, val_node) = frame.decode_u16_pair();
+                    let off_home = scratch.get_home(off_node as usize, unit_nodes);
+                    let val_home = scratch.get_home(val_node as usize, unit_nodes);
+                    let dst = if uc > 0 {
+                        direct_local_dst(unit_nodes, scratch, &local_home, idx).unwrap_or_else(
+                            || {
+                                if alloc.free_gpr_mask == 0
+                                    && can_use_transient_rax(
+                                        unit_nodes,
+                                        scratch,
+                                        idx,
+                                        ElemType::I64,
+                                        uc,
+                                        eff_lu,
+                                        spans_bar,
+                                    )
+                                {
+                                    ScHome::AliasGpr(REG_RAX)
+                                } else {
+                                    alloc.alloc_home(idx, ElemType::I64, eff_lu, spans_bar, scratch)
+                                }
+                            },
+                        )
+                    } else {
+                        ScHome::None
+                    };
+                    // r11 = region length in bytes; rax = byte offset.
+                    emit_load_reg_r15(out, REG_R11, sc_region_off(slot, 8));
+                    match decl.elem.region_elem_bytes() {
+                        8 => out.extend_from_slice(&[0x49, 0xC1, 0xE3, 0x03]), // shl r11, 3
+                        _ => {}
+                    }
+                    emit_load_home_into_gpr(out, REG_RAX, off_home, spill_base_slot);
+                    // Trap unless 0 <= off && off + 64 <= len_bytes (unsigned compares).
+                    let mut emit_oob_jcc = |out: &mut Vec<u8>, bad_cc: u8| {
+                        if func_mode {
+                            out.extend_from_slice(&[0x0F, 0x80 | bad_cc, 0, 0, 0, 0]);
+                            patches
+                                .stub_patches
+                                .push((out.len() - 4, RuntimeStubKind::ExitOob71));
+                        } else {
+                            let mut exit_seq = Vec::new();
+                            emit_sys_exit(&mut exit_seq, AOT_EXIT_GATHER_OOB as u32);
+                            out.push(0x70 | (bad_cc ^ 1));
+                            out.push(u8::try_from(exit_seq.len()).unwrap_or(0));
+                            out.extend_from_slice(&exit_seq);
+                        }
+                    };
+                    out.extend_from_slice(&[0x49, 0x83, 0xEB, 0x40]); // sub r11, 64
+                    emit_oob_jcc(out, 0x2); // jb -> len_bytes < 64
+                    out.extend_from_slice(&[0x4C, 0x39, 0xD8]); // cmp rax, r11
+                    emit_oob_jcc(out, 0x7); // ja -> off > len_bytes - 64 (or negative)
+                    // r11 = &region[off]
+                    emit_load_reg_r15(out, REG_R11, sc_region_off(slot, 0));
+                    out.extend_from_slice(&[0x49, 0x01, 0xC3]); // add r11, rax
+                    if uc > 0 {
+                        emit_byte_mask64_avx2(out, frame.opcode, val_home, spill_base_slot);
+                        emit_store_gpr_into_home(out, dst, REG_RAX, spill_base_slot);
+                    }
+                    scratch.set_home(idx, dst)?;
                 }
                 Opcode::RegionLoad => {
                     let slot = frame.in_a as usize;
@@ -17939,6 +18077,13 @@ fn emit_x86_64_machine_code(
                 | Opcode::RegionLen
                 | Opcode::RegionLoad
                 | Opcode::RegionStore
+                | Opcode::Popcnt
+                | Opcode::Tzcnt
+                | Opcode::Lzcnt
+                | Opcode::Clmul
+                | Opcode::ByteEqMask64
+                | Opcode::ByteLtMask64
+                | Opcode::ByteSetMask64
                 | Opcode::RegionFree
                 | Opcode::RegionLease
                 | Opcode::RegionEndLease
@@ -18335,6 +18480,13 @@ fn emit_x86_64_machine_code(
                 | Opcode::RegionLen
                 | Opcode::RegionLoad
                 | Opcode::RegionStore
+                | Opcode::Popcnt
+                | Opcode::Tzcnt
+                | Opcode::Lzcnt
+                | Opcode::Clmul
+                | Opcode::ByteEqMask64
+                | Opcode::ByteLtMask64
+                | Opcode::ByteSetMask64
                 | Opcode::RegionFree
                 | Opcode::RegionLease
                 | Opcode::RegionEndLease
@@ -18762,6 +18914,13 @@ fn emit_x86_64_machine_code(
             | Opcode::RegionLen
             | Opcode::RegionLoad
             | Opcode::RegionStore
+            | Opcode::Popcnt
+            | Opcode::Tzcnt
+            | Opcode::Lzcnt
+            | Opcode::Clmul
+            | Opcode::ByteEqMask64
+            | Opcode::ByteLtMask64
+            | Opcode::ByteSetMask64
             | Opcode::RegionFree
             | Opcode::RegionLease
             | Opcode::RegionEndLease
@@ -19883,6 +20042,108 @@ fn win64_finalize_helpers(
     }
 
     Ok((iat, data))
+}
+
+/// Emits the AVX2 body of `ByteEqMask64` / `ByteLtMask64` / `ByteSetMask64`.
+///
+/// Entry: `r11` = address of the 64-byte window (already bounds-checked). The operand byte / set is
+/// loaded from `val_home`. Exit: `rax` = 64-bit mask. Clobbers `r11`, `ymm0`, `ymm1` (scratch), and
+/// ends with `vzeroupper` (structured code keeps no 256-bit values live across nodes).
+fn emit_byte_mask64_avx2(out: &mut Vec<u8>, opcode: Opcode, val_home: ScHome, spill_base_slot: u32) {
+    const BCAST_EAX: [u8; 9] = [
+        0xC5, 0xF9, 0x6E, 0xC0, // vmovd xmm0, eax
+        0xC4, 0xE2, 0x7D, 0x78, 0xC0, // vpbroadcastb ymm0, xmm0
+    ];
+    const MERGE_HALVES: [u8; 14] = [
+        0xC5, 0x7D, 0xD7, 0xD9, // vpmovmskb r11d, ymm1
+        0x49, 0xC1, 0xE3, 0x20, // shl r11, 32
+        0x4C, 0x09, 0xD8, // or rax, r11
+        0xC5, 0xF8, 0x77, // vzeroupper
+    ];
+    match opcode {
+        Opcode::ByteEqMask64 => {
+            emit_load_home_into_gpr(out, REG_RAX, val_home, spill_base_slot);
+            out.extend_from_slice(&BCAST_EAX);
+            out.extend_from_slice(&[
+                0xC4, 0xC1, 0x7D, 0x74, 0x0B, // vpcmpeqb ymm1, ymm0, [r11]
+                0xC5, 0xFD, 0xD7, 0xC1, // vpmovmskb eax, ymm1
+                0xC4, 0xC1, 0x7D, 0x74, 0x4B, 0x20, // vpcmpeqb ymm1, ymm0, [r11+32]
+            ]);
+            out.extend_from_slice(&MERGE_HALVES);
+        }
+        Opcode::ByteLtMask64 => {
+            emit_load_home_into_gpr(out, REG_RAX, val_home, spill_base_slot);
+            let mut body = Vec::with_capacity(64);
+            body.extend_from_slice(&[0xFF, 0xC8]); // dec eax  (bytes < c  <=>  bytes == min(bytes, c - 1))
+            body.extend_from_slice(&BCAST_EAX);
+            body.extend_from_slice(&[
+                0xC4, 0xC1, 0x7D, 0xDA, 0x0B, // vpminub ymm1, ymm0, [r11]
+                0xC4, 0xC1, 0x75, 0x74, 0x0B, // vpcmpeqb ymm1, ymm1, [r11]
+                0xC5, 0xFD, 0xD7, 0xC1, // vpmovmskb eax, ymm1
+                0xC4, 0xC1, 0x7D, 0xDA, 0x4B, 0x20, // vpminub ymm1, ymm0, [r11+32]
+                0xC4, 0xC1, 0x75, 0x74, 0x4B, 0x20, // vpcmpeqb ymm1, ymm1, [r11+32]
+            ]);
+            body.extend_from_slice(&MERGE_HALVES);
+            body.extend_from_slice(&[0xEB, 0x02]); // jmp over the zero path
+            out.extend_from_slice(&[0x0F, 0xB6, 0xC0]); // movzx eax, al
+            out.extend_from_slice(&[0x85, 0xC0]); // test eax, eax
+            out.push(0x74); // jz zero  (c == 0: no byte is below it)
+            out.push(u8::try_from(body.len()).unwrap_or(0));
+            out.extend_from_slice(&body);
+            out.extend_from_slice(&[0x31, 0xC0]); // zero: xor eax, eax
+        }
+        _ => {
+            // Set membership: OR of per-byte equality masks, one 32-byte half at a time.
+            let consts: Option<Vec<u8>> = if let ScHome::ConstI64(v) = val_home {
+                let mut u: Vec<u8> = Vec::with_capacity(8);
+                for b in v.to_le_bytes() {
+                    if !u.contains(&b) {
+                        u.push(b);
+                    }
+                }
+                Some(u)
+            } else if let ScHome::ConstU8(b) = val_home {
+                Some(vec![b, 0])
+            } else {
+                None
+            };
+            if consts.is_none() {
+                emit_load_home_into_gpr(out, REG_RAX, val_home, spill_base_slot);
+            }
+            out.push(0x51); // push rcx
+            for half in 0..2u8 {
+                out.extend_from_slice(&[0xC5, 0xF1, 0xEF, 0xC9]); // vpxor xmm1, xmm1, xmm1
+                let n = consts.as_ref().map_or(8, Vec::len);
+                for k in 0..n {
+                    if let Some(c) = consts.as_ref() {
+                        out.push(0xB8); // mov eax, imm32
+                        out.extend_from_slice(&u32::from(c[k]).to_le_bytes());
+                    }
+                    out.extend_from_slice(&BCAST_EAX);
+                    if half == 0 {
+                        out.extend_from_slice(&[0xC4, 0xC1, 0x7D, 0x74, 0x03]); // vpcmpeqb ymm0, ymm0, [r11]
+                    } else {
+                        out.extend_from_slice(&[0xC4, 0xC1, 0x7D, 0x74, 0x43, 0x20]); // vpcmpeqb ymm0, ymm0, [r11+32]
+                    }
+                    out.extend_from_slice(&[0xC5, 0xF5, 0xEB, 0xC8]); // vpor ymm1, ymm1, ymm0
+                    if consts.is_none() {
+                        out.extend_from_slice(&[0x48, 0xC1, 0xC8, 0x08]); // ror rax, 8 (8 rotations restore rax)
+                    }
+                }
+                if half == 0 {
+                    out.extend_from_slice(&[0xC5, 0xFD, 0xD7, 0xC9]); // vpmovmskb ecx, ymm1
+                } else {
+                    out.extend_from_slice(&[0xC5, 0xFD, 0xD7, 0xC1]); // vpmovmskb eax, ymm1
+                }
+            }
+            out.extend_from_slice(&[
+                0x48, 0xC1, 0xE0, 0x20, // shl rax, 32
+                0x48, 0x09, 0xC8, // or rax, rcx
+                0x59, // pop rcx
+                0xC5, 0xF8, 0x77, // vzeroupper
+            ]);
+        }
+    }
 }
 
 fn emit_sys_exit(code: &mut Vec<u8>, status: u32) {
@@ -22701,13 +22962,26 @@ fn compute_live_nodes(program: &RulProgram) -> Vec<bool> {
                     *b = true;
                 }
             }
-            Opcode::RegionStore => {
+            Opcode::RegionStore
+            | Opcode::ByteEqMask64
+            | Opcode::ByteLtMask64
+            | Opcode::ByteSetMask64 => {
                 let (idx_node, val_node) = frame.decode_u16_pair();
                 if let Some(a) = live.get_mut(idx_node as usize) {
                     *a = true;
                 }
                 if let Some(b) = live.get_mut(val_node as usize) {
                     *b = true;
+                }
+            }
+            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+                if let Some(a) = live.get_mut(frame.in_a as usize) {
+                    *a = true;
+                }
+                if frame.opcode == Opcode::Clmul {
+                    if let Some(b) = live.get_mut(frame.in_b as usize) {
+                        *b = true;
+                    }
                 }
             }
             Opcode::RegionColumn => {

@@ -459,7 +459,7 @@ pub fn disassemble_rl(program: &RulProgram) -> String {
         } else if frame.opcode == Opcode::Fma {
             let (b, c) = frame.decode_fma_bc();
             format!("in_a={}, in_b={b}, in_c={c}", frame.in_a)
-        } else if frame.opcode == Opcode::RegionStore {
+        } else if matches!(frame.opcode, Opcode::RegionStore | Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64) {
             let (idx_node, val_node) = frame.decode_u16_pair();
             format!("slot={}, idx={idx_node}, val={val_node}", frame.in_a)
         } else if frame.opcode == Opcode::RegionColumn {
@@ -1060,7 +1060,7 @@ pub fn program_to_rls(program: &RulProgram) -> String {
                 "node $n{idx} = {op_str} {lane_str} fg={} pol={pol_str} proof={} tok={tok_str} a={a_ref} b={b_ref} c={c_ref}",
                 frame.schedule.fusion_group, frame.proof_idx
             );
-        } else if frame.opcode == Opcode::RegionStore {
+        } else if matches!(frame.opcode, Opcode::RegionStore | Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64) {
             let (idx_node, val_node) = frame.decode_u16_pair();
             let b_ref = format_node_ref(
                 current_func_start,
@@ -2716,6 +2716,9 @@ fn parse_node_line<'a>(
                     | Opcode::RegionLen
                     | Opcode::RegionLoad
                     | Opcode::RegionStore
+                    | Opcode::ByteEqMask64
+                    | Opcode::ByteLtMask64
+                    | Opcode::ByteSetMask64
                     | Opcode::RegionFree
                     | Opcode::RegionLease
                     | Opcode::RegionEndLease
@@ -2749,7 +2752,14 @@ fn parse_node_line<'a>(
             0
         };
 
-        let in_b = if matches!(opcode, Opcode::Fma | Opcode::RegionStore) {
+        let in_b = if matches!(
+            opcode,
+            Opcode::Fma
+                | Opcode::RegionStore
+                | Opcode::ByteEqMask64
+                | Opcode::ByteLtMask64
+                | Opcode::ByteSetMask64
+        ) {
             if raw_a.is_none() {
                 return Err(RlsError::LineParse {
                     line: line_no,
@@ -3954,6 +3964,13 @@ fn format_opcode(op: Opcode) -> &'static str {
         Opcode::SysCpuCount => "SysCpuCount",
         Opcode::FfiBuf => "FfiBuf",
         Opcode::FfiCall => "FfiCall",
+        Opcode::Popcnt => "Popcnt",
+        Opcode::Tzcnt => "Tzcnt",
+        Opcode::Lzcnt => "Lzcnt",
+        Opcode::Clmul => "Clmul",
+        Opcode::ByteEqMask64 => "ByteEqMask64",
+        Opcode::ByteLtMask64 => "ByteLtMask64",
+        Opcode::ByteSetMask64 => "ByteSetMask64",
     }
 }
 
@@ -4086,6 +4103,13 @@ fn parse_opcode(line_no: usize, raw: &str) -> Result<Opcode, RlsError> {
         "SysCpuCount" => Opcode::SysCpuCount,
         "FfiBuf" => Opcode::FfiBuf,
         "FfiCall" => Opcode::FfiCall,
+        "Popcnt" => Opcode::Popcnt,
+        "Tzcnt" => Opcode::Tzcnt,
+        "Lzcnt" => Opcode::Lzcnt,
+        "Clmul" => Opcode::Clmul,
+        "ByteEqMask64" => Opcode::ByteEqMask64,
+        "ByteLtMask64" => Opcode::ByteLtMask64,
+        "ByteSetMask64" => Opcode::ByteSetMask64,
         _ => {
             return Err(RlsError::LineParse {
                 line: line_no,
@@ -4191,6 +4215,9 @@ fn format_node_ref(
                 | Opcode::ReduceMax
                 | Opcode::ReduceMin
                 | Opcode::MaskNot
+                | Opcode::Popcnt
+                | Opcode::Tzcnt
+                | Opcode::Lzcnt
                 | Opcode::Cast
                 | Opcode::RingEnqueue
                 | Opcode::AssertContract

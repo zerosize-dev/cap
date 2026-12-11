@@ -4208,6 +4208,9 @@ fn check_active_func_frame(
             | Opcode::RegionGrow
             | Opcode::RegionLoad
             | Opcode::RegionStore
+            | Opcode::ByteEqMask64
+            | Opcode::ByteLtMask64
+            | Opcode::ByteSetMask64
             | Opcode::RegionFree
             | Opcode::RegionLease
             | Opcode::RegionEndLease
@@ -4623,7 +4626,14 @@ pub(crate) fn check_opcode_capability_gate(
         | Opcode::RegionMove
         | Opcode::RegionDrop
         | Opcode::RegionColumn
-        | Opcode::RegionColumnStore => Ok(()),
+        | Opcode::RegionColumnStore
+        | Opcode::Popcnt
+        | Opcode::Tzcnt
+        | Opcode::Lzcnt
+        | Opcode::Clmul
+        | Opcode::ByteEqMask64
+        | Opcode::ByteLtMask64
+        | Opcode::ByteSetMask64 => Ok(()),
         // Hardware NIC ring enqueue requires CAP_NET_RING
         Opcode::RingEnqueue => {
             if (capability_mask & CAP_NET_RING) == 0 {
@@ -6603,6 +6613,51 @@ fn verify_node_semantics(
                 });
             }
             check_region_read(node_idx, decl.slot, state)?;
+            Ok(NodeMeta::value(ValueShape::Scalar, ElemType::I64, None))
+        }
+        Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+            require_pure_token(node_idx, frame)?;
+            if frame.proof_idx != 0 {
+                return Err(VerifyDiagnostic {
+                    node_idx,
+                    kind: VerifyErrorKind::InvalidControlFlow(
+                        "bit-manipulation opcode requires proof_idx == 0",
+                    ),
+                });
+            }
+            verify_i64_scalar_operand(node_idx, frame.in_a, metas, state)?;
+            if frame.opcode == Opcode::Clmul {
+                verify_i64_scalar_operand(node_idx, frame.in_b, metas, state)?;
+            }
+            verify_i64_scalar_lane(node_idx, frame)?;
+            Ok(NodeMeta {
+                shape: ValueShape::Scalar,
+                elem: ElemType::I64,
+                origin_arena: None,
+                is_void: false,
+                const_i64: None,
+                nonneg_upper_bound: if frame.opcode == Opcode::Clmul { None } else { Some(64) },
+                ffi_buf: None,
+            })
+        }
+        Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 => {
+            require_pure_token(node_idx, frame)?;
+            if frame.proof_idx != 0 {
+                return Err(VerifyDiagnostic {
+                    node_idx,
+                    kind: VerifyErrorKind::InvalidControlFlow(
+                        "byte-mask opcode is always runtime bounds-checked and requires proof_idx == 0",
+                    ),
+                });
+            }
+            let decl = lookup_region_decl(node_idx, frame.in_a, &state.regions)?;
+            check_region_in_footprint(node_idx, decl.slot, state)?;
+            let (off_node, val_node) = frame.decode_u16_pair();
+            verify_i64_scalar_operand(node_idx, off_node, metas, state)?;
+            verify_i64_scalar_operand(node_idx, val_node, metas, state)?;
+            verify_i64_scalar_lane(node_idx, frame)?;
+            check_region_read(node_idx, decl.slot, state)?;
+            state.has_unproven_region_access = true;
             Ok(NodeMeta::value(ValueShape::Scalar, ElemType::I64, None))
         }
         Opcode::RegionLoad => {
@@ -10714,4 +10769,56 @@ fn verify_node_semantics(
             Ok(NodeMeta::value(ValueShape::Scalar, expected_ret_elem, None))
         }
     }
+}
+
+/// Requires `node` to be a prior `I64` scalar value (bit-manipulation and byte-mask operands).
+fn verify_i64_scalar_operand(
+    node_idx: u32,
+    node: u32,
+    metas: &[NodeMeta],
+    state: &VerifierState,
+) -> Result<(), VerifyDiagnostic> {
+    let meta = get_prior_meta(node_idx, node, metas, state)?;
+    if meta.elem != ElemType::I64 {
+        return Err(VerifyDiagnostic {
+            node_idx,
+            kind: VerifyErrorKind::ElementTypeMismatch {
+                expected: ElemType::I64,
+                actual: meta.elem,
+            },
+        });
+    }
+    if meta.shape != ValueShape::Scalar {
+        return Err(VerifyDiagnostic {
+            node_idx,
+            kind: VerifyErrorKind::ShapeMismatch {
+                left: ValueShape::Scalar,
+                right: meta.shape,
+            },
+        });
+    }
+    Ok(())
+}
+
+/// Requires the node's own type lane to be scalar `i64x1`.
+fn verify_i64_scalar_lane(node_idx: u32, frame: &NodeFrame) -> Result<(), VerifyDiagnostic> {
+    if frame.type_lane.elem != ElemType::I64 {
+        return Err(VerifyDiagnostic {
+            node_idx,
+            kind: VerifyErrorKind::ElementTypeMismatch {
+                expected: ElemType::I64,
+                actual: frame.type_lane.elem,
+            },
+        });
+    }
+    if frame.type_lane.width != SimdWidth::Scalar {
+        return Err(VerifyDiagnostic {
+            node_idx,
+            kind: VerifyErrorKind::ShapeMismatch {
+                left: ValueShape::Scalar,
+                right: ValueShape::Column(0),
+            },
+        });
+    }
+    Ok(())
 }

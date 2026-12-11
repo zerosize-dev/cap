@@ -1,0 +1,60 @@
+cap NONE
+
+export region t.src 0
+export region t.arg 1
+export region t.out 2
+export func t::run 0
+c_export 0 func=0 sym="t_run" params=buf_ro(0),buf_mut(1),buf_mut(2),i64 ret=i64
+
+proof 1 rule=region_decl target=0 lo=0 hi=33554432 witness=i64:plain
+proof 2 rule=region_decl target=1 lo=0 hi=33554432 witness=i64:plain
+proof 3 rule=region_decl target=2 lo=0 hi=33554432 witness=i64:plain
+proof 4 rule=func_sig target=0 lo=1 hi=i64 witness=i64
+proof 5 rule=func_region_effect func=0 slot=0 pre=leased post=leased
+proof 6 rule=func_region_effect func=0 slot=1 pre=owned post=owned
+proof 7 rule=func_region_effect func=0 slot=2 pre=owned post=owned
+
+node $fn = Func i64x1 a=0 b=0
+node $c0 = ConstI64 i64x1 const_i64=0
+node $c1 = ConstI64 i64x1 const_i64=1
+node $c2 = ConstI64 i64x1 const_i64=2
+node $c3 = ConstI64 i64x1 const_i64=3
+node $c4 = ConstI64 i64x1 const_i64=4
+node $c5 = ConstI64 i64x1 const_i64=5
+node $c6 = ConstI64 i64x1 const_i64=6
+node $c7 = ConstI64 i64x1 const_i64=7
+node $c8 = ConstI64 i64x1 const_i64=8
+node $c9 = ConstI64 i64x1 const_i64=9
+node $c10 = ConstI64 i64x1 const_i64=10
+node $kset = ConstI64 i64x1 const_i64=2459547140094319148
+node $kq = ConstI64 i64x1 const_i64=34
+node $off = RegionLoad i64x1 a=1 b=$c0
+node $val = RegionLoad i64x1 a=1 b=$c1
+node $a = RegionLoad i64x1 a=1 b=$c2
+node $b = RegionLoad i64x1 a=1 b=$c3
+node $m_eq = ByteEqMask64 i64x1 a=0 b=$off c=$val
+node $s0 = RegionStore i64x1 a=2 b=$c0 c=$m_eq
+node $m_lt = ByteLtMask64 i64x1 a=0 b=$off c=$val
+node $s1 = RegionStore i64x1 a=2 b=$c1 c=$m_lt
+node $m_set = ByteSetMask64 i64x1 a=0 b=$off c=$val
+node $s2 = RegionStore i64x1 a=2 b=$c2 c=$m_set
+node $pc = Popcnt i64x1 a=$a b=0
+node $s3 = RegionStore i64x1 a=2 b=$c3 c=$pc
+node $tz = Tzcnt i64x1 a=$a b=0
+node $s4 = RegionStore i64x1 a=2 b=$c4 c=$tz
+node $lz = Lzcnt i64x1 a=$a b=0
+node $s5 = RegionStore i64x1 a=2 b=$c5 c=$lz
+node $cl = Clmul i64x1 a=$a b=$b
+node $s6 = RegionStore i64x1 a=2 b=$c6 c=$cl
+node $m_kset = ByteSetMask64 i64x1 a=0 b=$off c=$kset
+node $s7 = RegionStore i64x1 a=2 b=$c7 c=$m_kset
+node $m_kq = ByteEqMask64 i64x1 a=0 b=$off c=$kq
+node $s8 = RegionStore i64x1 a=2 b=$c8 c=$m_kq
+node $m_klt = ByteLtMask64 i64x1 a=0 b=$off c=$kq
+node $s9 = RegionStore i64x1 a=2 b=$c9 c=$m_klt
+node $sum = Add i64x1 a=$m_eq b=$m_set
+node $mix = BitXor i64x1 a=$sum b=$cl
+node $s10 = RegionStore i64x1 a=2 b=$c10 c=$mix
+node $end = End i64x1 a=$c0 b=1
+
+output $fn

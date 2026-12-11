@@ -679,13 +679,26 @@ pub fn compute_live_nodes(program: &RulProgram) -> Vec<bool> {
                     *b = true;
                 }
             }
-            Opcode::RegionStore => {
+            Opcode::RegionStore
+            | Opcode::ByteEqMask64
+            | Opcode::ByteLtMask64
+            | Opcode::ByteSetMask64 => {
                 let (idx_node, val_node) = frame.decode_u16_pair();
                 if let Some(a) = live.get_mut(idx_node as usize) {
                     *a = true;
                 }
                 if let Some(b) = live.get_mut(val_node as usize) {
                     *b = true;
+                }
+            }
+            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+                if let Some(a) = live.get_mut(frame.in_a as usize) {
+                    *a = true;
+                }
+                if frame.opcode == Opcode::Clmul {
+                    if let Some(b) = live.get_mut(frame.in_b as usize) {
+                        *b = true;
+                    }
                 }
             }
             Opcode::RegionColumn => {
@@ -4077,6 +4090,72 @@ enum RegionStorage {
 }
 
 impl RegionStorage {
+    /// Raw little-endian byte `i` of the region's storage (`None` past the end).
+    fn raw_byte(&self, i: usize) -> Option<u8> {
+        match self {
+            Self::U8(v) => v.get(i).copied(),
+            Self::I64(v) => v.get(i / 8).map(|w| w.to_le_bytes()[i % 8]),
+            Self::F64(v) => v.get(i / 8).map(|w| w.to_bits().to_le_bytes()[i % 8]),
+            Self::BoolMask(v) => v.get(i).map(|&b| u8::from(b)),
+        }
+    }
+
+    /// Region length in raw bytes.
+    fn byte_len(&self) -> usize {
+        match self {
+            Self::U8(v) => v.len(),
+            Self::I64(v) => v.len() * 8,
+            Self::F64(v) => v.len() * 8,
+            Self::BoolMask(v) => v.len(),
+        }
+    }
+}
+
+/// Reference semantics of `Popcnt`/`Tzcnt`/`Lzcnt`/`Clmul`.
+#[expect(clippy::cast_possible_wrap, clippy::cast_sign_loss, reason = "bit-pattern reinterpretation")]
+fn eval_bit_op(opcode: Opcode, a: i64, b: i64) -> i64 {
+    let (x, y) = (a as u64, b as u64);
+    match opcode {
+        Opcode::Popcnt => i64::from(x.count_ones()),
+        Opcode::Tzcnt => i64::from(x.trailing_zeros()),
+        Opcode::Lzcnt => i64::from(x.leading_zeros()),
+        _ => {
+            let mut r = 0u64;
+            for i in 0..64 {
+                if (y >> i) & 1 == 1 {
+                    r ^= x << i;
+                }
+            }
+            r as i64
+        }
+    }
+}
+
+/// Reference semantics of `ByteEqMask64`/`ByteLtMask64`/`ByteSetMask64` (`None` = out of bounds).
+#[expect(clippy::cast_possible_wrap, clippy::cast_sign_loss, reason = "bit-pattern reinterpretation")]
+fn eval_byte_mask(opcode: Opcode, storage: &RegionStorage, off: i64, val: i64) -> Option<i64> {
+    let off = usize::try_from(off).ok()?;
+    if off.checked_add(64)? > storage.byte_len() {
+        return None;
+    }
+    let set = (val as u64).to_le_bytes();
+    let c = set[0];
+    let mut m = 0u64;
+    for i in 0..64 {
+        let x = storage.raw_byte(off + i)?;
+        let hit = match opcode {
+            Opcode::ByteEqMask64 => x == c,
+            Opcode::ByteLtMask64 => x < c,
+            _ => set.contains(&x),
+        };
+        if hit {
+            m |= 1u64 << i;
+        }
+    }
+    Some(m as i64)
+}
+
+impl RegionStorage {
     const fn empty(elem: ElemType) -> Self {
         match elem {
             ElemType::U8 => Self::U8(Vec::new()),
@@ -7371,6 +7450,57 @@ fn run_tier0_func_thread(
                     act.pc += 1;
                     FuncStepAction::Continue
                 }
+                Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+                    let a = match act.values.get(frame.in_a as usize) {
+                        Some(EvalValue::ScalarI64(v)) => *v,
+                        _ => return Err(ExecError::InvalidOperandState(node_idx)),
+                    };
+                    let b = if frame.opcode == Opcode::Clmul {
+                        match act.values.get(frame.in_b as usize) {
+                            Some(EvalValue::ScalarI64(v)) => *v,
+                            _ => return Err(ExecError::InvalidOperandState(node_idx)),
+                        }
+                    } else {
+                        0
+                    };
+                    let slot = act
+                        .values
+                        .get_mut(rel_pc)
+                        .ok_or(ExecError::InvalidOperandState(node_idx))?;
+                    *slot = EvalValue::ScalarI64(eval_bit_op(frame.opcode, a, b));
+                    act.pc += 1;
+                    FuncStepAction::Continue
+                }
+                Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 => {
+                    let (off_node, val_node) = frame.decode_u16_pair();
+                    let off = match act.values.get(off_node as usize) {
+                        Some(EvalValue::ScalarI64(v)) => *v,
+                        _ => return Err(ExecError::InvalidOperandState(node_idx)),
+                    };
+                    let val = match act.values.get(val_node as usize) {
+                        Some(EvalValue::ScalarI64(v)) => *v,
+                        _ => return Err(ExecError::InvalidOperandState(node_idx)),
+                    };
+                    let region = regions
+                        .get(frame.in_a as usize)
+                        .and_then(Option::as_ref)
+                        .ok_or(ExecError::RegionAllocationFailed { slot: frame.in_a })?;
+                    let m = eval_byte_mask(frame.opcode, &region.storage, off, val).ok_or(
+                        ExecError::RegionBoundsOutOfRange {
+                            node_idx,
+                            slot: frame.in_a,
+                            index: off,
+                            len: region.storage.byte_len(),
+                        },
+                    )?;
+                    let slot = act
+                        .values
+                        .get_mut(rel_pc)
+                        .ok_or(ExecError::InvalidOperandState(node_idx))?;
+                    *slot = EvalValue::ScalarI64(m);
+                    act.pc += 1;
+                    FuncStepAction::Continue
+                }
                 Opcode::RegionLoad => {
                     let slot_idx = frame.in_a as usize;
                     let idx_val = act
@@ -8428,6 +8558,53 @@ fn eval_structured_tier0_with_io<'a>(
                 *slot = EvalValue::ScalarI64(cur_len);
                 pc += 1;
             }
+            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul => {
+                let a = match values.get(frame.in_a as usize) {
+                    Some(EvalValue::ScalarI64(v)) => *v,
+                    _ => return Err(ExecError::InvalidOperandState(node_idx)),
+                };
+                let b = if frame.opcode == Opcode::Clmul {
+                    match values.get(frame.in_b as usize) {
+                        Some(EvalValue::ScalarI64(v)) => *v,
+                        _ => return Err(ExecError::InvalidOperandState(node_idx)),
+                    }
+                } else {
+                    0
+                };
+                let slot = values
+                    .get_mut(pc)
+                    .ok_or(ExecError::InvalidOperandState(node_idx))?;
+                *slot = EvalValue::ScalarI64(eval_bit_op(frame.opcode, a, b));
+                pc += 1;
+            }
+            Opcode::ByteEqMask64 | Opcode::ByteLtMask64 | Opcode::ByteSetMask64 => {
+                let (off_node, val_node) = frame.decode_u16_pair();
+                let off = match values.get(off_node as usize) {
+                    Some(EvalValue::ScalarI64(v)) => *v,
+                    _ => return Err(ExecError::InvalidOperandState(node_idx)),
+                };
+                let val = match values.get(val_node as usize) {
+                    Some(EvalValue::ScalarI64(v)) => *v,
+                    _ => return Err(ExecError::InvalidOperandState(node_idx)),
+                };
+                let region = regions
+                    .get(frame.in_a as usize)
+                    .and_then(Option::as_ref)
+                    .ok_or(ExecError::RegionAllocationFailed { slot: frame.in_a })?;
+                let m = eval_byte_mask(frame.opcode, &region.storage, off, val).ok_or(
+                    ExecError::RegionBoundsOutOfRange {
+                        node_idx,
+                        slot: frame.in_a,
+                        index: off,
+                        len: region.storage.byte_len(),
+                    },
+                )?;
+                let slot = values
+                    .get_mut(pc)
+                    .ok_or(ExecError::InvalidOperandState(node_idx))?;
+                *slot = EvalValue::ScalarI64(m);
+                pc += 1;
+            }
             Opcode::RegionLoad => {
                 let slot_idx = frame.in_a as usize;
                 let idx_val = values
@@ -9192,6 +9369,13 @@ fn eval_node_tier0<'a>(
         | Opcode::RegionDrop
         | Opcode::RegionColumn
         | Opcode::RegionColumnStore
+        | Opcode::Popcnt
+        | Opcode::Tzcnt
+        | Opcode::Lzcnt
+        | Opcode::Clmul
+        | Opcode::ByteEqMask64
+        | Opcode::ByteLtMask64
+        | Opcode::ByteSetMask64
         | Opcode::Func
         | Opcode::Return
         | Opcode::Call
@@ -9920,6 +10104,13 @@ fn build_l1_tile_plan(program: &RulProgram, live: &[bool]) -> Option<L1TilePlan>
             | Opcode::RegionDrop
             | Opcode::RegionColumn
             | Opcode::RegionColumnStore
+            | Opcode::Popcnt
+            | Opcode::Tzcnt
+            | Opcode::Lzcnt
+            | Opcode::Clmul
+            | Opcode::ByteEqMask64
+            | Opcode::ByteLtMask64
+            | Opcode::ByteSetMask64
             | Opcode::Func
             | Opcode::Return
             | Opcode::Call
