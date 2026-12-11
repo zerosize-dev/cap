@@ -783,3 +783,21 @@ SJ time** (s104 0.976 in the same runs).
 | tree-pretty | 1.196 | 1.161 |
 | repeat | 1.247 | 1.092 |
 | twitter_api | 1.156 | 1.148 |
+
+## Round 15 (s129): integer-only lane over staged 16-byte windows
+
+- When the scalar loop queues a number, it copies the number's first 16 bytes
+  into a staging buffer (QWS).
+- int8s loads 8 staged numbers with two `vpermt2q`, with no gathers. It parses
+  integers of up to 16 digits that end at a delimiter:
+  - non-digit mask, then `tz8z` for the length;
+  - a terminator bit test and a leading-zero test;
+  - right-align (`shldv`/`sllv`), then maddubs/madd/mul_epu32 to get the value.
+- Anything else goes to the old numbatch. If more than half of a batch fails, the
+  int lane is skipped for the next 16 batches.
+
+Results (3 same-process runs):
+- citm 956-1113k → 882-893k, against SJ 917-989k. **citm is now below SJ (~0.96).**
+- canada +2-3%.
+- edge, vsuite, gram, u8test and gfuzz 127/128 are clean, as are hand cases
+  (leading zero, 16/17 digits, `-0`, `1.5`, `1e3`, `123x`).
