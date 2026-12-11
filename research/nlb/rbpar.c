@@ -28,6 +28,7 @@ int main(int argc,char**argv){
     double dt=now()-s0; rates[k]=(double)n*per/dt/1e9; us[k]=dt/per*1e6; k++;}
   qsort(rates,k,sizeof(double),cmpd); qsort(us,k,sizeof(double),cmpd);
   printf("%s %.3f GB/s %.1f us result=%lld status=%d mode=%ld fb=%ld/%ld reason=%ld\n",argv[3],rates[k/2],us[k/2],(long long)r.bits,r.status,mode0,fbs,runs,(long)st[2041]);
+  if(getenv("BND")) printf("pred_us=%ld nlhits=%ld bnd %ld %ld %ld snapbad=%ld\n",(long)st[2035],(long)st[2034],(long)st[2036],(long)st[2037],(long)st[2038],(long)st[2039]);
   if(getenv("T")){ int N=atoi(getenv("T")); static double v[64][2000]; const char*nm[64]; int nv=0;
     for(int rep=0;rep<N;rep++){ CALL(); long m0=st[1899]; int q=0;
       #define REC(name,val) do{ v[q][rep]=((long)(val)-m0)/1000.0; nm[q]=name; q++; }while(0)

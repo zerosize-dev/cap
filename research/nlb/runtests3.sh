@@ -1,7 +1,7 @@
 #!/bin/bash
 # runtests3.sh : correctness suite for out/libfin3.so (production) and out/libfint3.so (tiny thresholds -> dynamic bounds run on small docs)
 # reference = out/base/libbase.so = current src/cap.rls cap_parse.  Every step prints a 'files= runs= mismatches=' summary (sum over shards).
-cd /home/user/cap/research/par3
+cd /home/user/cap/research/nlb
 B=out/base/libbase.so; P=out/libfin3.so; PT=out/libfint3.so
 C=../core/out; T=/home/user/cap/harness/testdata/jsontestsuite; S=/home/user/cap/bench/data/small; D=/home/user/cap/bench/data
 SP=/tmp/claude-0/s/841364354675/scratchpad; G=$SP/gd; LAY=$SP/lay

@@ -303,7 +303,8 @@ def build_worker(w, o={}):
     wexit(1)
     if o['prof']:
         b.store(1, MBL + 327, clk(b))
-    send(b, done, 1)
+    if not o.get('eb'):
+        send(b, done, 1)
     S('i', spin_recv(b, ctl))
     S('Ns', b.band(G('i'), 0x1ffffff))
     S('Ne', b.shr(G('i'), 25))
@@ -438,7 +439,7 @@ def build_worker(w, o={}):
         if late:
             rel(0, '0')
         if o.get('fin'):
-            send(b, done, 1)
+            send(b, done, clk(b) if o['prof'] else 1)
     if o.get('lsd') == 3:
         with b.if_(b.eq(G('last'), 1)):
             tail(True)
@@ -758,6 +759,26 @@ def build_entry(o):
     if o.get('stage', 99) == 0:
         b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
         b.ret(0)
+    def bounds_block():
+        # chunk boundaries B_0..B_K in slot5[BND..]: sampled cost model (default policy) or the static table
+        S('e', -1)
+        if o['dyn']:
+            with b.if_(b.eq(G('cs'), 0)):
+                if not o.get('gate2', 1):
+                    b.callN(28, L)
+                S('e', b.callN(29, L, G('K')))
+        with b.if_(b.lt(G('e'), 0)):
+            for j in range(0, 5):
+                b.store(5, BND + j, b.callN(21, L, G('kcs'), j))
+            b.else_()
+            b.store(5, BND, 0)
+            b.store(5, BND + 4, b.add(L, 8))
+            with b.if_(b.eq(G('K'), 2)):
+                b.store(5, BND + 2, b.add(L, 8))
+            with b.if_(b.eq(G('K'), 3)):
+                b.store(5, BND + 3, b.add(L, 8))
+    if o.get('eb'):
+        bounds_block()
     # spawn
     for w in (1, 2, 3):
         with b.if_(b.lt(w, G('K'))):
@@ -769,6 +790,9 @@ def build_entry(o):
                 b.emit('ca', 'CallArg', 'i64x1', a=tp_, b='none')
                 h = b.emit('h', 'TaskSpawn', 'i64x1', a=21 + w, b=sa_, c=packed)
                 S(f'h{w}', h)
+                if o.get('eb'):
+                    with b.if_(b.mnot(b.lt(h, 0))):
+                        send(b, 2 * (w - 1), b.bor(b.load(5, BND + w), b.shl(b.load(5, BND + w + 1), 25)))
     def stage(n):
         if o.get('stage', 99) == n:
             for w in (1, 2, 3):
@@ -789,8 +813,9 @@ def build_entry(o):
         for w in (1, 2, 3):
             with b.if_(b.lt(w, G('K'))):
                 with b.if_(b.mnot(b.lt(G(f'h{w}'), 0))):
-                    spin_recv(b, 2 * (w - 1) + 1)
-                    send(b, 2 * (w - 1), -1)
+                    if not o.get('eb'):
+                        spin_recv(b, 2 * (w - 1) + 1)
+                        send(b, 2 * (w - 1), -1)
                     spin_recv(b, 2 * (w - 1) + 1)
                     send(b, 2 * (w - 1), -1)
                     if o.get('hs'):
@@ -807,31 +832,17 @@ def build_entry(o):
         b.ret(b.callN(12, L))
     if o['prof']:
         b.store(1, 1897, clk(b))
-    # chunk boundaries B_0..B_K in slot5[BND..]: sampled cost model (default policy) or the static table
-    S('e', -1)
-    if o['dyn']:
-        with b.if_(b.eq(G('cs'), 0)):
-            if not o.get('gate2', 1):
-                b.callN(28, L)
-            S('e', b.callN(29, L, G('K')))
-    with b.if_(b.lt(G('e'), 0)):
-        for j in range(0, 5):
-            b.store(5, BND + j, b.callN(21, L, G('kcs'), j))
-        b.else_()
-        b.store(5, BND, 0)
-        b.store(5, BND + 4, b.add(L, 8))
-        with b.if_(b.eq(G('K'), 2)):
-            b.store(5, BND + 2, b.add(L, 8))
-        with b.if_(b.eq(G('K'), 3)):
-            b.store(5, BND + 3, b.add(L, 8))
+    if not o.get('eb'):
+        bounds_block()
     if o['prof']:
         b.store(1, 1898, clk(b))
-    for w in (1, 2, 3):
-        with b.if_(b.lt(w, G('K'))):
-            spin_recv(b, 2 * (w - 1) + 1)
-    for w in (1, 2, 3):
-        with b.if_(b.lt(w, G('K'))):
-            send(b, 2 * (w - 1), b.bor(b.load(5, BND + w), b.shl(b.load(5, BND + w + 1), 25)))
+    if not o.get('eb'):
+        for w in (1, 2, 3):
+            with b.if_(b.lt(w, G('K'))):
+                spin_recv(b, 2 * (w - 1) + 1)
+        for w in (1, 2, 3):
+            with b.if_(b.lt(w, G('K'))):
+                send(b, 2 * (w - 1), b.bor(b.load(5, BND + w), b.shl(b.load(5, BND + w + 1), 25)))
     if o['prof']:
         b.store(1, 1900, clk(b))
     stage(1)
@@ -920,15 +931,20 @@ def build_entry(o):
                 b.br('AL')
     if o['prof']:
         b.store(1, 1905, clk(b))
-    for w in (1, 2, 3):
+    for w in ((3, 2, 1) if o.get('jr') else (1, 2, 3)):
         with b.if_(b.lt(w, G('K'))):
             if o.get('pj'):
                 with b.if_(b.eq(w + 1, G('K'))):
                     b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
             else:
                 if o.get('fin'):
-                    spin_recv(b, 2 * (w - 1) + 1)
+                    fv = spin_recv(b, 2 * (w - 1) + 1)
+                    if o['prof']:
+                        b.store(1, 1980 + w, fv)
+                        b.store(1, 1984 + w, clk(b))
                 b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
+                if o['prof'] and o.get('fin'):
+                    b.store(1, 1988 + w, clk(b))
     if o['prof']:
         b.store(1, 1906, clk(b))
         for w in (1, 2, 3):

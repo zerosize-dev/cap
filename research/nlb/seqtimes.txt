@@ -1,0 +1,17 @@
+/home/user/cap/bench/data/canada.json 0.624 3638.4
+/home/user/cap/bench/data/marine_ik.json 0.426 7029.2
+/home/user/cap/bench/data/mesh.json 0.304 2697.6
+/home/user/cap/bench/data/mesh.pretty.json 0.488 3234.0
+/home/user/cap/bench/data/gsoc-2018.json 1.903 1752.1
+/home/user/cap/bench/data/semanticscholar-corpus.json 1.124 8491.0
+/home/user/cap/bench/data/twitter.json 0.985 641.8
+/home/user/cap/bench/data/twitterescaped.json 0.802 714.6
+/home/user/cap/bench/data/citm_catalog.json 1.448 1193.9
+/home/user/cap/bench/data/update-center.json 1.042 511.7
+/home/user/cap/bench/data/random.json 0.546 942.7
+/home/user/cap/bench/data/numbers.json 0.543 276.4
+/home/user/cap/bench/data/github_events.json 0.815 79.9
+/home/user/cap/bench/data/instruments.json 0.588 381.9
+/home/user/cap/bench/data/apache_builds.json 0.899 141.6
+/home/user/cap/bench/data/tree-pretty.json 0.671 51.5
+/home/user/cap/bench/data/twitter_timeline.json 0.729 58.0

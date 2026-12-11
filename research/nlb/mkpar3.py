@@ -24,7 +24,7 @@ M48 = (1 << 48) - 1
 OPT2 = dict(popsrc=1, prof=0, thr2=262144, thr3=524288, thr4=1048576,
             f2=128, f3a=85, f3b=170,
             f4a=70, f4b=135, f4c=198, dbg=1,
-            gate=2, thp=2, pop=0, dyn=1, ovh=100, beta=5, cws=14, cdig=0, cq=32, ccom=172, cdot=183, cnl=0, ccol=0, pun=16, pbl=0, sshift=11, mg=16384)
+            gate=2, thp=2, pop=3, dyn=1, ovh=100, beta=5, cws=14, cdig=0, cq=32, ccom=172, cdot=183, cnl=0, ccol=0, pun=16, pbl=0, sshift=11, mg=16384, snap=1, snapw=16384, coth=3, tmin=800, strgate=1)
 
 
 class B2(B):
@@ -304,6 +304,15 @@ def build_worker(w, o={}):
     if o['prof']:
         b.store(1, MBL + 327, clk(b))
     send(b, done, 1)
+    if o['pop'] and o.get('prepop'):
+        # tape pages for the expected chunk size are populated while waiting for the boundaries
+        tn0 = b.band(b.add(b.shr(b.mul(b.shr(G('L'), 2), b.mul(b.k(o['pop']), o['prepop'])), 8), 511), -512)
+        S('i', tn0)
+        with b.if_(b.lt(b.sub(tw, 2048), G('i'))):
+            S('i', b.sub(tw, 2048))
+        tn0 = G('i')
+        fbt0 = b.emit('fbt0', 'FfiBuf', 'i64x1', a=2, b='ptr_mut', c=b.k(2048), d=tn0)
+        b.emit('mt0', 'FfiCall', 'i64x1', a=2, b=fbt0, c=b.shl(tn0, 3), d=b.k(23))
     S('i', spin_recv(b, ctl))
     S('Ns', b.band(G('i'), 0x1ffffff))
     S('Ne', b.shr(G('i'), 25))
@@ -573,7 +582,7 @@ def build_sample(o):
     # sample(L): sampled cost model.  Every (1<<sshift) bytes, classify the aligned 8-byte word (whitespace / digit / quote / comma)
     # and accumulate a predicted parse cost (units 1/16 ns).  cum[i] = predicted cost of bytes [0, (i+1)<<sshift).  Returns total.
     b = B2(28, 'sm')
-    b.declare('L', 'i', 'n', 'acc', 'w', 'x', 'c', 'lo7', 'ws', 'dg', 'q', 'cm', 'dt', 'nl', 'co', 'gq', 'gn')
+    b.declare('L', 'i', 'n', 'acc', 'w', 'x', 'c', 'lo7', 'ws', 'dg', 'q', 'cm', 'dt', 'nl', 'co', 'gq', 'gn', 'nlc', 'gh', 'oth')
     G, S = b.get, b.set
     MM = M
     ONES = 0x0101010101010101
@@ -586,6 +595,7 @@ def build_sample(o):
     S('acc', 0)
     S('gq', 0)
     S('gn', 0)
+    S('gh', 0)
     with b.block('SB'):
         with b.loop('SL', proof=51):
             b.brif(b.mnot(b.lt(G('i'), G('n'))), 'SB')
@@ -599,8 +609,9 @@ def build_sample(o):
                 S('dt', cnt(zmask(b.bxor(w, 0x2e2e2e2e2e2e2e2e))))
             else:
                 S('dt', 0)
+            S('nlc', cnt(zmask(b.bxor(w, 0x0a0a0a0a0a0a0a0a))))
             if o['cnl']:
-                S('nl', cnt(zmask(b.bxor(w, 0x0a0a0a0a0a0a0a0a))))
+                S('nl', G('nlc'))
             else:
                 S('nl', 0)
             if o['ccol']:
@@ -614,8 +625,10 @@ def build_sample(o):
             g3a = b.add(lo7, 0x4646464646464646)
             dgf = b.band(b.band(g30, b.bxor(b.bor(g3a, w), -1)), H)
             S('dg', cnt(dgf))
-            c = b.add(b.add(b.mul(G('ws'), o['cws']), b.mul(G('dg'), o['cdig'])), b.add(b.add(b.mul(G('q'), o['cq']), b.mul(G('cm'), o['ccom'])), b.add(b.mul(G('dt'), o['cdot']), b.add(b.mul(G('nl'), o['cnl']), b.mul(G('co'), o['ccol'])))))
+            S('oth', b.sub(b.sub(b.sub(b.sub(b.sub(8, G('ws')), G('dg')), G('q')), G('cm')), G('dt')))
+            c = b.add(b.mul(G('oth'), o['coth']), b.add(b.add(b.mul(G('ws'), o['cws']), b.mul(G('dg'), o['cdig'])), b.add(b.add(b.mul(G('q'), o['cq']), b.mul(G('cm'), o['ccom'])), b.add(b.mul(G('dt'), o['cdot']), b.add(b.mul(G('nl'), o['cnl']), b.mul(G('co'), o['ccol']))))))
             S('acc', b.add(G('acc'), b.shl(c, o['sshift'] - 3)))
+            S('gh', b.add(G('gh'), G('nlc')))
             S('gq', b.add(G('gq'), G('q')))
             S('gn', b.add(G('gn'), b.add(G('cm'), G('dt'))))
             b.store(5, b.add(CUM, G('i')), G('acc'))
@@ -625,7 +638,17 @@ def build_sample(o):
     # string-dense docs are fast sequentially and mis-speculate string state at chunk boundaries.
     g1 = b.cast(b.lt(b.shl(G('gq'), 1), G('gn')))
     g2 = b.cast(b.lt(b.mul(G('n'), 3), b.mul(G('gn'), 10)))
-    b.finish(b.band(g1, g2))
+    # newline-anchored string docs: parallel when the predicted sequential time exceeds tmin us and newlines are dense enough for a boundary to snap
+    # (estimated newline count * snapw >= 4 * L)
+    b.store(5, 3, G('gh'))
+    b.store(5, 601, b.band(g1, g2))
+    if o['dbg']:
+        b.store(5, 600, b.emit('div', 'Div', 'i64x1', a=G('acc'), b=b.k(16000)))
+    nlest = b.shl(G('gh'), o['sshift'] - 3)
+    g3 = b.cast(b.mnot(b.lt(b.mul(nlest, o['snapw']), b.shl(G('L'), 2))))
+    g4 = b.cast(b.mnot(b.lt(G('acc'), o['tmin'] * 16000)))
+    gs = b.shl(b.band(b.band(g3, g4), o['strgate']), 1)
+    b.finish(b.bor(b.band(g1, g2), gs))
     return b
 
 
@@ -699,6 +722,60 @@ def build_bounds(o):
     return b
 
 
+
+def build_snap(o):
+    # snap(L, K): move each chunk boundary B_j (j=1..K-1, slot5[BND+j]) forward to just after the next raw '\n' (0x0A can never occur inside a valid
+    # JSON string, so the string state there is exactly "outside").  Window o['snapw'] bytes; a boundary with no newline in the window (or that would
+    # squeeze a chunk below mg) is left alone.  Returns the number of boundaries NOT snapped.
+    b = B2(30, 'sn')
+    b.declare('L', 'K', 'j', 'v', 'nx', 'wi', 'we', 'm', 'w', 'x', 'lb', 'pos', 'bad', 'lim', 'first')
+    G, S = b.get, b.set
+    MM = M
+    ONES = 0x0101010101010101
+    def cnt(z):
+        return b.shr(b.mul(b.shr(z, 7), ONES), 56)
+    def zmask(x):
+        return b.band(b.bxor(b.bor(b.bor(b.add(b.band(x, MM), MM), x), MM), -1), H)
+    S('bad', 0)
+    S('j', 1)
+    with b.block('JB'):
+        with b.loop('JL', proof=50):
+            b.brif(b.mnot(b.lt(G('j'), G('K'))), 'JB')
+            S('v', b.load(5, b.add(BND, G('j'))))
+            S('nx', b.load(5, b.add(BND, b.add(G('j'), 1))))
+            S('lim', b.sub(G('L'), o['mg']))
+            with b.if_(b.lt(b.sub(G('nx'), o['mg']), G('lim'))):
+                S('lim', b.sub(G('nx'), o['mg']))
+            S('wi', b.shr(G('v'), 3))
+            S('we', b.shr(b.add(G('v'), o['snapw']), 3))
+            with b.if_(b.lt(b.shr(b.sub(G('L'), 1), 3), G('we'))):
+                S('we', b.shr(b.sub(G('L'), 1), 3))
+            S('pos', -1)
+            S('first', 1)
+            with b.block('WB'):
+                with b.loop('WL', proof=51):
+                    b.brif(b.gt(G('wi'), G('we')), 'WB')
+                    S('w', b.load(0, G('wi')))
+                    S('m', zmask(b.bxor(G('w'), 0x0a0a0a0a0a0a0a0a)))
+                    with b.if_(b.eq(G('first'), 1)):
+                        S('m', b.band(G('m'), b.shl(-1, b.shl(b.band(G('v'), 7), 3))))
+                        S('first', 0)
+                    with b.if_(b.mnot(b.eq(G('m'), 0))):
+                        S('lb', b.band(G('m'), b.neg(G('m'))))
+                        S('pos', b.add(b.shl(G('wi'), 3), cnt(b.band(b.sub(G('lb'), 1), H))))
+                        b.br('WB')
+                    S('wi', b.add(G('wi'), 1))
+                    b.br('WL')
+            S('x', b.add(G('pos'), 1))
+            with b.if_(b.mor(b.lt(G('pos'), 0), b.lt(G('lim'), G('x')))):
+                S('bad', b.add(G('bad'), 1))
+                b.else_()
+                b.store(5, b.add(BND, G('j')), G('x'))
+            S('j', b.add(G('j'), 1))
+            b.br('JL')
+    b.finish(G('bad'))
+    return b
+
 # ---------------------------------------------------------------- func 26 entry
 def build_entry(o):
     b = B2(26, 'en')
@@ -749,11 +826,15 @@ def build_entry(o):
     if o['dyn'] and o.get('gate2', 1):
         with b.if_(b.eq(G('cs'), 0)):
             with b.if_(b.eq(b.callN(28, L), 0)):
+                S('sf', b.load(5, 600))
+                S('e', b.load(5, 3))
                 b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
                 r = b.callN(12, L)
                 if o['dbg']:
                     b.store(1, 2040, 0)
                     b.store(1, 2041, -50)
+                    b.store(1, 2035, G('sf'))
+                    b.store(1, 2034, G('e'))
                 b.ret(r)
     if o.get('stage', 99) == 0:
         b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
@@ -779,13 +860,7 @@ def build_entry(o):
                     b.emit('j', 'TaskJoin', 'i64x1', a=G(f'h{w}'), b=0)
             b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
             b.ret(n)
-    # a failed TaskSpawn (-EAGAIN etc.) must never hang: abort the workers that did start and run the sequential parser
-    S('sf', 0)
-    for w in (1, 2, 3):
-        with b.if_(b.lt(w, G('K'))):
-            with b.if_(b.lt(G(f'h{w}'), 0)):
-                S('sf', 1)
-    with b.if_(b.eq(G('sf'), 1)):
+    def abort_block(code):
         for w in (1, 2, 3):
             with b.if_(b.lt(w, G('K'))):
                 with b.if_(b.mnot(b.lt(G(f'h{w}'), 0))):
@@ -803,8 +878,16 @@ def build_entry(o):
         b.emit('rd', 'RegionDrop', 'i64x1', a=5, b=0)
         if o['dbg']:
             b.store(1, 2040, 2)
-            b.store(1, 2041, -7)
+            b.store(1, 2041, code)
         b.ret(b.callN(12, L))
+    # a failed TaskSpawn (-EAGAIN etc.) must never hang: abort the workers that did start and run the sequential parser
+    S('sf', 0)
+    for w in (1, 2, 3):
+        with b.if_(b.lt(w, G('K'))):
+            with b.if_(b.lt(G(f'h{w}'), 0)):
+                S('sf', 1)
+    with b.if_(b.eq(G('sf'), 1)):
+        abort_block(-7)
     if o['prof']:
         b.store(1, 1897, clk(b))
     # chunk boundaries B_0..B_K in slot5[BND..]: sampled cost model (default policy) or the static table
@@ -824,6 +907,21 @@ def build_entry(o):
             b.store(5, BND + 2, b.add(L, 8))
         with b.if_(b.eq(G('K'), 3)):
             b.store(5, BND + 3, b.add(L, 8))
+    if o['snap']:
+        S('sf', 0)
+        with b.if_(b.mor(b.lt(0, b.load(5, 3)), b.gt(G('cs'), 0))):
+            S('sf', b.callN(30, L, G('K')))
+        if o.get('snapabort', 1):
+            # default policy, string-dense doc (not covered by the numeric gate) with a boundary that could not be anchored: the string-state
+            # speculation would fail -> abort now (workers are still waiting for their boundaries) instead of after the parse
+            with b.if_(b.mand(b.eq(G('cs'), 0), b.mand(b.lt(0, G('sf')), b.eq(b.load(5, 601), 0)))):
+                abort_block(-8)
+    if o['dbg']:
+        for j in (1, 2, 3):
+            b.store(1, 2035 + j, b.load(5, BND + j))
+        b.store(1, 2039, G('sf'))
+        b.store(1, 2035, b.load(5, 600))
+        b.store(1, 2034, b.load(5, 3))
     if o['prof']:
         b.store(1, 1898, clk(b))
     for w in (1, 2, 3):
@@ -984,9 +1082,9 @@ def assemble(o):
     out = []
     funcs = [build(dict(sopt, probes=o.get('probes', 0)), frag=True, fid=17, pre='f'), build_fexport(), build_prescan(), build_patch(o), build_nb(o)]
     funcs += [build_worker(w, o) for w in (1, 2, 3)]
-    funcs += [build_stitch(), build_entry(o), build_dbg(), build_sample(o), build_bounds(o)]
+    funcs += [build_stitch(), build_entry(o), build_dbg(), build_sample(o), build_bounds(o), build_snap(o)]
     ftxt = '\n'.join(f.text(f'# func {f.fid}: generated by research/par/mkpar.py') for f in funcs)
-    sigs = {28: 1, 29: 2, 27: 3, 17: 3, 18: 4, 19: 3, 20: 2, 21: 3, 22: 3, 23: 3, 24: 3, 25: 2, 26: 3}
+    sigs = {30: 2, 28: 1, 29: 2, 27: 3, 17: 3, 18: 4, 19: 3, 20: 2, 21: 3, 22: 3, 23: 3, 24: 3, 25: 2, 26: 3}
     pn = 100
     extra = []
     extra.append('ffi 0 lib="libc.so.6" sym="memcpy" params=ptr_mut,i64,i64 ret=i64 worker_safe=true')
@@ -1009,7 +1107,7 @@ def assemble(o):
         prf.append(f'proof {pn} rule=func_sig target={f} lo={n} hi={",".join(["i64"] * n)} witness=i64'); pn += 1
     eff = {17: [(0, 'leased'), (1, 'owned'), (2, 'owned')], 18: [(1, 'owned'), (2, 'owned')], 19: [(0, 'leased')],
            20: [(2, 'owned')], 21: [], 22: [(0, 'moved'), (1, 'moved'), (2, 'moved')], 23: [(0, 'moved'), (1, 'moved'), (2, 'moved')],
-           28: [(0, 'leased'), (5, 'owned')], 29: [(5, 'owned')], 24: [(0, 'moved'), (1, 'moved'), (2, 'moved')], 25: [(2, 'owned'), (5, 'owned')],
+           28: [(0, 'leased'), (5, 'owned')], 30: [(0, 'leased'), (5, 'owned')], 29: [(5, 'owned')], 24: [(0, 'moved'), (1, 'moved'), (2, 'moved')], 25: [(2, 'owned'), (5, 'owned')],
            26: [(0, 'leased'), (1, 'owned'), (2, 'owned'), (5, 'moved')] + ([(6, 'moved')] if (o.get('hand') or o.get('hs')) else []), 27: [(0, 'leased'), (1, 'owned'), (2, 'owned')]}
     for f, lst in eff.items():
         if not lst:
