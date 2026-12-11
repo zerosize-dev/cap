@@ -648,6 +648,8 @@ pub enum Opcode {
     /// `ByteLoad64 slot, off, disp` -> the 8 bytes at byte offset `off + disp` of region `slot`,
     /// little-endian, any alignment. Traps (71) unless `0 <= off + disp` and `off + disp + 8 <= byte length`.
     ByteLoad64 = 0x9B,
+    /// `BitsF64 a` -> the IEEE-754 bit pattern of the f64 scalar `a`, as i64 (a bit cast, no conversion).
+    BitsF64 = 0x9C,
 }
 
 impl Opcode {
@@ -771,6 +773,7 @@ impl Opcode {
             0x99 => Ok(Self::ByteSetMask64),
             0x9A => Ok(Self::MulHiU),
             0x9B => Ok(Self::ByteLoad64),
+            0x9C => Ok(Self::BitsF64),
             other => Err(RulFormatError::UnknownOpcode(other)),
         }
     }
@@ -860,6 +863,7 @@ impl Opcode {
                 | Self::Lzcnt
                 | Self::Clmul
                 | Self::MulHiU
+                | Self::BitsF64
                 | Self::ByteEqMask64
                 | Self::ByteLtMask64
                 | Self::ByteSetMask64
@@ -876,7 +880,7 @@ impl Opcode {
     /// Returns `true` for the scalar bit-manipulation opcodes (`Popcnt`, `Tzcnt`, `Lzcnt`, `Clmul`).
     #[must_use]
     pub const fn is_bit_op(self) -> bool {
-        matches!(self, Self::Popcnt | Self::Tzcnt | Self::Lzcnt | Self::Clmul | Self::MulHiU)
+        matches!(self, Self::Popcnt | Self::Tzcnt | Self::Lzcnt | Self::Clmul | Self::MulHiU | Self::BitsF64)
     }
 
     /// Returns `true` for the 64-byte region bitmask opcodes (`ByteEqMask64`, `ByteLtMask64`, `ByteSetMask64`).

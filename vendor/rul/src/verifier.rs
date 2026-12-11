@@ -4633,6 +4633,7 @@ pub(crate) fn check_opcode_capability_gate(
         | Opcode::Lzcnt
         | Opcode::Clmul
         | Opcode::MulHiU
+        | Opcode::BitsF64
         | Opcode::ByteEqMask64
         | Opcode::ByteLtMask64
         | Opcode::ByteSetMask64
@@ -6618,7 +6619,7 @@ fn verify_node_semantics(
             check_region_read(node_idx, decl.slot, state)?;
             Ok(NodeMeta::value(ValueShape::Scalar, ElemType::I64, None))
         }
-        Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
+        Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU | Opcode::BitsF64 => {
             require_pure_token(node_idx, frame)?;
             if frame.proof_idx != 0 {
                 return Err(VerifyDiagnostic {
@@ -6628,7 +6629,20 @@ fn verify_node_semantics(
                     ),
                 });
             }
-            verify_i64_scalar_operand(node_idx, frame.in_a, metas, state)?;
+            if frame.opcode == Opcode::BitsF64 {
+                let meta = get_prior_meta(node_idx, frame.in_a, metas, state)?;
+                if meta.elem != ElemType::F64 || meta.shape != ValueShape::Scalar {
+                    return Err(VerifyDiagnostic {
+                        node_idx,
+                        kind: VerifyErrorKind::ElementTypeMismatch {
+                            expected: ElemType::F64,
+                            actual: meta.elem,
+                        },
+                    });
+                }
+            } else {
+                verify_i64_scalar_operand(node_idx, frame.in_a, metas, state)?;
+            }
             if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU) {
                 verify_i64_scalar_operand(node_idx, frame.in_b, metas, state)?;
             }
@@ -6639,7 +6653,7 @@ fn verify_node_semantics(
                 origin_arena: None,
                 is_void: false,
                 const_i64: None,
-                nonneg_upper_bound: if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU) { None } else { Some(64) },
+                nonneg_upper_bound: if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU | Opcode::BitsF64) { None } else { Some(64) },
                 ffi_buf: None,
             })
         }

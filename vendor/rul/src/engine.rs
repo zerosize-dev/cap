@@ -692,7 +692,7 @@ pub fn compute_live_nodes(program: &RulProgram) -> Vec<bool> {
                     *b = true;
                 }
             }
-            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
+            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU | Opcode::BitsF64 => {
                 if let Some(a) = live.get_mut(frame.in_a as usize) {
                     *a = true;
                 }
@@ -4121,6 +4121,7 @@ fn eval_bit_op(opcode: Opcode, a: i64, b: i64) -> i64 {
         Opcode::Tzcnt => i64::from(x.trailing_zeros()),
         Opcode::Lzcnt => i64::from(x.leading_zeros()),
         Opcode::MulHiU => ((u128::from(x) * u128::from(y)) >> 64) as i64,
+        Opcode::BitsF64 => a,
         _ => {
             let mut r = 0u64;
             for i in 0..64 {
@@ -7463,9 +7464,12 @@ fn run_tier0_func_thread(
                     act.pc += 1;
                     FuncStepAction::Continue
                 }
-                Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
+                Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU | Opcode::BitsF64 => {
                     let a = match act.values.get(frame.in_a as usize) {
                         Some(EvalValue::ScalarI64(v)) => *v,
+                        Some(EvalValue::Scalar(v)) if frame.opcode == Opcode::BitsF64 => {
+                            v.to_bits() as i64
+                        }
                         _ => return Err(ExecError::InvalidOperandState(node_idx)),
                     };
                     let b = if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU) {
@@ -8571,9 +8575,10 @@ fn eval_structured_tier0_with_io<'a>(
                 *slot = EvalValue::ScalarI64(cur_len);
                 pc += 1;
             }
-            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
+            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU | Opcode::BitsF64 => {
                 let a = match values.get(frame.in_a as usize) {
                     Some(EvalValue::ScalarI64(v)) => *v,
+                    Some(EvalValue::Scalar(v)) if frame.opcode == Opcode::BitsF64 => v.to_bits() as i64,
                     _ => return Err(ExecError::InvalidOperandState(node_idx)),
                 };
                 let b = if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU) {
@@ -9387,6 +9392,7 @@ fn eval_node_tier0<'a>(
         | Opcode::Lzcnt
         | Opcode::Clmul
         | Opcode::MulHiU
+        | Opcode::BitsF64
         | Opcode::ByteEqMask64
         | Opcode::ByteLtMask64
         | Opcode::ByteSetMask64
@@ -10124,6 +10130,7 @@ fn build_l1_tile_plan(program: &RulProgram, live: &[bool]) -> Option<L1TilePlan>
             | Opcode::Lzcnt
             | Opcode::Clmul
             | Opcode::MulHiU
+            | Opcode::BitsF64
             | Opcode::ByteEqMask64
             | Opcode::ByteLtMask64
             | Opcode::ByteSetMask64

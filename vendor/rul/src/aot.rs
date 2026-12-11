@@ -1228,6 +1228,7 @@ pub(crate) fn analyze_columnar_program(program: &RulProgram) -> Result<ColumnarA
             | Opcode::Lzcnt
             | Opcode::Clmul
             | Opcode::MulHiU
+            | Opcode::BitsF64
             | Opcode::ByteEqMask64
             | Opcode::ByteLtMask64
             | Opcode::ByteSetMask64
@@ -1415,6 +1416,7 @@ pub(crate) fn analyze_columnar_program(program: &RulProgram) -> Result<ColumnarA
             | Opcode::Lzcnt
             | Opcode::Clmul
             | Opcode::MulHiU
+            | Opcode::BitsF64
             | Opcode::ByteEqMask64
             | Opcode::ByteLtMask64
             | Opcode::ByteSetMask64
@@ -10311,7 +10313,7 @@ pub(crate) fn sc_analyze_unit(
                     info.set_elem(ElemType::F64);
                 }
             }
-            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
+            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU | Opcode::BitsF64 => {
                 record_use(scratch, a_idx, idx);
                 if matches!(frame.opcode, Opcode::Clmul | Opcode::MulHiU) {
                     record_use(scratch, b_idx, idx);
@@ -10881,6 +10883,13 @@ impl ScRegAllocState {
                 }
                 ScHome::Gpr(reg)
             } else {
+                if std::env::var_os("RUL_RA_DEBUG").is_some() {
+                    let occ: Vec<(u8, u32)> = (0u8..16)
+                        .filter(|r| self.live_gpr_mask & (1u16 << r) != 0)
+                        .map(|r| (r, self.gpr_expire[usize::from(r)]))
+                        .collect();
+                    eprintln!("spill node {node_idx} lu {eff_last_use} occupied {occ:?}");
+                }
                 ScHome::Spill(self.alloc_spill(eff_last_use, scratch))
             }
         }
@@ -13888,7 +13897,7 @@ fn sc_emit_unit(
                         scratch.set_home(idx, dst)?;
                     }
                 }
-                Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
+                Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU | Opcode::BitsF64 => {
                     if uc > 0 {
                         let dst = direct_local_dst(unit_nodes, scratch, &local_home, idx)
                             .unwrap_or_else(|| {
@@ -13914,6 +13923,7 @@ fn sc_emit_unit(
                             Opcode::Popcnt => out.extend_from_slice(&[0xF3, 0x48, 0x0F, 0xB8, 0xC0]),
                             Opcode::Tzcnt => out.extend_from_slice(&[0xF3, 0x48, 0x0F, 0xBC, 0xC0]),
                             Opcode::Lzcnt => out.extend_from_slice(&[0xF3, 0x48, 0x0F, 0xBD, 0xC0]),
+                            Opcode::BitsF64 => {} // movq rax, xmm (done by the operand load)
                             Opcode::MulHiU => {
                                 emit_load_home_into_gpr(out, REG_R11, home_b, spill_base_slot);
                                 out.extend_from_slice(&[
@@ -18281,6 +18291,7 @@ fn emit_x86_64_machine_code(
                 | Opcode::Lzcnt
                 | Opcode::Clmul
                 | Opcode::MulHiU
+                | Opcode::BitsF64
                 | Opcode::ByteEqMask64
                 | Opcode::ByteLtMask64
                 | Opcode::ByteSetMask64
@@ -18686,6 +18697,7 @@ fn emit_x86_64_machine_code(
                 | Opcode::Lzcnt
                 | Opcode::Clmul
                 | Opcode::MulHiU
+                | Opcode::BitsF64
                 | Opcode::ByteEqMask64
                 | Opcode::ByteLtMask64
                 | Opcode::ByteSetMask64
@@ -19122,6 +19134,7 @@ fn emit_x86_64_machine_code(
             | Opcode::Lzcnt
             | Opcode::Clmul
             | Opcode::MulHiU
+            | Opcode::BitsF64
             | Opcode::ByteEqMask64
             | Opcode::ByteLtMask64
             | Opcode::ByteSetMask64
@@ -20382,6 +20395,7 @@ const fn byte_window_keeps(op: Opcode) -> bool {
             | Opcode::Lzcnt
             | Opcode::Clmul
             | Opcode::MulHiU
+            | Opcode::BitsF64
             | Opcode::ByteEqMask64
             | Opcode::ByteLtMask64
             | Opcode::ByteSetMask64
@@ -23425,7 +23439,7 @@ fn compute_live_nodes(program: &RulProgram) -> Vec<bool> {
                     *b = true;
                 }
             }
-            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU => {
+            Opcode::Popcnt | Opcode::Tzcnt | Opcode::Lzcnt | Opcode::Clmul | Opcode::MulHiU | Opcode::BitsF64 => {
                 if let Some(a) = live.get_mut(frame.in_a as usize) {
                     *a = true;
                 }

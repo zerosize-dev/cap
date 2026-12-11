@@ -73,6 +73,12 @@ node $mh = MulHiU i64x1 a=$a b=$b
 node $s12 = RegionStore i64x1 a=2 b=$c12 c=$mh
 node $bl = ByteLoad64 i64x1 a=0 b=$off c=$c7
 node $s13 = RegionStore i64x1 a=2 b=$c13 c=$bl
+node $c14 = ConstI64 i64x1 const_i64=14
+node $fa = Cast f64x1 a=$a b=0
+node $fb = Cast f64x1 a=$b b=0
+node $fq = Div f64x1 a=$fa b=$fb
+node $fbits = BitsF64 i64x1 a=$fq b=0
+node $s14 = RegionStore i64x1 a=2 b=$c14 c=$fbits
 node $end = End i64x1 a=$c0 b=1
 
 output $fn

@@ -26,3 +26,46 @@ simdjson, full parse with validation: twitter ~4.9, citm ~5.0, gsoc ~5.1, canada
   - an 8-instruction byte load, because the src region is i64 words;
   - variable shifts that went through `rcx`.
 - The emitter fixes so far give the existing `src/cap.rls` +2–5% as well.
+
+## Round 2: more emitter work, number path, and C ceilings
+
+New in the vendored compiler: `MulHiU`, `ByteLoad64`, `BitsF64`, and an AVX-512 window cache, which
+makes S1cls 8–9 GB/s. Innermost loops keep their fuel counter in a register. `RUL_RA_DEBUG` prints
+every allocator spill.
+
+Same-run comparison (rbench median GB/s; this VM was ~20% slower than in round 1 at the time).
+Each C file implements the same algorithm and was built with `gcc -O2 -march=native`, in `cref/`:
+
+| file | Rul S4 (structure only) | C s4.c (same algo) | C s7.c (two-pass, grammar-driven) | simdjson (full parse) |
+|---|---|---|---|---|
+| twitter | 2.74 | 3.74 | 3.32 | 3.86 |
+| citm | 3.25 | 4.36 | 3.24 | 3.50 |
+| canada | 2.26 | 3.24 | 2.55 | 1.00 |
+
+Number path (S8 = S4 plus exact numbers and literals: SWAR digits, Clinger via `Div` + `BitsF64`,
+Eisel-Lemire via `MulHiU`):
+
+| canada | GB/s |
+|---|---|
+| Rul S8 | 0.55 |
+| C s8.c | 0.73–0.75 |
+| C s8.c without Eisel-Lemire (bits wrong) | 0.92 |
+| src/cap.rls | 0.66 |
+| simdjson | 1.00 |
+
+Findings:
+
+1. The Rul backend runs at ~70–75% of gcc on the structure loop. On the number path the gap is
+   larger: S8 executes about 575 x86 instructions per canada number. The allocator gives temporaries
+   only 3 GPRs (7 go to pinned locals); everything else spills, and mask results are materialised
+   with `setcc`. Changing `RUL_MAX_PIN` does not help. That points to the linear-scan design itself:
+   it never evicts a long-lived value and only spills the new one.
+2. The algorithms are not good enough yet, even in C:
+   - the fused stage 2 (s4.c) beats simdjson's whole parse on citm and canada, but only for
+     structure;
+   - with numbers, C s8.c reaches 0.75 on canada, below simdjson's 1.00. The SWAR digit chain plus
+     the branch between Clinger and Eisel-Lemire costs ~34 cycles per number in C.
+3. To beat simdjson, both need to happen:
+   - a much better number algorithm (one with fewer data-dependent branches, or batched);
+   - a backend whose register allocation is close to gcc's: a real linear scan with eviction and
+     splitting, or a Cranelift-based backend for scalar functions.
