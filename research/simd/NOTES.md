@@ -762,3 +762,24 @@ What this shows:
   does not rank the real files by which mode wins (instruments 0.24 → scalar,
   update-center 0.24 → ev3), so it is not used either.
 - The mode rule stays `3*NCONT >= NEVT`.
+- **s128 (negative): fused ev3 2a+2b.** 2b runs each group of 8 as soon as 2a has
+  the positions and closing quotes, hoping to overlap 2a's port-5-bound compress
+  work with 2b. It is 12-15% slower (instruments 157k → 177k, twitter, apache).
+- **numbatch microbench (cycles per number, s127):** citm 12.6, instruments 6.2,
+  twitter 15.4.
+  - citm's 9-digit integers go through med8: 3 gathers (~13 cycles per 8) plus
+    ~80 vector ops.
+  - In 2a, the three `vpcompressb` per block (~2.9 cycles each) account for nearly
+    all of its 35k on instruments.
+
+**Standing result (rel2.sh R=5, same-process, geomean over 22 files): s127 = 0.922x
+SJ time** (s104 0.976 in the same runs).
+
+| file | s104 | s127 |
+|---|---|---|
+| citm | 1.346 | 1.053 |
+| instruments | 1.138 | 1.051 |
+| twitter | 1.161 | 1.175 |
+| tree-pretty | 1.196 | 1.161 |
+| repeat | 1.247 | 1.092 |
+| twitter_api | 1.156 | 1.148 |
