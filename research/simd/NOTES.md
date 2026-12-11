@@ -567,3 +567,42 @@ Negative or neutral this round:
 - **NB:** 32 is worse; 128 is the same as 64.
 - **Noise:** separate processes differ by up to ±10% on phase-1 timings. Decide
   only on same-process ratios over several runs.
+
+## Round 12 (s111-s115): number-lane stores, scalar event loop register pressure
+
+**Profile of citm (cycles, same process):** SJ total 930k = stage 1 300k + stage 2
+~630k. Ours (s112) = phase 1 340k + events ~730k + numbers ~145k. The event phase is
+the gap.
+- citm has 85k events: 26.6k quotes, 14.4k numbers, 10.9k `{`/`}`, 10.5k `[`/`]`,
+  1.3k null. instruments has 14.8k events (6.9k quotes, 4.9k numbers).
+- The standalone scalar loop on dumped GEV/GSC/GPC (stage2probe/evl.c) costs 700k
+  on citm. That is 52 instructions per event under cachegrind.
+  - The iteration skeleton alone (ctz/blsr plus a byte load) is 170k.
+  - Adding the character dispatch makes it 330k.
+  - The bodies are the rest.
+- The clang asm shows the inner loop spilling SC, PC, the stack base and the
+  queue arrays, so it reloads on every event.
+
+**s115: pointer-cursor scalar loop.**
+- The tape cursor `T`, stack cursor `S` and pending-string slot `ss` are pointers.
+- Blocks are iterated flat; `sb=s+off`.
+- The string length is `ctz(rest)-i-1`, with no `off`/`p` terms.
+- The standalone loop gets 15% faster on citm. In the parser citm goes from 1.22M
+  to 1.115M.
+- **rel2.sh R=3: s115 = 0.971x SJ geomean** (s104 0.993 and s112 0.985 in the same
+  runs). citm 1.33 → 1.17.
+- tcheck, edge, vsuite, gram 1763/0, gfuzz seeds 115/116, u8big, u8bound, u8test
+  and surtest are all clean.
+
+Other results this round:
+- **s111:** number-lane scatters replaced by `put8` (unpack, then 16-byte stores).
+  **s112:** adds vdivpd gated on `hasd&live`. Small gains per number: citm 13.2 →
+  12.3 and canada 21.7 → 19.4 cycles/number.
+- **Worse:**
+  - s113: int8l lane with put8.
+  - s114: flat event index again.
+  - Computed-goto threaded dispatch (stage2probe/evl2.c): 7-35% slower.
+    Indirect branches predict worse than the compare chain here.
+  - s115a: force scalar mode. instruments 164k → 186k.
+  - s115b: force ev3 mode. citm 1.18M → 1.36M.
+  The mode rule stays.
