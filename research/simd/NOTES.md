@@ -89,3 +89,31 @@ Findings:
   and loads from a just-compressed stream likely miss store forwarding.
 - valgrind's branch simulator said s10 cut mispredicts 3x, yet s10 is slower on this CPU. Don't trust it for design choices.
 - thash.c / tdiff.c: tape hash and number-entry diff between two libs. s11/s12/s13 number entries equal s8's.
+
+### Round 3b: batched conversion that wins on number-heavy files (C ceilings, clang -O3)
+
+Method: `cref/cmpr.sh FILE N sj LIBS...` runs simdjson and the probes back to back, pinned to one core.
+Each probe is reported as the median of its per-round ratio to simdjson. This VM's clock drifts by up to 40%
+between runs, so only same-round ratios are meaningful. Correctness:
+- `ncheck` compares every number on the tape bit-exact with strtod/strtoll (all 22 bench files);
+- `tcheck.py` decodes the whole tape and compares it with `json.load`;
+- `edge.py` covers grammar edge cases and 20k random numbers.
+All pass for s16-s22.
+
+| probe | idea | canada | gsoc | numbers | twitter | citm | mesh | marine_ik |
+|---|---|---|---|---|---|---|---|---|
+| s16 | s14 + general slow path (any JSON number) | x1.18 | x1.10 | x1.03 | x0.88 | x0.64 | x0.84 | x0.80 |
+| s19 | ordered fused structure loop (s8) + batched conversion + comma-prefix container counts | x1.21 | x1.16 | x1.02 | x0.85 | x0.63 | x0.80 | x0.76 |
+| s20 | s19 + long integers (8-19 digits) in the same 3-group layout | x1.12-1.21 | x1.13 | x1.00 | x0.94 | x0.87 | x0.85 | x0.74 |
+| s22 | s20 with fully transposed AVX-512 conversion (lane = number, vector Eisel-Lemire) | x1.18 | x1.16 | x1.08 | x0.99 | x0.80 | x0.75-0.79 | x0.73-0.77 |
+
+Findings:
+- Batching number conversion (NB=32..128 per batch, each stage run over all numbers) is the main lever.
+  It turns the dependency chain of each number into ILP across numbers. NB=8 is too small (canada x0.85); NB>=64 is best.
+- The zmm digit reduction (maddubs/madd/pmuludq over 8 numbers) beats SWAR conv8 once batches are large.
+  The "dot-blend window" (s17/s18) is correct but slower: ~130 scalar instructions per number, or 15 gathers when vectorized.
+- Fully transposed AVX-512 conversion (s21/s22) is correct but not faster. llvm-mca: ~230 zmm uops per 8 numbers.
+  512-bit ops issue on only p0/p5, so it costs ~12 cycles per number, the same as the scalar batch.
+- Structure-only floors: citm x1.16, twitter x1.09, mesh x3.2, marine_ik x2.2 of simdjson. The remaining losses on
+  mesh/marine_ik/citm are conversion cost for many short numbers (~8-10 ns each, vs ~6 ns needed).
+- Caveat: these probes do not yet validate UTF-8 or the full grammar (commas/colons placement); simdjson does.
