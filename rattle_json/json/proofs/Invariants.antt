@@ -61,24 +61,15 @@ number-slow_path = record {
 
 abbrev pub number-parse {𝓁} : number-parse-given {𝓁, _}
 number-parse = record {
-  eights = λ now. (now.int_start < now.j) × (now.j ≤ now.len) × (now.p ≤ now.int_start);
-  eights-measure = λ now. now.len - now.j;
-  ones = λ now. (now.int_start < now.j) × (now.j ≤ now.len) × (now.p ≤ now.int_start);
-  ones-measure = λ now. now.len - now.j;
-  fraction_eights = λ now. (now.frac_start ≤ now.j) × (now.j ≤ now.len) × (now.p < now.frac_start)
+  int_chunks = λ now. (now.int_start ≤ now.j) × (now.j < now.len) × (now.p ≤ now.int_start);
+  int_chunks-measure = λ now. now.len - now.j;
+  frac_chunks = λ now. (now.frac_start ≤ now.j) × (now.j ≤ now.len) × (now.p < now.frac_start)
       × (now.int_end < now.frac_start) × (now.int_start < now.int_end);
-  fraction_eights-measure = λ now. now.len - now.j;
-  fraction = λ now. (now.frac_start ≤ now.j) × (now.j ≤ now.len) × (now.p < now.frac_start)
-      × (now.int_end < now.frac_start) × (now.int_start < now.int_end);
-  fraction-measure = λ now. now.len - now.j;
+  frac_chunks-measure = λ now. now.len - now.j;
   exponent = λ now. (now.p < now.j) × (now.j ≤ now.len) × (pos 0 ≤ℤ now.exp);
   exponent-measure = λ now. now.len - now.j;
   checked = λ now. (now.int_start ≤ now.i) × (now.i ≤ now.int_end) × (now.int_end ≤ now.args.len);
   checked-measure = λ now. now.int_end - now.i;
-  significand_eights = λ now. (now.frac_start ≤ now.i) × (now.i ≤ now.frac_end) × (now.frac_end ≤ now.args.len);
-  significand_eights-measure = λ now. now.frac_end - now.i;
-  significand = λ now. (now.frac_start ≤ now.i) × (now.i ≤ now.frac_end) × (now.frac_end ≤ now.args.len);
-  significand-measure = λ now. now.frac_end - now.i;
 }
 
 abbrev pub number-float {𝓁} : number-float-given {𝓁, _}

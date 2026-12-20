@@ -49,6 +49,35 @@ pub fn digits8(v: u64) -> u64 {
     (v & 0x0000_FFFF_0000_FFFF).wrapping_mul(42949672960001) >> 32
 }
 
+/// 10^0 to 10^8.
+const POW10_8: [u64; 9] = [1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000];
+
+/// How many of the eight bytes of v, lowest first, are ASCII digits before the first that is not.
+/// A byte of 0xFA or more carries into the next one, but only bytes after a non-digit are changed.
+#[inline(always)]
+#[total]
+fn digit_run(v: u64) -> u64
+    ensures { result ≤ 8 }
+{
+    let high = (v & 0xF0F0_F0F0_F0F0_F0F0) ^ 0x3030_3030_3030_3030;
+    let low = (v.wrapping_add(0x0606_0606_0606_0606) & 0xF0F0_F0F0_F0F0_F0F0) ^ 0x3030_3030_3030_3030;
+    ((high | low).trailing_zeros() / 8) as u64
+}
+
+/// The value of the first n (1 to 8) digits of v, lowest byte first.
+#[inline(always)]
+#[total]
+fn leading_digits(v: u64, n: u64) -> u64
+    requires { (1 ≤ n) × (n ≤ 8) }
+{
+    if n == 8 {
+        return digits8(v);
+    }
+    // Shifting the n digits to the top fills the low bytes, which come first, with '0'.
+    let sh = 8 * (8 - n) as u32;
+    digits8((v << sh) | (0x3030_3030_3030_3030u64 >> (64 - sh)))
+}
+
 /// Eisel-Lemire: (bits, decided) for w × 10^q; when not decided the bits are within an ulp or two.
 #[total]
 pub fn eisel_lemire(q: i64, w: u64) -> (u64, bool) {
@@ -261,7 +290,7 @@ fn slow_path(digits: &[u8], sticky: bool, e10: i64, k: u64) -> u64
 #[total]
 pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(Num, usize)>
     requires within { p < len }
-    requires padded { len ≤ length s.now }
+    requires padded { len + 8 ≤ length s.now }
     ensures ends { (v : _) (e : ℕ) → result ≡ Some (v, e) → (p < e) × (e ≤ len) }
 {
     let neg = s[p] == b'-';
@@ -274,15 +303,24 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(N
     if s[j] == b'0' {
         j += 1;
     } else if is_digit(s[j]) {
-        w = s[j].wrapping_sub(b'0') as u64;
-        j += 1;
-        'eights: while j + 8 <= len && j - int_start + 8 <= 19 && all_digits8(load8(s, j)) {
-            w = w.wrapping_mul(100_000_000).wrapping_add(digits8(load8(s, j)));
-            j += 8;
+        // Up to eight digits a step. Past 19 digits w wraps, and is then not used.
+        'int_chunks: loop {
+            let v = load8(s, j);
+            let mut n = digit_run(v);
+            if n as usize > len - j {
+                n = (len - j) as u64;
+            }
+            if n == 0 {
+                break;
+            }
+            w = w.wrapping_mul(POW10_8[n as usize]).wrapping_add(leading_digits(v, n));
+            j += n as usize;
+            if n < 8 || j >= len {
+                break;
+            }
         }
-        'ones: while j < len && is_digit(s[j]) {
-            w = w.wrapping_mul(10).wrapping_add(s[j].wrapping_sub(b'0') as u64);
-            j += 1;
+        if j == int_start {
+            return None;
         }
     } else {
         return None;
@@ -295,11 +333,21 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(N
         is_float = true;
         j += 1;
         frac_start = j;
-        'fraction_eights: while j + 8 <= len && all_digits8(load8(s, j)) {
-            j += 8;
-        }
-        'fraction: while j < len && is_digit(s[j]) {
-            j += 1;
+        // The fraction's digits continue w, which is exact while there are at most 19 digits in all.
+        'frac_chunks: while j < len {
+            let v = load8(s, j);
+            let mut n = digit_run(v);
+            if n as usize > len - j {
+                n = (len - j) as u64;
+            }
+            if n == 0 {
+                break;
+            }
+            w = w.wrapping_mul(POW10_8[n as usize]).wrapping_add(leading_digits(v, n));
+            j += n as usize;
+            if n < 8 {
+                break;
+            }
         }
         frac_end = j;
         if frac_end == frac_start {
@@ -360,15 +408,6 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(N
     // At most 19 digits in all: the significand, leading zeros included, is exact in a u64.
     let frac_digits = frac_end - frac_start;
     if int_digits + frac_digits <= 19 {
-        let mut i = frac_start;
-        'significand_eights: while i + 8 <= frac_end {
-            w = w.wrapping_mul(100_000_000).wrapping_add(digits8(load8(s, i)));
-            i += 8;
-        }
-        'significand: while i < frac_end {
-            w = w.wrapping_mul(10).wrapping_add(s[i].wrapping_sub(b'0') as u64);
-            i += 1;
-        }
         let (bits, decided) = eisel_lemire(exp.wrapping_sub(frac_digits as i64), w);
         if decided {
             let sign: u64 = if neg { 1u64 << 63 } else { 0 };
