@@ -32,6 +32,17 @@ fn main() {
             }
             println!("{} {:.3} GB/s", args[2], input.len() as f64 / best / 1e9);
         }
+        "stage1" => {
+            let mut idx = Vec::new(); let mut esc = Vec::new();
+            let mut best = f64::MAX;
+            let mut n = 0;
+            for _ in 0..200 {
+                let t = Instant::now();
+                n = jsonproto::stage1::index(&input, &mut idx, &mut esc).expect("stage1");
+                best = best.min(t.elapsed().as_secs_f64());
+            }
+            println!("{} stage1 {:.3} GB/s ({} structurals)", args[2], input.len() as f64 / best / 1e9, n);
+        }
         _ => panic!(),
     }
 }

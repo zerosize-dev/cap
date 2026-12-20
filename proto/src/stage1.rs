@@ -10,9 +10,26 @@ pub struct State {
     pub prev_scalar: u64,
     pub utf8_required: u64,
     pub utf8_special: u64, // bit0 E0, bit1 ED, bit2 F0, bit3 F4 at position 63 of the previous block
+    pub escape_carry: u64, // 1 if a string open at the block boundary has seen a backslash
     pub error: u64,
+    pub escaped_close: u64, // output of the last block
 }
 
+#[cfg(target_feature = "avx512bw")]
+#[inline(always)]
+fn eq(b: &[u8; 64], c: u8) -> u64 {
+    use core::arch::x86_64::*;
+    unsafe { _mm512_cmpeq_epi8_mask(_mm512_loadu_si512(b.as_ptr() as *const _), _mm512_set1_epi8(c as i8)) }
+}
+
+#[cfg(target_feature = "avx512bw")]
+#[inline(always)]
+fn ge(b: &[u8; 64], c: u8) -> u64 {
+    use core::arch::x86_64::*;
+    unsafe { _mm512_cmpge_epu8_mask(_mm512_loadu_si512(b.as_ptr() as *const _), _mm512_set1_epi8(c as i8)) }
+}
+
+#[cfg(not(target_feature = "avx512bw"))]
 #[inline(always)]
 fn eq(b: &[u8; 64], c: u8) -> u64 {
     let mut m = 0u64;
@@ -22,6 +39,7 @@ fn eq(b: &[u8; 64], c: u8) -> u64 {
     m
 }
 
+#[cfg(not(target_feature = "avx512bw"))]
 #[inline(always)]
 fn ge(b: &[u8; 64], c: u8) -> u64 {
     let mut m = 0u64;
@@ -114,13 +132,46 @@ pub fn block(b: &[u8; 64], st: &mut State) -> u64 {
     st.prev_scalar = nonquote_scalar >> 63;
     let scalar_start = scalar & !follows;
     let string_tail = in_string ^ quotes;
+    // Closing quotes of strings with a backslash: the carry of S + M ripples to each run's end.
+    let interior = in_string & !quotes;
+    let (sum, c1) = interior.overflowing_add(backslash & interior);
+    let (sum, c2) = sum.overflowing_add(st.escape_carry);
+    st.escape_carry = (c1 | c2) as u64;
+    st.escaped_close = sum & quotes & !in_string;
     st.error |= ctrl & in_string;
     st.error |= utf8_block(b, st);
     ((op | scalar_start) & !string_tail) | quotes
 }
 
+pub fn n_blocks(n: usize) -> usize {
+    (n + 63) / 64
+}
+
+/// Writes the set-bit positions of `m` (plus `base`) at idx[count..]: eight at a time, unconditionally,
+/// into the slack after the real entries, so the branch depends only on the popcount.
+#[inline(always)]
+pub fn flatten(idx: &mut [u32], count: usize, base: u32, mut m: u64) -> usize {
+    let cnt = m.count_ones() as usize;
+    let mut k = 0;
+    loop {
+        let mut j = 0;
+        while j < 8 {
+            idx[count + k + j] = base + m.trailing_zeros();
+            m &= m.wrapping_sub(1);
+            j += 1;
+        }
+        k += 8;
+        if k >= cnt {
+            break;
+        }
+    }
+    count + cnt
+}
+
 /// Fills `idx` with the structural positions; returns their count, or None on a stage-1 error.
-pub fn index(input: &[u8], idx: &mut Vec<u32>) -> Option<usize> {
+pub fn index(input: &[u8], idx: &mut Vec<u32>, escapes: &mut Vec<u64>) -> Option<usize> {
+    escapes.clear();
+    escapes.resize(n_blocks(input.len()), 0);
     let n = input.len();
     idx.clear();
     idx.resize(n + 64, 0);
@@ -136,12 +187,9 @@ pub fn index(input: &[u8], idx: &mut Vec<u32>) -> Option<usize> {
             buf[..n - pos].copy_from_slice(&input[pos..]);
             &buf
         };
-        let mut m = block(blk, &mut st);
-        while m != 0 {
-            idx[count] = (pos as u32) + m.trailing_zeros();
-            count += 1;
-            m &= m - 1;
-        }
+        let m = block(blk, &mut st);
+        count = flatten(idx, count, pos as u32, m);
+        escapes[pos / 64] = st.escaped_close;
         pos += 64;
     }
     if st.error != 0 || st.prev_in_string != 0 || st.utf8_required != 0 {

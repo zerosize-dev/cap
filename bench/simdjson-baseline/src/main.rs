@@ -25,7 +25,6 @@ fn main() {
     } else { lines.push((0, len)); }
     let maxline = lines.iter().map(|(a, b)| b - a).max().unwrap();
     let mut work = vec![0u8; len + INPUT_PADDING];
-    let mut linebuf = vec![0u8; maxline + INPUT_PADDING];
     let mut buffers = Buffers::new(maxline);
     let mut spare: Tape<'static> = Tape::null();
     let mut times = Vec::with_capacity(iters);
@@ -37,7 +36,9 @@ fn main() {
         for &(a, b) in &lines {
             let n = b - a;
             // In NDJSON mode each line is parsed from its own padded buffer, as an NDJSON reader would.
-            let buf: &mut [u8] = if ndjson { linebuf[..n].copy_from_slice(&work[a..b]); &mut linebuf[..n + INPUT_PADDING] } else { &mut work[..] };
+            // NDJSON lines are parsed in place: per fill_tape_padded's contract the bytes after a document
+            // (the following lines, then the final padding) may serve as its padding, and stay unchanged.
+            let buf: &mut [u8] = &mut work[a..];
             match mode.as_str() {
                 "tape" => {
                     let mut t = spare.reset();

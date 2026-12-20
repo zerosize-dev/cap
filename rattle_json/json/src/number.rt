@@ -1,0 +1,440 @@
+//! Numbers: SWAR digits, Eisel-Lemire, and an exact big-integer fallback. All integer arithmetic,
+//! so a float is assembled from its bits and no float operation (or NaN goal) is involved.
+
+use crate::pow5::POW5;
+
+pub const INF_BITS: u64 = 0x7FF0_0000_0000_0000;
+pub const MAX_DIGITS: usize = 800;
+pub const LIMBS: usize = 320;
+
+#[derive(Copy, Clone, Drop)]
+pub enum Num {
+    I64(i64),
+    U64(u64),
+    /// The bits of a double.
+    F64(u64),
+}
+
+#[inline(always)]
+#[total]
+pub fn is_digit(c: u8) -> bool {
+    c.wrapping_sub(b'0') < 10
+}
+
+#[inline(always)]
+#[total]
+pub fn load8(s: &[u8], at: usize) -> u64
+    requires { at + 8 ≤ length s.now }
+{
+    let mut b = [0u8; 8];
+    b.copy_from_slice(s.split_at(at).1.split_at(8).0);
+    u64::from_le_bytes(b)
+}
+
+/// True when all eight bytes are ASCII digits.
+#[inline(always)]
+#[total]
+pub fn all_digits8(v: u64) -> bool {
+    ((v & 0xF0F0_F0F0_F0F0_F0F0) | ((v.wrapping_add(0x0606_0606_0606_0606) & 0xF0F0_F0F0_F0F0_F0F0) >> 4))
+        == 0x3333_3333_3333_3333
+}
+
+/// The value of eight ASCII digits, the first in the lowest byte.
+#[inline(always)]
+#[total]
+pub fn digits8(v: u64) -> u64 {
+    let v = (v & 0x0F0F_0F0F_0F0F_0F0F).wrapping_mul(2561) >> 8;
+    let v = (v & 0x00FF_00FF_00FF_00FF).wrapping_mul(6553601) >> 16;
+    (v & 0x0000_FFFF_0000_FFFF).wrapping_mul(42949672960001) >> 32
+}
+
+/// Eisel-Lemire: (bits, decided) for w × 10^q; when not decided the bits are within an ulp or two.
+#[total]
+pub fn eisel_lemire(q: i64, w: u64) -> (u64, bool) {
+    if w == 0 || q < -342 {
+        return (0, true);
+    }
+    if q > 308 {
+        return (INF_BITS, true);
+    }
+    let lz = w.leading_zeros();
+    let w = w << lz;
+    let index = (q + 342) as usize;
+    let hi5 = POW5[2 * index];
+    let lo5 = POW5[2 * index + 1];
+    let (mut lo, mut hi) = w.carrying_mul(hi5, 0);
+    let mask: u64 = 0x1FF;
+    if hi & mask == mask {
+        let (_, second_hi) = w.carrying_mul(lo5, 0);
+        lo = lo.wrapping_add(second_hi);
+        if second_hi > lo {
+            hi = hi.wrapping_add(1);
+        }
+    }
+    let decided = !(lo == 0xFFFF_FFFF_FFFF_FFFF && (q < -27 || q > 55));
+    let upperbit = (hi >> 63) as i64;
+    let mut mantissa = hi >> ((upperbit + 9) as u32);
+    let power = ((q * 217706) >> 16) + 63;
+    let mut power2 = power + upperbit - lz as i64 + 1023;
+    if power2 <= 0 {
+        if 1 - power2 >= 64 {
+            return (0, decided);
+        }
+        mantissa >>= (1 - power2) as u32;
+        mantissa += mantissa & 1;
+        mantissa >>= 1;
+        let e: u64 = if mantissa >= (1u64 << 52) { 1 } else { 0 };
+        return (mantissa | (e << 52), decided);
+    }
+    if lo <= 1 && q >= -4 && q <= 23 && mantissa & 3 == 1 {
+        if (mantissa << ((upperbit + 9) as u32)) == hi {
+            mantissa &= !1;
+        }
+    }
+    mantissa += mantissa & 1;
+    mantissa >>= 1;
+    if mantissa >= (2u64 << 52) {
+        mantissa = 1u64 << 52;
+        power2 += 1;
+    }
+    mantissa &= !(1u64 << 52);
+    if power2 >= 0x7FF {
+        return (INF_BITS, decided);
+    }
+    (mantissa | ((power2 as u64) << 52), decided)
+}
+
+/// A natural number of at most LIMBS 32-bit limbs; operations that would overflow saturate the length.
+#[derive(Copy, Clone, Drop)]
+struct Big {
+    d: [u32; LIMBS],
+    n: usize,
+    ghost fits: { n ≤ types.LIMBS },
+}
+
+#[total]
+fn big(v: u64) -> Big {
+    let mut b = Big { d: [0; LIMBS], n: 0 };
+    b.d[0] = v as u32;
+    b.d[1] = (v >> 32) as u32;
+    b.n = if b.d[1] != 0 { 2 } else if b.d[0] != 0 { 1 } else { 0 };
+    b
+}
+
+#[total]
+fn mul_add(b: &mut Big, m: u32, a: u32) {
+    let mut carry = a as u64;
+    let mut i = 0;
+    'limbs: while i < b.n {
+        let t = (b.d[i] as u64) * (m as u64) + carry;
+        b.d[i] = t as u32;
+        carry = t >> 32;
+        i += 1;
+    }
+    if carry != 0 && b.n < LIMBS {
+        b.d[b.n] = carry as u32;
+        b.n += 1;
+    }
+}
+
+#[total]
+fn mul_pow5(b: &mut Big, e: u64) {
+    let mut e = e;
+    'thirteens: while e >= 13 {
+        mul_add(b, 1220703125, 0);
+        e -= 13;
+    }
+    let mut p: u32 = 1;
+    'fives: while e > 0 {
+        p *= 5;
+        e -= 1;
+    }
+    mul_add(b, p, 0);
+}
+
+#[total]
+fn shl(b: &mut Big, s: u64) {
+    let words = (s / 32) as usize;
+    let bits = (s % 32) as u32;
+    if b.n == 0 || words + b.n + 1 > LIMBS {
+        return;
+    }
+    let top = b.n + words + 1;
+    let mut i = top;
+    'limbs: while i > 0 {
+        i -= 1;
+        let mut hi = 0;
+        let mut lo = 0;
+        if i >= words && i - words < b.n {
+            hi = b.d[i - words];
+        }
+        if i >= words + 1 && i - words - 1 < b.n {
+            lo = b.d[i - words - 1];
+        }
+        b.d[i] = if bits == 0 { hi } else { (hi << bits) | (lo >> (32 - bits)) };
+    }
+    b.n = top;
+    'trim: while b.n > 0 && b.d[b.n - 1] == 0 {
+        b.n -= 1;
+    }
+}
+
+#[total]
+fn cmp(a: &Big, b: &Big) -> i32 {
+    if a.n != b.n {
+        return if a.n > b.n { 1 } else { -1 };
+    }
+    let mut i = a.n;
+    'limbs: while i > 0 {
+        i -= 1;
+        if a.d[i] != b.d[i] {
+            return if a.d[i] > b.d[i] { 1 } else { -1 };
+        }
+    }
+    0
+}
+
+/// Compares D × 10^e10 with the point halfway between floats `k` and `k + 1`.
+#[total]
+fn cmp_halfway(digits: &[u8], sticky: bool, e10: i64, k: u64) -> i32
+    requires { k < types.INF_BITS }
+{
+    let frac = k & ((1u64 << 52) - 1);
+    let ef = (k >> 52) as i64;
+    let m = if ef == 0 { frac } else { frac | (1u64 << 52) };
+    let e2 = if ef == 0 { -1074 } else { ef - 1075 };
+    let mut v = big(0);
+    for &c in digits {
+        mul_add(&mut v, 10, c.wrapping_sub(b'0') as u32);
+    }
+    let mut e10 = e10;
+    if sticky {
+        mul_add(&mut v, 10, 1);
+        e10 -= 1;
+    }
+    let mut h = big(2 * m + 1);
+    let d = e2 - 1;
+    if e10 >= 0 {
+        mul_pow5(&mut v, e10 as u64);
+    } else {
+        mul_pow5(&mut h, (0 - e10) as u64);
+    }
+    if e10 >= d {
+        shl(&mut v, (e10 - d) as u64);
+    } else {
+        shl(&mut h, (d - e10) as u64);
+    }
+    cmp(&v, &h)
+}
+
+/// The correctly rounded bits of D × 10^e10, starting from a candidate within a few ulps.
+#[total]
+fn slow_path(digits: &[u8], sticky: bool, e10: i64, k: u64) -> u64
+    requires { k ≤ types.INF_BITS }
+    ensures { result ≤ types.INF_BITS }
+{
+    let mut k = k;
+    let mut rounds = 0;
+    'rounds: while rounds < 8 {
+        rounds += 1;
+        if k < INF_BITS {
+            let up = cmp_halfway(digits, sticky, e10, k);
+            if up > 0 || (up == 0 && k & 1 == 1) {
+                k += 1;
+                continue;
+            }
+        }
+        if k > 0 {
+            let down = cmp_halfway(digits, sticky, e10, k - 1);
+            if down < 0 || (down == 0 && (k - 1) & 1 == 0) {
+                k -= 1;
+                continue;
+            }
+        }
+        break;
+    }
+    k
+}
+
+/// Parses the number at `p` (a '-' or a digit) in `s[..len]`. Returns its value and end.
+#[total]
+pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(Num, usize)>
+    requires within { p < len }
+    requires padded { len ≤ length s.now }
+    ensures ends { (v : _) (e : ℕ) → result ≡ Some (v, e) → (p < e) × (e ≤ len) }
+{
+    let neg = s[p] == b'-';
+    let mut j = if neg { p + 1 } else { p };
+    if j >= len {
+        return None;
+    }
+    let int_start = j;
+    let mut w: u64 = 0;
+    if s[j] == b'0' {
+        j += 1;
+    } else if is_digit(s[j]) {
+        'eights: while j + 8 <= len && j - int_start + 8 <= 19 && all_digits8(load8(s, j)) {
+            w = w.wrapping_mul(100_000_000).wrapping_add(digits8(load8(s, j)));
+            j += 8;
+        }
+        'ones: while j < len && is_digit(s[j]) {
+            w = w.wrapping_mul(10).wrapping_add(s[j].wrapping_sub(b'0') as u64);
+            j += 1;
+        }
+    } else {
+        return None;
+    }
+    let int_end = j;
+    let mut is_float = false;
+    let mut frac_start = j;
+    let mut frac_end = j;
+    if j < len && s[j] == b'.' {
+        is_float = true;
+        j += 1;
+        frac_start = j;
+        'fraction_eights: while j + 8 <= len && all_digits8(load8(s, j)) {
+            j += 8;
+        }
+        'fraction: while j < len && is_digit(s[j]) {
+            j += 1;
+        }
+        frac_end = j;
+        if frac_end == frac_start {
+            return None;
+        }
+    }
+    let mut exp: i64 = 0;
+    if j < len && (s[j] | 0x20) == b'e' {
+        is_float = true;
+        j += 1;
+        let mut eneg = false;
+        if j < len && (s[j] == b'+' || s[j] == b'-') {
+            eneg = s[j] == b'-';
+            j += 1;
+        }
+        let es = j;
+        'exponent: while j < len && is_digit(s[j]) {
+            if exp < 0x1000_0000 {
+                exp = exp * 10 + s[j].wrapping_sub(b'0') as i64;
+            }
+            j += 1;
+        }
+        if j == es {
+            return None;
+        }
+        if eneg {
+            exp = 0 - exp;
+        }
+    }
+    let int_digits = int_end - int_start;
+    if !is_float && int_digits <= 20 {
+        let mut fits = true;
+        if int_digits == 20 {
+            let mut v: u64 = 0;
+            let mut i = int_start;
+            'checked: while i < int_end {
+                let d = s[i].wrapping_sub(b'0') as u64;
+                if v > (u64::MAX - d) / 10 {
+                    fits = false;
+                }
+                v = v.wrapping_mul(10).wrapping_add(d);
+                i += 1;
+            }
+            w = v;
+        }
+        if fits {
+            if neg {
+                if w <= 1u64 << 63 {
+                    return Some((Num::I64((w as i64).wrapping_neg()), j));
+                }
+            } else if w <= 0x7FFF_FFFF_FFFF_FFFF {
+                return Some((Num::I64(w as i64), j));
+            } else {
+                return Some((Num::U64(w), j));
+            }
+        }
+    }
+    // At most 19 digits in all: the significand, leading zeros included, is exact in a u64.
+    let frac_digits = frac_end - frac_start;
+    if int_digits + frac_digits <= 19 {
+        let mut i = frac_start;
+        'significand_eights: while i + 8 <= frac_end {
+            w = w * 100_000_000 + digits8(load8(s, i));
+            i += 8;
+        }
+        'significand: while i < frac_end {
+            w = w * 10 + s[i].wrapping_sub(b'0') as u64;
+            i += 1;
+        }
+        let (bits, decided) = eisel_lemire(exp - frac_digits as i64, w);
+        if decided {
+            let sign: u64 = if neg { 1u64 << 63 } else { 0 };
+            return Some((Num::F64(bits | sign), j));
+        }
+    }
+    Some((Num::F64(float(s, int_start, int_end, frac_start, frac_end, exp, neg, scratch)), j))
+}
+
+/// The bits of the float whose digits are s[int_start..int_end] '.' s[frac_start..frac_end], times 10^exp.
+#[total]
+fn float(s: &[u8], int_start: usize, int_end: usize, frac_start: usize, frac_end: usize, exp: i64, neg: bool,
+         scratch: &mut Vec<u8>) -> u64
+    requires { (int_start ≤ int_end) × (int_end ≤ frac_start) × (frac_start ≤ frac_end) × (frac_end ≤ length s.now) }
+{
+    scratch.clear();
+    let mut e10 = exp;
+    let mut sticky = false;
+    let mut i = int_start;
+    'integer: while i < int_end {
+        let c = s[i];
+        if !(scratch.len() == 0 && c == b'0') {
+            if scratch.len() < MAX_DIGITS {
+                scratch.push(c);
+            } else {
+                e10 += 1;
+                sticky |= c != b'0';
+            }
+        }
+        i += 1;
+    }
+    i = frac_start;
+    'fraction: while i < frac_end {
+        let c = s[i];
+        if scratch.len() == 0 && c == b'0' {
+            e10 -= 1;
+        } else if scratch.len() < MAX_DIGITS {
+            scratch.push(c);
+            e10 -= 1;
+        } else {
+            sticky |= c != b'0';
+        }
+        i += 1;
+    }
+    let sign: u64 = if neg { 1u64 << 63 } else { 0 };
+    let nd = scratch.len();
+    if nd == 0 {
+        return sign;
+    }
+    let take = if nd < 19 { nd } else { 19 };
+    let mut w: u64 = 0;
+    let mut truncated = sticky;
+    let mut r = 0;
+    'digits: while r < nd {
+        let d = scratch[r].wrapping_sub(b'0') as u64;
+        if r < take {
+            w = w * 10 + d;
+        } else if d != 0 {
+            truncated = true;
+        }
+        r += 1;
+    }
+    let q = e10 + (nd - take) as i64;
+    let (b0, x0) = eisel_lemire(q, w);
+    let bits = if !truncated {
+        if x0 { b0 } else { slow_path(scratch, sticky, e10, b0) }
+    } else {
+        let (b1, x1) = eisel_lemire(q, w + 1);
+        if x0 && x1 && b0 == b1 { b0 } else { slow_path(scratch, sticky, e10, b0) }
+    };
+    bits | sign
+}

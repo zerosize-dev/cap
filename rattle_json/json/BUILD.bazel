@@ -1,0 +1,16 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+config_setting(
+    name = "proofs_off",
+    define_values = {"proofs": "off"},
+)
+
+# The verified parser. `--define proofs=off` skips its proofs, for fast iteration on code and speed.
+rattle_library(
+    name = "json",
+    proved = select({
+        ":proofs_off": False,
+        "//conditions:default": True,
+    }),
+    deps = ["@rattle//library/std"],
+)

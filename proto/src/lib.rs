@@ -24,6 +24,7 @@ pub const MAX_DEPTH: usize = 1024;
 #[derive(Default)]
 pub struct Parser {
     pub idx: Vec<u32>,
+    pub escapes: Vec<u64>,
     pub tape: Vec<u64>,
     pub strings: Vec<u8>,
     stack: Vec<u32>,
@@ -127,11 +128,12 @@ const AFTER: u8 = 2;
 impl Parser {
     pub fn parse(&mut self, s: &[u8]) -> Option<()> {
         let len = s.len();
-        let n = stage1::index(s, &mut self.idx)?;
+        let n = stage1::index(s, &mut self.idx, &mut self.escapes)?;
         self.tape.clear();
         self.strings.clear();
         self.stack.clear();
         let idx = &self.idx;
+        let escapes = &self.escapes;
         let tape = &mut self.tape;
         let stack = &mut self.stack;
         let mut i = 0usize;
@@ -175,8 +177,7 @@ impl Parser {
                     }
                     let q = idx[i + 1] as usize;
                     i += 2;
-                    let body = &s[p + 1..q];
-                    if !body.contains(&b'\\') {
+                    if (escapes[q >> 6] >> (q & 63)) & 1 == 0 {
                         tape.push((T_STR << 56) | (p as u64 + 1));
                         tape.push((q - p - 1) as u64);
                     } else {

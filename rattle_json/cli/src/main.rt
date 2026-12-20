@@ -1,0 +1,126 @@
+//! Test and benchmark driver for the verified parser (not itself verified).
+//!   json check FILE [--dump]      exit 0 if valid, 1 if not; --dump prints the canonical form
+//!   json bench FILE ITERS [--ndjson]
+
+#![dialect(Rust)]
+
+use json::{Parser, PADDING, PAYLOAD, T_ARR, T_ARR_END, T_ESC, T_F64, T_I64, T_OBJ, T_OBJ_END, T_STR, T_U64};
+use std::io::Write;
+use std::time::Instant;
+
+const HEX: &[u8; 16] = b"0123456789abcdef";
+
+fn hex_byte(out: &mut Vec<u8>, b: u8) {
+    out.push(HEX[(b >> 4) as usize]);
+    out.push(HEX[(b & 15) as usize]);
+}
+
+fn dump(p: &Parser, s: &[u8], out: &mut Vec<u8>) {
+    let t = &p.tape;
+    let mut ctx: Vec<(bool, usize)> = Vec::new();
+    let mut i = 0;
+    while i < t.len() {
+        let tag = t[i] >> 56;
+        let closing = tag == T_OBJ_END || tag == T_ARR_END;
+        if !closing {
+            if let Some(top) = ctx.last_mut() {
+                if top.1 > 0 {
+                    out.push(if top.0 && top.1 % 2 == 1 { b':' } else { b',' });
+                }
+                top.1 += 1;
+            }
+        }
+        if tag == T_OBJ || tag == T_ARR {
+            out.push(tag as u8);
+            ctx.push((tag == T_OBJ, 0));
+            i += 1;
+        } else if closing {
+            out.push(tag as u8);
+            ctx.pop();
+            i += 1;
+        } else if tag == T_STR || tag == T_ESC {
+            let off = (t[i] & PAYLOAD) as usize;
+            let l = t[i + 1] as usize;
+            let bytes = if tag == T_STR { &s[off..off + l] } else { &p.strings[off..off + l] };
+            out.push(b'"');
+            for &b in bytes {
+                hex_byte(out, b);
+            }
+            out.push(b'"');
+            i += 2;
+        } else if tag == T_I64 {
+            out.extend_from_slice(format!("i{}", t[i + 1] as i64).as_bytes());
+            i += 2;
+        } else if tag == T_U64 {
+            out.extend_from_slice(format!("i{}", t[i + 1]).as_bytes());
+            i += 2;
+        } else if tag == T_F64 {
+            out.push(b'd');
+            let b = t[i + 1];
+            let mut k = 8;
+            while k > 0 {
+                k -= 1;
+                hex_byte(out, (b >> (8 * k)) as u8);
+            }
+            i += 2;
+        } else {
+            out.push(tag as u8);
+            i += 1;
+        }
+    }
+    out.push(b'\n');
+}
+
+fn padded(bytes: &[u8]) -> Vec<u8> {
+    let mut v = bytes.to_vec();
+    v.extend_from_slice(&[b' '; PADDING]);
+    v
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let input = std::fs::read(&args[2]).expect("read");
+    let mut p = Parser::new();
+    if args[1] == "check" {
+        let buf = padded(&input);
+        let ok = p.parse(&buf, input.len());
+        if ok && args.iter().any(|a| a == "--dump") {
+            let mut out = Vec::new();
+            dump(&p, &buf, &mut out);
+            std::io::stdout().write_all(&out).expect("write");
+        }
+        std::process::exit(if ok { 0 } else { 1 });
+    }
+    // bench
+    let iters: usize = args[3].parse().expect("iters");
+    let ndjson = args.iter().any(|a| a == "--ndjson");
+    let buf = padded(&input);
+    let mut lines: Vec<(usize, usize)> = Vec::new();
+    if ndjson {
+        let mut start = 0;
+        for i in 0..input.len() {
+            if input[i] == b'\n' {
+                lines.push((start, i));
+                start = i + 1;
+            }
+        }
+    } else {
+        lines.push((0, input.len()));
+    }
+    let mut times: Vec<f64> = Vec::new();
+    let mut words = 0usize;
+    for _ in 0..iters + 2 {
+        let t = Instant::now();
+        for &(a, b) in &lines {
+            // Each NDJSON line is parsed in place: the bytes after it (the next lines) serve as padding.
+            assert!(p.parse(&buf[a..], b - a), "parse failed");
+            words += p.tape.len();
+        }
+        times.push(t.elapsed().as_secs_f64());
+    }
+    times.drain(..2);
+    times.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let med = times[times.len() / 2];
+    println!("{{\"parser\":\"rattle-tape\",\"file\":\"{}\",\"bytes\":{},\"iters\":{},\"median_s\":{:.6},\"gbps\":{:.3},\"checksum\":{}}}",
+        args[2], input.len(), iters, med, input.len() as f64 / med / 1e9, words);
+}

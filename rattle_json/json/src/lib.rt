@@ -1,0 +1,328 @@
+//! A JSON parser (RFC 8259) into a tape, with no runtime bounds checks: every index is proved in range.
+//!
+//! The tape has one u64 per entry, a tag in the top byte and a payload below it:
+//! `{` `[` hold the index just past their closing entry, `}` `]` the index of their opening entry,
+//! `"` an offset into the input and `s` an offset into `strings` (an unescaped copy), each followed by
+//! the length; `l` `u` `d` are followed by an i64, a u64 or the bits of a double; `t` `f` `n` stand alone.
+
+#![targets("x86_64-linux")]
+
+pub mod number;
+pub mod pow5;
+pub mod stage1;
+
+use number::Num;
+
+pub const T_OBJ: u64 = 0x7B;
+pub const T_OBJ_END: u64 = 0x7D;
+pub const T_ARR: u64 = 0x5B;
+pub const T_ARR_END: u64 = 0x5D;
+pub const T_STR: u64 = 0x22;
+pub const T_ESC: u64 = 0x73;
+pub const T_I64: u64 = 0x6C;
+pub const T_U64: u64 = 0x75;
+pub const T_F64: u64 = 0x64;
+pub const T_TRUE: u64 = 0x74;
+pub const T_FALSE: u64 = 0x66;
+pub const T_NULL: u64 = 0x6E;
+pub const PAYLOAD: u64 = 0x00FF_FFFF_FFFF_FFFF;
+pub const MAX_DEPTH: usize = 1024;
+/// Bytes of padding that `parse` needs past the document.
+pub const PADDING: usize = 64;
+
+#[derive(Drop)]
+pub struct Parser {
+    pub idx: Vec<u32>,
+    pub escapes: Vec<u64>,
+    pub tape: Vec<u64>,
+    pub strings: Vec<u8>,
+    stack: Vec<u32>,
+    scratch: Vec<u8>,
+}
+
+#[inline(always)]
+#[total]
+fn ends_atom(c: u8) -> bool {
+    c == b' ' || c == b'\t' || c == b'\n' || c == b'\r' || c == b',' || c == b':' || c == b']' || c == b'}'
+        || c == b'[' || c == b'{'
+}
+
+#[total]
+fn hex(c: u8) -> u32 {
+    if c >= b'0' && c <= b'9' {
+        (c - b'0') as u32
+    } else if c >= b'a' && c <= b'f' {
+        (c - b'a' + 10) as u32
+    } else if c >= b'A' && c <= b'F' {
+        (c - b'A' + 10) as u32
+    } else {
+        0x10000
+    }
+}
+
+/// Four hex digits at s[p..p+4], or a value above 0xFFFF if any is not one.
+#[total]
+fn hex4(s: &[u8], p: usize) -> u32
+    requires { p + 4 ≤ length s.now }
+{
+    (hex(s[p]) << 12) | (hex(s[p + 1]) << 8) | (hex(s[p + 2]) << 4) | hex(s[p + 3])
+}
+
+#[total]
+fn push_utf8(out: &mut Vec<u8>, cp: u32)
+    requires { cp < 0x110000 }
+{
+    if cp < 0x80 {
+        out.push(cp as u8);
+    } else if cp < 0x800 {
+        out.push((0xC0 | (cp >> 6)) as u8);
+        out.push((0x80 | (cp & 0x3F)) as u8);
+    } else if cp < 0x10000 {
+        out.push((0xE0 | (cp >> 12)) as u8);
+        out.push((0x80 | ((cp >> 6) & 0x3F)) as u8);
+        out.push((0x80 | (cp & 0x3F)) as u8);
+    } else {
+        out.push((0xF0 | (cp >> 18)) as u8);
+        out.push((0x80 | ((cp >> 12) & 0x3F)) as u8);
+        out.push((0x80 | ((cp >> 6) & 0x3F)) as u8);
+        out.push((0x80 | (cp & 0x3F)) as u8);
+    }
+}
+
+/// Unescapes s[from..to], which holds a backslash, onto `out`. False on a bad escape.
+#[total]
+fn unescape(s: &[u8], from: usize, to: usize, out: &mut Vec<u8>) -> bool
+    requires { (from ≤ to) × (to ≤ length s.now) }
+{
+    let mut i = from;
+    'bytes: while i < to {
+        let c = s[i];
+        if c != b'\\' {
+            out.push(c);
+            i += 1;
+            continue;
+        }
+        if i + 1 >= to {
+            return false;
+        }
+        let e = s[i + 1];
+        i += 2;
+        let r = if e == b'"' {
+            b'"'
+        } else if e == b'\\' {
+            b'\\'
+        } else if e == b'/' {
+            b'/'
+        } else if e == b'b' {
+            8
+        } else if e == b'f' {
+            12
+        } else if e == b'n' {
+            b'\n'
+        } else if e == b'r' {
+            b'\r'
+        } else if e == b't' {
+            b'\t'
+        } else if e == b'u' {
+            if i + 4 > to {
+                return false;
+            }
+            let mut cp = hex4(s, i);
+            i += 4;
+            if cp > 0xFFFF || (cp >= 0xDC00 && cp < 0xE000) {
+                return false;
+            }
+            if cp >= 0xD800 && cp < 0xDC00 {
+                if i + 6 > to || s[i] != b'\\' || s[i + 1] != b'u' {
+                    return false;
+                }
+                let lo = hex4(s, i + 2);
+                if lo < 0xDC00 || lo >= 0xE000 {
+                    return false;
+                }
+                i += 6;
+                cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
+            }
+            push_utf8(out, cp);
+            continue;
+        } else {
+            return false;
+        };
+        out.push(r);
+    }
+    true
+}
+
+const VALUE: u8 = 0;
+const KEY: u8 = 1;
+const AFTER: u8 = 2;
+
+impl Parser {
+    pub fn new() -> Parser {
+        Parser { idx: Vec::new(), escapes: Vec::new(), tape: Vec::new(), strings: Vec::new(), stack: Vec::new(), scratch: Vec::new() }
+    }
+
+    /// Parses `s[..len]`; `s` must hold PADDING more bytes (any values). True if the text is valid JSON,
+    /// and then `tape` and `strings` describe it.
+    pub fn parse(&mut self, s: &[u8], len: usize) -> bool
+        requires padded { len + types.PADDING ≤ length s.now }
+        requires small { len + 128 < 2 ^ 32 }
+    {
+        if self.idx.len() < len + 64 {
+            self.idx.resize(len + 64, 0);
+        }
+        if self.escapes.len() < len / 64 + 1 {
+            self.escapes.resize(len / 64 + 1, 0);
+        }
+        let Some(n) = stage1::index(s, len, &mut self.idx, &mut self.escapes) else { return false };
+        self.tape.clear();
+        self.strings.clear();
+        self.stack.clear();
+        stage2(s, len, &self.idx, &self.escapes, n, &mut self.tape, &mut self.strings, &mut self.stack, &mut self.scratch)
+    }
+}
+
+/// Builds the tape from the structural positions idx[..n] of s[..len].
+fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &mut Vec<u64>, strings: &mut Vec<u8>,
+          stack: &mut Vec<u32>, scratch: &mut Vec<u8>) -> bool
+    requires padded { len + types.PADDING ≤ length s.now }
+    requires counted { n ≤ length idx.now }
+    requires marks { len / 64 + 1 ≤ length escapes.now }
+{
+    let mut i = 0;
+    let mut state = VALUE;
+    'tokens: loop {
+        if state == AFTER {
+            let Some(&top32) = stack.last() else { return i == n };
+            if i >= n {
+                return false;
+            }
+            let top = top32 as usize;
+            if top >= tape.len() {
+                return false;
+            }
+            let is_obj = (tape[top] >> 56) == T_OBJ;
+            let p = idx[i] as usize;
+            if p >= len {
+                return false;
+            }
+            let c = s[p];
+            i += 1;
+            if c == b',' {
+                state = if is_obj { KEY } else { VALUE };
+            } else if (is_obj && c == b'}') || (!is_obj && c == b']') {
+                stack.pop();
+                let here = tape.len() as u64;
+                tape.push(((c as u64) << 56) | top as u64);
+                tape[top] |= here + 1;
+            } else {
+                return false;
+            }
+            continue;
+        }
+        if i >= n {
+            return false;
+        }
+        let p = idx[i] as usize;
+        if p >= len {
+            return false;
+        }
+        let c = s[p];
+        if state == KEY && c != b'"' {
+            return false;
+        }
+        if c == b'"' {
+            if i + 1 >= n {
+                return false;
+            }
+            let q = idx[i + 1] as usize;
+            if q >= len || q <= p {
+                return false;
+            }
+            i += 2;
+            if (escapes[q / 64] >> (q % 64)) & 1 == 0 {
+                tape.push((T_STR << 56) | (p as u64 + 1));
+                tape.push((q - p - 1) as u64);
+            } else {
+                let off = strings.len();
+                if !unescape(s, p + 1, q, strings) {
+                    return false;
+                }
+                tape.push((T_ESC << 56) | off as u64);
+                tape.push((strings.len() - off) as u64);
+            }
+            if state == KEY {
+                if i >= n {
+                    return false;
+                }
+                let colon = idx[i] as usize;
+                if colon >= len || s[colon] != b':' {
+                    return false;
+                }
+                i += 1;
+                state = VALUE;
+                continue;
+            }
+        } else if c == b'{' || c == b'[' {
+            if stack.len() >= MAX_DEPTH {
+                return false;
+            }
+            i += 1;
+            let here = tape.len();
+            tape.push((c as u64) << 56);
+            let close = c + 2;
+            let mut empty = false;
+            if i < n {
+                let e = idx[i] as usize;
+                empty = e < len && s[e] == close;
+            }
+            if empty {
+                i += 1;
+                let end = tape.len() as u64;
+                tape.push(((close as u64) << 56) | here as u64);
+                tape[here] |= end + 1;
+            } else {
+                stack.push(here as u32);
+                state = if c == b'{' { KEY } else { VALUE };
+                continue;
+            }
+        } else if c == b't' || c == b'f' || c == b'n' {
+            let ok = if c == b't' {
+                p + 4 <= len && s[p + 1] == b'r' && s[p + 2] == b'u' && s[p + 3] == b'e' && (p + 4 == len || ends_atom(s[p + 4]))
+            } else if c == b'f' {
+                p + 5 <= len && s[p + 1] == b'a' && s[p + 2] == b'l' && s[p + 3] == b's' && s[p + 4] == b'e'
+                    && (p + 5 == len || ends_atom(s[p + 5]))
+            } else {
+                p + 4 <= len && s[p + 1] == b'u' && s[p + 2] == b'l' && s[p + 3] == b'l' && (p + 4 == len || ends_atom(s[p + 4]))
+            };
+            if !ok {
+                return false;
+            }
+            tape.push((c as u64) << 56);
+            i += 1;
+        } else if c == b'-' || number::is_digit(c) {
+            let Some((v, e)) = number::parse(s, len, p, scratch) else { return false };
+            if e < len && !ends_atom(s[e]) {
+                return false;
+            }
+            match v {
+                Num::I64(x) => {
+                    tape.push(T_I64 << 56);
+                    tape.push(x as u64);
+                }
+                Num::U64(x) => {
+                    tape.push(T_U64 << 56);
+                    tape.push(x);
+                }
+                Num::F64(b) => {
+                    tape.push(T_F64 << 56);
+                    tape.push(b);
+                }
+            }
+            i += 1;
+        } else {
+            return false;
+        }
+        state = AFTER;
+    }
+}

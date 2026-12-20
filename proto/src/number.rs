@@ -271,6 +271,9 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(N
         is_float = true;
         j += 1;
         frac_start = j;
+        while j + 8 <= len && all_digits8(load8(s, j)) {
+            j += 8;
+        }
         while j < len && is_digit(s[j]) {
             j += 1;
         }
@@ -331,7 +334,27 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(N
             }
         }
     }
-    // Float: gather significant digits.
+    // Float with at most 19 digits in all: the significand is exact in a u64 (leading zeros included).
+    let int_digits = int_end - int_start;
+    let frac_digits = frac_end - frac_start;
+    if int_digits + frac_digits <= 19 {
+        let mut i = frac_start;
+        while i + 8 <= frac_end {
+            w = w * 100_000_000 + digits8(load8(s, i));
+            i += 8;
+        }
+        while i < frac_end {
+            w = w * 10 + (s[i] - b'0') as u64;
+            i += 1;
+        }
+        let q = exp - frac_digits as i64;
+        let sign = (neg as u64) << 63;
+        let (b, exact) = eisel_lemire(q, w);
+        if exact {
+            return Some((Num::F64(b | sign), j));
+        }
+    }
+    // Long or undecided: gather the significant digits.
     scratch.clear();
     let mut i = int_start;
     let mut e10 = exp;

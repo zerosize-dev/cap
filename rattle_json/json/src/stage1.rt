@@ -1,0 +1,207 @@
+//! Stage 1: the structural index. Each 64-byte block becomes 64-bit masks by byte comparisons
+//! (vpcmpb into k registers), and all string, escape and UTF-8 logic is u64 arithmetic on them.
+//! The in-string mask is a prefix XOR by six shifts, since the x86 model has no carry-less multiply.
+
+use core::simd::prelude::{SimdPartialEq, SimdPartialOrd, u8x64};
+
+const ODD_BITS: u64 = 0xAAAA_AAAA_AAAA_AAAA;
+
+/// Carries between blocks.
+#[derive(Copy, Clone, Drop)]
+pub struct Carry {
+    pub next_is_escaped: u64,
+    pub prev_in_string: u64,
+    pub prev_scalar: u64,
+    pub utf8_required: u64,
+    /// Bit 0: E0, bit 1: ED, bit 2: F0, bit 3: F4 in the last byte of the previous block.
+    pub utf8_special: u64,
+    pub error: u64,
+    /// 1 if a string open at the block boundary holds a backslash.
+    pub escape_carry: u64,
+}
+
+#[inline(always)]
+fn eq(v: u8x64, c: u8) -> u64 {
+    v.simd_eq(u8x64::splat(c)).to_bitmask()
+}
+
+#[inline(always)]
+fn ge(v: u8x64, c: u8) -> u64 {
+    v.simd_ge(u8x64::splat(c)).to_bitmask()
+}
+
+#[inline(always)]
+#[total]
+pub fn prefix_xor(x: u64) -> u64 {
+    let x = x ^ (x << 1);
+    let x = x ^ (x << 2);
+    let x = x ^ (x << 4);
+    let x = x ^ (x << 8);
+    let x = x ^ (x << 16);
+    x ^ (x << 32)
+}
+
+/// Positions escaped by an odd run of backslashes, with the carry into the next block.
+#[inline(always)]
+#[total]
+pub fn escaped(backslash: u64, next_is_escaped: u64) -> (u64, u64) {
+    let potential_escape = backslash & !next_is_escaped;
+    let maybe_escaped = potential_escape << 1;
+    let even_series = (maybe_escaped | ODD_BITS).wrapping_sub(potential_escape);
+    let escape_and_terminal = even_series ^ ODD_BITS;
+    let esc = escape_and_terminal ^ (backslash | next_is_escaped);
+    let escape = escape_and_terminal & backslash;
+    (esc, escape >> 63)
+}
+
+/// UTF-8 validation of one block by masks only. Returns error bits.
+#[inline(always)]
+#[total]
+fn utf8_block(v: u8x64, high: u64, c: &mut Carry) -> u64 {
+    let ge90 = ge(v, 0x90);
+    let gea0 = ge(v, 0xA0);
+    let gec0 = ge(v, 0xC0);
+    let gec2 = ge(v, 0xC2);
+    let gee0 = ge(v, 0xE0);
+    let gef0 = ge(v, 0xF0);
+    let gef5 = ge(v, 0xF5);
+    let e0 = eq(v, 0xE0);
+    let ed = eq(v, 0xED);
+    let f0 = eq(v, 0xF0);
+    let f4 = eq(v, 0xF4);
+    let cont = high & !gec0;
+    let l2 = gec2 & !gee0;
+    let l3 = gee0 & !gef0;
+    let l4 = gef0 & !gef5;
+    let bad = (gec0 & !gec2) | gef5;
+    let lead = l2 | l3 | l4;
+    let l34 = l3 | l4;
+    let required = (lead << 1) | (l34 << 2) | (l4 << 3) | c.utf8_required;
+    let s = c.utf8_special;
+    let e0n = (e0 << 1) | (s & 1);
+    let edn = (ed << 1) | ((s >> 1) & 1);
+    let f0n = (f0 << 1) | ((s >> 2) & 1);
+    let f4n = (f4 << 1) | ((s >> 3) & 1);
+    let special = (e0n & !gea0) | (edn & gea0) | (f0n & !ge90) | (f4n & ge90);
+    c.utf8_required = (lead >> 63) | (l34 >> 62) | (l4 >> 61);
+    c.utf8_special = (e0 >> 63) | ((ed >> 63) << 1) | ((f0 >> 63) << 2) | ((f4 >> 63) << 3);
+    (required ^ cont) | bad | special
+}
+
+/// One block: returns the mask of structural positions (quotes, operators and scalar starts), and the
+/// mask of closing quotes whose string holds a backslash.
+#[inline(always)]
+#[total]
+pub fn block(v: u8x64, c: &mut Carry) -> (u64, u64) {
+    let backslash = eq(v, b'\\');
+    let quote_raw = eq(v, b'"');
+    // '[' | 0x20 == '{' and ']' | 0x20 == '}'.
+    let lowered = v | u8x64::splat(0x20);
+    let brackets = eq(lowered, b'{') | eq(lowered, b'}');
+    let op = brackets | eq(v, b':') | eq(v, b',');
+    let ws = eq(v, b' ') | eq(v, b'\t') | eq(v, b'\n') | eq(v, b'\r');
+    let ctrl = !ge(v, 0x20);
+    let high = ge(v, 0x80);
+
+    let (esc, next) = escaped(backslash, c.next_is_escaped);
+    c.next_is_escaped = next;
+    let quotes = quote_raw & !esc;
+    let in_string = prefix_xor(quotes) ^ c.prev_in_string;
+    c.prev_in_string = 0u64.wrapping_sub(in_string >> 63);
+
+    let scalar = !(op | ws);
+    let nonquote_scalar = scalar & !quotes;
+    let follows = (nonquote_scalar << 1) | c.prev_scalar;
+    c.prev_scalar = nonquote_scalar >> 63;
+    let scalar_start = scalar & !follows;
+    let string_tail = in_string ^ quotes;
+    // Interior runs plus their backslashes: each run with one carries into its closing quote.
+    let interior = in_string & !quotes;
+    let (sum, c1) = interior.overflowing_add(backslash & interior);
+    let (sum, c2) = sum.overflowing_add(c.escape_carry);
+    c.escape_carry = if c1 || c2 { 1 } else { 0 };
+    let escaped_close = sum & quotes & !in_string;
+    c.error |= ctrl & in_string;
+    if (high | c.utf8_required) != 0 {
+        c.error |= utf8_block(v, high, c);
+    } else {
+        c.utf8_special = 0;
+    }
+    (((op | scalar_start) & !string_tail) | quotes, escaped_close)
+}
+
+/// Writes the positions of the set bits of `mask`, offset by `base`, at idx[count..]: eight at a time
+/// and unconditionally, into the slack past the real entries, so the only branch is on the popcount.
+#[inline(always)]
+#[total]
+fn flatten(idx: &mut [u32], count: usize, base: u32, mask: u64) -> usize
+    requires room { count + 64 ≤ length idx.old }
+    requires fits { base + 64 < 2 ^ 32 }
+    ensures grows { result ≤ count + 64 }
+{
+    let mut m = mask;
+    let ones = m.count_ones() as usize;
+    let mut k = 0;
+    'eights: loop {
+        idx[count + k] = base + m.trailing_zeros();
+        m &= m.wrapping_sub(1);
+        idx[count + k + 1] = base + m.trailing_zeros();
+        m &= m.wrapping_sub(1);
+        idx[count + k + 2] = base + m.trailing_zeros();
+        m &= m.wrapping_sub(1);
+        idx[count + k + 3] = base + m.trailing_zeros();
+        m &= m.wrapping_sub(1);
+        idx[count + k + 4] = base + m.trailing_zeros();
+        m &= m.wrapping_sub(1);
+        idx[count + k + 5] = base + m.trailing_zeros();
+        m &= m.wrapping_sub(1);
+        idx[count + k + 6] = base + m.trailing_zeros();
+        m &= m.wrapping_sub(1);
+        idx[count + k + 7] = base + m.trailing_zeros();
+        m &= m.wrapping_sub(1);
+        k += 8;
+        if k >= ones {
+            return count + ones;
+        }
+    }
+}
+
+/// Fills `idx[..result]` with the structural positions of `input[..len]`, and sets bit i of
+/// escapes[i / 64] (bit i % 64) for each closing quote at i whose string holds a backslash.
+/// None on an error found here: a control character or bad UTF-8 in the input, or an unclosed string.
+#[total]
+pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> Option<usize>
+    requires padded { len + 64 ≤ length input.now }
+    requires room { len + 64 ≤ length idx.old }
+    requires marks { len / 64 + 1 ≤ length escapes.old }
+    requires small { len + 128 < 2 ^ 32 }
+    ensures counted { (n : ℕ) → result ≡ Some n → n ≤ len + 64 }
+{
+    let mut c = Carry {
+        next_is_escaped: 0, prev_in_string: 0, prev_scalar: 0, utf8_required: 0, utf8_special: 0, error: 0,
+        escape_carry: 0,
+    };
+    let mut count = 0;
+    let mut pos = 0;
+    let full = len - len % 64;
+    'blocks: while pos < full {
+        let v = u8x64::from_slice(input.split_at(pos).1.split_at(64).0);
+        let (m, e) = block(v, &mut c);
+        count = flatten(idx, count, pos as u32, m);
+        escapes[pos / 64] = e;
+        pos += 64;
+    }
+    if pos < len {
+        // The last block: bytes past `len` read as spaces, which are never structural.
+        let mut tail = [0x20u8; 64];
+        let rest = len - pos;
+        tail.split_at_mut(rest).0.copy_from_slice(input.split_at(pos).1.split_at(rest).0);
+        let (m, e) = block(u8x64::from_array(tail), &mut c);
+        count = flatten(idx, count, pos as u32, m);
+        escapes[pos / 64] = e;
+    }
+    if (c.error | c.prev_in_string | c.utf8_required) != 0 {
+        return None;
+    }
+    Some(count)
+}
