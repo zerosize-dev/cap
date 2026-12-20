@@ -176,6 +176,9 @@ impl Parser {
         if self.escapes.len() < len / 64 + 1 {
             self.escapes.resize(len / 64 + 1, 0);
         }
+        if self.idx.len() < len + 64 || self.escapes.len() < len / 64 + 1 {
+            return false;
+        }
         let Some(n) = stage1::index(s, len, &mut self.idx, &mut self.escapes) else { return false };
         self.tape.clear();
         self.strings.clear();

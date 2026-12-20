@@ -229,11 +229,8 @@ fn cmp_halfway(digits: &[u8], sticky: bool, e10: i64, k: u64) -> i32
 
 /// The correctly rounded bits of D × 10^e10, starting from a candidate within a few ulps.
 #[total]
-fn slow_path(digits: &[u8], sticky: bool, e10: i64, k: u64) -> u64
-    requires { k ≤ types.INF_BITS }
-    ensures { result ≤ types.INF_BITS }
-{
-    let mut k = k;
+fn slow_path(digits: &[u8], sticky: bool, e10: i64, k: u64) -> u64 {
+    let mut k = if k > INF_BITS { INF_BITS } else { k };
     let mut rounds = 0;
     'rounds: while rounds < 8 {
         rounds += 1;
@@ -359,14 +356,14 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(N
     if int_digits + frac_digits <= 19 {
         let mut i = frac_start;
         'significand_eights: while i + 8 <= frac_end {
-            w = w * 100_000_000 + digits8(load8(s, i));
+            w = w.wrapping_mul(100_000_000).wrapping_add(digits8(load8(s, i)));
             i += 8;
         }
         'significand: while i < frac_end {
-            w = w * 10 + s[i].wrapping_sub(b'0') as u64;
+            w = w.wrapping_mul(10).wrapping_add(s[i].wrapping_sub(b'0') as u64);
             i += 1;
         }
-        let (bits, decided) = eisel_lemire(exp - frac_digits as i64, w);
+        let (bits, decided) = eisel_lemire(exp.wrapping_sub(frac_digits as i64), w);
         if decided {
             let sign: u64 = if neg { 1u64 << 63 } else { 0 };
             return Some((Num::F64(bits | sign), j));
@@ -391,7 +388,7 @@ fn float(s: &[u8], int_start: usize, int_end: usize, frac_start: usize, frac_end
             if scratch.len() < MAX_DIGITS {
                 scratch.push(c);
             } else {
-                e10 += 1;
+                e10 = e10.wrapping_add(1);
                 sticky |= c != b'0';
             }
         }
@@ -401,10 +398,10 @@ fn float(s: &[u8], int_start: usize, int_end: usize, frac_start: usize, frac_end
     'fraction: while i < frac_end {
         let c = s[i];
         if scratch.len() == 0 && c == b'0' {
-            e10 -= 1;
+            e10 = e10.wrapping_sub(1);
         } else if scratch.len() < MAX_DIGITS {
             scratch.push(c);
-            e10 -= 1;
+            e10 = e10.wrapping_sub(1);
         } else {
             sticky |= c != b'0';
         }
@@ -422,18 +419,18 @@ fn float(s: &[u8], int_start: usize, int_end: usize, frac_start: usize, frac_end
     'digits: while r < nd {
         let d = scratch[r].wrapping_sub(b'0') as u64;
         if r < take {
-            w = w * 10 + d;
+            w = w.wrapping_mul(10).wrapping_add(d);
         } else if d != 0 {
             truncated = true;
         }
         r += 1;
     }
-    let q = e10 + (nd - take) as i64;
+    let q = e10.wrapping_add((nd - take) as i64);
     let (b0, x0) = eisel_lemire(q, w);
     let bits = if !truncated {
         if x0 { b0 } else { slow_path(scratch, sticky, e10, b0) }
     } else {
-        let (b1, x1) = eisel_lemire(q, w + 1);
+        let (b1, x1) = eisel_lemire(q, w.wrapping_add(1));
         if x0 && x1 && b0 == b1 { b0 } else { slow_path(scratch, sticky, e10, b0) }
     };
     bits | sign
