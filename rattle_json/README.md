@@ -3,9 +3,11 @@
 An RFC 8259 JSON parser written in [Rattle](https://github.com/anthropics/rattle). It parses into a tape
 in two stages, like simdjson, and every function carries proofs that Rattle's verifier checks:
 
-- `json/src/stage1.rt` and `json/src/classify.rt`: **stage 1** turns the input into 64-bit masks and finds
-  the structural positions. An AVX-512 kernel (`classify`, written as machine code) classifies 1 KiB at a
-  time. Masks then mark strings, escapes, scalars and control characters, and UTF-8 is validated.
+- `json/src/stage1.rt`, `json/src/classify.rt` and `json/src/positions.rt`: **stage 1** turns the input
+  into 64-bit masks and finds the structural positions. Two AVX-512 kernels, written as machine code, work
+  on 1 KiB at a time: `classify` makes the byte-class masks, and `flatten16` writes the positions of the
+  structural bits with `vpcompressb`. Between them, masks mark strings, escapes, scalars and control
+  characters, and UTF-8 is validated.
 - `json/src/lib.rt`: **stage 2** walks the structural index into the tape, checks the grammar, and
   unescapes strings into a side buffer. Plain strings point into the input with no copy.
 - `json/src/number.rt`: integers read with SWAR, eight digits at a time; floats use Eisel–Lemire with a
@@ -21,13 +23,19 @@ The crate builds with `proved = True`, so the build fails unless every proof che
 - **Every function but `Parser::new` is `#[total]`.** It is proved to terminate, and to have no
   out-of-bounds index, no arithmetic overflow and no panic. Indexing compiles without runtime bounds
   checks. Loop invariants are in `json/proofs/Invariants.antt`.
-- **The machine code is proved.** `classify` is `asm fn` machine code for
-  `x86-64-v4+vbmi2+vnni+vpopcntdq`. Its contract is `out.new ≡ specs.classify input.now from`: six byte-class
-  masks for each of 16 blocks (`json/specs/Lib.antt`). Two proofs cover it:
-  - `json/proofs/ClassifyCode.antt` proves that the instructions compute exactly that. It runs the code
-    symbolically block by block, and its lemmas show that `vpcmpeqb`/`korq` trees and unsigned compares
-    give the specified masks.
-  - `json/proofs/Classify.antt` proves that the reference body meets the same contract.
+- **The machine code is proved.** `classify` and `flatten16` are `asm fn` machine code for
+  `x86-64-v4+vbmi2+vnni+vpopcntdq`. Each contract states the exact output (`json/specs/Lib.antt`), and two
+  proofs cover each kernel: one that the instructions compute it, one that the reference body meets it.
+  - `classify`: `out.new ≡ specs.classify input.now from`, six byte-class masks for each of 16 blocks.
+    `json/proofs/ClassifyCode.antt` runs the code symbolically block by block, and its lemmas show that
+    `vpcmpeqb`/`korq` trees and unsigned compares give the specified masks. `json/proofs/Classify.antt`
+    proves the reference body.
+  - `flatten16`: `idx.new ≡ specs.positions …` and `result ≡ count + entries marks 16`. Each of 16 marks
+    writes 64 entries from where the last one's set bits end: the picked bytes of the table, then zeros,
+    each plus the block's base. `json/proofs/FlattenCode.antt` shows that `vpcompressb` gives the picked
+    bytes (`specs.picked`), that the `vpmovzx`/`vextracti64x4` steps and `vpaddd` put byte j plus the base
+    in entry j, and that `popcnt` counts the set bits. `json/proofs/Flatten.antt` proves the reference body,
+    a plain bit loop.
 
   Rattle runs the machine code only in a proved build, so the benchmark numbers below come from verified
   code.
@@ -56,8 +64,8 @@ holds the right values. Testing covers that:
 
 - **No VPCLMULQDQ.** Rattle's x86 model has no carry-less multiply, so the in-string mask is a prefix
   XOR by six shifts (`stage1::prefix_xor`) rather than `vpclmulqdq`.
-- **Only one hand-written kernel.** Rattle's optimizer emits AVX2 for portable `u8x64` code. Only
-  `classify` is hand-written AVX-512. The rest of stage 1 is `u64` mask arithmetic, and UTF-8 validation
+- **Two hand-written kernels.** Rattle's optimizer emits AVX2 for portable `u8x64` code. Only `classify`
+  and `flatten16` are hand-written AVX-512. The rest of stage 1 is `u64` mask arithmetic, and UTF-8 validation
   still uses `u8x64` compares, only for blocks with a byte ≥ 0x80. There is no AVX2 fallback kernel; the
   crate targets `x86-64-v4+vbmi2`.
 - **Runtime size checks in stage 2.** Some sizes in stage 2 (tape offsets, string buffer room, depth)
@@ -81,8 +89,8 @@ narrows it):
 bazel run //json:json.dev
 ```
 
-`--define proofs=off` builds without proofs. That build runs `classify`'s slow reference body instead of
-the machine code, so do not use it for timing.
+`--define proofs=off` builds without proofs. That build runs the kernels' slow reference bodies instead
+of the machine code, so do not use it for timing.
 
 ## Testing
 
