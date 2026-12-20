@@ -1,3 +1,1 @@
-# The Rattle checkout lives under /tmp in this environment; mount it into the sandbox, whose /tmp is empty.
-build --sandbox_add_mount_pair=/tmp/claude-0/s/297781780254/scratchpad/rattle
 try-import %workspace%/user.bazelrc

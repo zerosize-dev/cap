@@ -9,7 +9,8 @@ pub const LIMBS: usize = 320;
 
 #[derive(Copy, Clone, Drop)]
 pub enum Num {
-    I64(i64),
+    /// An i64, as its two's-complement bits.
+    I64(u64),
     U64(u64),
     /// The bits of a double.
     F64(u64),
@@ -109,13 +110,13 @@ pub fn eisel_lemire(q: i64, w: u64) -> (u64, bool) {
 struct Big {
     d: [u32; LIMBS],
     n: usize,
-    ghost fits: { n ≤ types.LIMBS },
+    ghost fits: { n ≤ types.number-LIMBS },
 }
 
 #[total]
 fn big(v: u64) -> Big {
     let mut b = Big { d: [0; LIMBS], n: 0 };
-    b.d[0] = v as u32;
+    b.d[0] = (v % (1u64 << 32)) as u32;
     b.d[1] = (v >> 32) as u32;
     b.n = if b.d[1] != 0 { 2 } else if b.d[0] != 0 { 1 } else { 0 };
     b
@@ -127,7 +128,7 @@ fn mul_add(b: &mut Big, m: u32, a: u32) {
     let mut i = 0;
     'limbs: while i < b.n {
         let t = (b.d[i] as u64) * (m as u64) + carry;
-        b.d[i] = t as u32;
+        b.d[i] = (t % (1u64 << 32)) as u32;
         carry = t >> 32;
         i += 1;
     }
@@ -137,19 +138,19 @@ fn mul_add(b: &mut Big, m: u32, a: u32) {
     }
 }
 
+/// 5^0 to 5^13.
+const POW5_SMALL: [u32; 14] = [
+    1, 5, 25, 125, 625, 3125, 15625, 78125, 390625, 1953125, 9765625, 48828125, 244140625, 1220703125,
+];
+
 #[total]
 fn mul_pow5(b: &mut Big, e: u64) {
     let mut e = e;
     'thirteens: while e >= 13 {
-        mul_add(b, 1220703125, 0);
+        mul_add(b, POW5_SMALL[13], 0);
         e -= 13;
     }
-    let mut p: u32 = 1;
-    'fives: while e > 0 {
-        p *= 5;
-        e -= 1;
-    }
-    mul_add(b, p, 0);
+    mul_add(b, POW5_SMALL[e as usize], 0);
 }
 
 #[total]
@@ -197,11 +198,12 @@ fn cmp(a: &Big, b: &Big) -> i32 {
 /// Compares D × 10^e10 with the point halfway between floats `k` and `k + 1`.
 #[total]
 fn cmp_halfway(digits: &[u8], sticky: bool, e10: i64, k: u64) -> i32
-    requires { k < types.INF_BITS }
+    requires { k < types.number-INF_BITS }
+    requires { (pos 0 ≤ℤ e10 +ℤ pos 10000) × (e10 ≤ℤ pos 10000) }
 {
-    let frac = k & ((1u64 << 52) - 1);
+    let frac = k % (1u64 << 52);
     let ef = (k >> 52) as i64;
-    let m = if ef == 0 { frac } else { frac | (1u64 << 52) };
+    let m = if ef == 0 { frac } else { frac + (1u64 << 52) };
     let e2 = if ef == 0 { -1074 } else { ef - 1075 };
     let mut v = big(0);
     for &c in digits {
@@ -229,9 +231,11 @@ fn cmp_halfway(digits: &[u8], sticky: bool, e10: i64, k: u64) -> i32
 
 /// The correctly rounded bits of D × 10^e10, starting from a candidate within a few ulps.
 #[total]
-fn slow_path(digits: &[u8], sticky: bool, e10: i64, k: u64) -> u64 {
+fn slow_path(digits: &[u8], sticky: bool, e10: i64, k: u64) -> u64
+    requires { (pos 0 ≤ℤ e10 +ℤ pos 10000) × (e10 ≤ℤ pos 10000) }
+{
     let mut k = if k > INF_BITS { INF_BITS } else { k };
-    let mut rounds = 0;
+    let mut rounds: usize = 0;
     'rounds: while rounds < 8 {
         rounds += 1;
         if k < INF_BITS {
@@ -270,6 +274,8 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(N
     if s[j] == b'0' {
         j += 1;
     } else if is_digit(s[j]) {
+        w = s[j].wrapping_sub(b'0') as u64;
+        j += 1;
         'eights: while j + 8 <= len && j - int_start + 8 <= 19 && all_digits8(load8(s, j)) {
             w = w.wrapping_mul(100_000_000).wrapping_add(digits8(load8(s, j)));
             j += 8;
@@ -342,10 +348,10 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(N
         if fits {
             if neg {
                 if w <= 1u64 << 63 {
-                    return Some((Num::I64((w as i64).wrapping_neg()), j));
+                    return Some((Num::I64(w.wrapping_neg()), j));
                 }
             } else if w <= 0x7FFF_FFFF_FFFF_FFFF {
-                return Some((Num::I64(w as i64), j));
+                return Some((Num::I64(w), j));
             } else {
                 return Some((Num::U64(w), j));
             }
@@ -427,6 +433,11 @@ fn float(s: &[u8], int_start: usize, int_end: usize, frac_start: usize, frac_end
     }
     let q = e10.wrapping_add((nd - take) as i64);
     let (b0, x0) = eisel_lemire(q, w);
+    // The slow path is only needed when q is within -342..=308, where Eisel-Lemire may not decide; and
+    // then nd ≤ 800 keeps e10 within -1142..=308. Outside these bounds the candidate is already right.
+    if e10 < -10000 || e10 > 10000 {
+        return b0 | sign;
+    }
     let bits = if !truncated {
         if x0 { b0 } else { slow_path(scratch, sticky, e10, b0) }
     } else {

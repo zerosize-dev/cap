@@ -39,6 +39,7 @@ fn specials(v: u64) -> u64 {
 #[total]
 fn scan_string(s: &[u8], len: usize, p: usize) -> Option<(usize, bool)>
     requires { len + 16 ≤ length s.now }
+    requires start { p ≤ len }
     ensures { (q : ℕ) (e : Bool) → result ≡ Some (q, e) → (p ≤ q) × (q < len) }
 {
     let mut at = p;
@@ -70,6 +71,7 @@ fn scan_string(s: &[u8], len: usize, p: usize) -> Option<(usize, bool)>
 impl Parser {
     /// Tries the fast path for `fields` on s[..len]; `s` holds 16 more bytes. True if it parsed the text,
     /// which is then valid JSON, with the same tape and strings as `parse` would give.
+    #[total]
     pub fn parse_fields(&mut self, fields: &[Field], s: &[u8], len: usize) -> bool
         requires { len + 16 ≤ length s.now }
     {
@@ -78,7 +80,7 @@ impl Parser {
         self.tape.push(T_OBJ << 56);
         let mut p = 0;
         for f in fields {
-            if p + f.len > len || f.len > 16
+            if f.len > 16 || p + f.len > len
                 || (number::load8(s, p) & f.lo_mask) != f.lo
                 || (number::load8(s, p + 8) & f.hi_mask) != f.hi
             {
@@ -110,7 +112,7 @@ impl Parser {
                 match v {
                     Num::I64(x) => {
                         self.tape.push(T_I64 << 56);
-                        self.tape.push(x as u64);
+                        self.tape.push(x);
                     }
                     Num::U64(x) => {
                         self.tape.push(T_U64 << 56);

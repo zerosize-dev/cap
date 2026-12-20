@@ -73,6 +73,7 @@ fn hex4(s: &[u8], p: usize) -> u32
 #[total]
 fn push_utf8(out: &mut Vec<u8>, cp: u32)
     requires { cp < 0x110000 }
+    ensures grows { length out.old ≤ length out.new }
 {
     if cp < 0x80 {
         out.push(cp as u8);
@@ -95,6 +96,7 @@ fn push_utf8(out: &mut Vec<u8>, cp: u32)
 #[total]
 fn unescape(s: &[u8], from: usize, to: usize, out: &mut Vec<u8>) -> bool
     requires { (from ≤ to) × (to ≤ length s.now) }
+    ensures grows { length out.old ≤ length out.new }
 {
     let mut i = from;
     'bytes: while i < to {
@@ -166,6 +168,7 @@ impl Parser {
 
     /// Parses `s[..len]`; `s` must hold PADDING more bytes (any values). True if the text is valid JSON,
     /// and then `tape` and `strings` describe it.
+    #[total]
     pub fn parse(&mut self, s: &[u8], len: usize) -> bool
         requires padded { len + types.PADDING ≤ length s.now }
         requires small { len + 128 < 2 ^ 32 }
@@ -188,6 +191,7 @@ impl Parser {
 }
 
 /// Builds the tape from the structural positions idx[..n] of s[..len].
+#[total]
 fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &mut Vec<u64>, strings: &mut Vec<u8>,
           stack: &mut Vec<u32>, scratch: &mut Vec<u8>) -> bool
     requires padded { len + types.PADDING ≤ length s.now }
@@ -274,6 +278,9 @@ fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &m
             }
             i += 1;
             let here = tape.len();
+            if here >= 0xFFFF_FFFF {
+                return false;
+            }
             tape.push((c as u64) << 56);
             let close = c + 2;
             let mut empty = false;
@@ -313,7 +320,7 @@ fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &m
             match v {
                 Num::I64(x) => {
                     tape.push(T_I64 << 56);
-                    tape.push(x as u64);
+                    tape.push(x);
                 }
                 Num::U64(x) => {
                     tape.push(T_U64 << 56);

@@ -2,7 +2,7 @@
 # Builds the CLI with the bootstrap's stage-1 compiler (no proofs, baseline code), reusing the standard
 # library objects that stage 2 compiled. Only for early testing while the full compiler is being built.
 set -euo pipefail
-R=${RATTLE:-/tmp/claude-0/s/297781780254/scratchpad/rattle/rattle}
+R=${RATTLE:-/home/user/rattle-src/rattle}
 C=$R/build/stage1/bootstrap
 S2=$R/build/stage2
 OUT=${OUT:-/tmp/claude-0/s/297781780254/scratchpad/s1build}

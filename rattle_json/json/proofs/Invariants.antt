@@ -1,0 +1,115 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.json.crate.given use
+    stage1-flatten-given, stage1-index-given, number-mul_add-given, number-mul_pow5-given, number-cmp-given,
+    number-shl-given, number-slow_path-given, number-parse-given, number-float-given, unescape-given,
+    schema-scan_string-given, stage2-given, schema-impl-Parser-parse_fields-given
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+
+abbrev pub stage1-flatten {𝓁} : stage1-flatten-given {𝓁, _}
+stage1-flatten = record {
+  eights = λ now. (now.k % 8 ≡ 0) × (now.k ≤ 56) × (now.ones ≤ 64)
+      × (length now.idx.old ≡ length now.args.idx.old);
+  eights-measure = λ now. 64 - now.k;
+}
+
+abbrev pub stage1-index {𝓁} : stage1-index-given {𝓁, _}
+stage1-index = record {
+  blocks = λ now. (now.pos ≤ now.full) × (now.full ≤ now.len) × (now.pos % 64 ≡ 0) × (now.full % 64 ≡ 0)
+      × (now.count ≤ now.pos)
+      × (length now.idx.old ≡ length now.args.idx.old) × (length now.escapes.old ≡ length now.args.escapes.old);
+  blocks-measure = λ now. now.full - now.pos;
+}
+
+abbrev pub number-mul_add {𝓁} : number-mul_add-given {𝓁, _}
+number-mul_add = record {
+  limbs = λ now. (now.i ≤ now.b.old.n) × (now.carry < 2 ^ 32) × (now.b.old.n ≤ 320);
+  limbs-measure = λ now. now.b.n - now.i;
+}
+
+abbrev pub number-mul_pow5 {𝓁} : number-mul_pow5-given {𝓁, _}
+number-mul_pow5 = record {
+  thirteens = λ now. ⊤;
+  thirteens-measure = λ now. now.e;
+}
+
+abbrev pub number-cmp {𝓁} : number-cmp-given {𝓁, _}
+number-cmp = record {
+  limbs = λ now. (now.i ≤ now.a.now.n) × (now.a.now.n ≤ 320);
+  limbs-measure = λ now. now.i;
+}
+
+abbrev pub number-shl {𝓁} : number-shl-given {𝓁, _}
+number-shl = record {
+  limbs = λ now. (now.i ≤ now.top) × (now.top ≤ 320) × (now.b.old.n ≤ 320) × (now.words + now.b.old.n + 1 ≡ now.top)
+      × (now.bits < 32);
+  limbs-measure = λ now. now.i;
+  trim = λ now. (now.b.old.n ≤ 320);
+  trim-measure = λ now. now.b.n;
+}
+
+abbrev pub number-slow_path {𝓁} : number-slow_path-given {𝓁, _}
+number-slow_path = record {
+  rounds = λ now. (now.rounds ≤ 8) × (now.k ≤ 0x7FF0000000000000);
+  rounds-measure = λ now. 8 - now.rounds;
+}
+
+abbrev pub number-parse {𝓁} : number-parse-given {𝓁, _}
+number-parse = record {
+  eights = λ now. (now.int_start < now.j) × (now.j ≤ now.len) × (now.p ≤ now.int_start);
+  eights-measure = λ now. now.len - now.j;
+  ones = λ now. (now.int_start < now.j) × (now.j ≤ now.len) × (now.p ≤ now.int_start);
+  ones-measure = λ now. now.len - now.j;
+  fraction_eights = λ now. (now.frac_start ≤ now.j) × (now.j ≤ now.len) × (now.p < now.frac_start)
+      × (now.int_end < now.frac_start) × (now.int_start < now.int_end);
+  fraction_eights-measure = λ now. now.len - now.j;
+  fraction = λ now. (now.frac_start ≤ now.j) × (now.j ≤ now.len) × (now.p < now.frac_start)
+      × (now.int_end < now.frac_start) × (now.int_start < now.int_end);
+  fraction-measure = λ now. now.len - now.j;
+  exponent = λ now. (now.p < now.j) × (now.j ≤ now.len) × (pos 0 ≤ℤ now.exp);
+  exponent-measure = λ now. now.len - now.j;
+  checked = λ now. (now.int_start ≤ now.i) × (now.i ≤ now.int_end) × (now.int_end ≤ now.args.len);
+  checked-measure = λ now. now.int_end - now.i;
+  significand_eights = λ now. (now.frac_start ≤ now.i) × (now.i ≤ now.frac_end) × (now.frac_end ≤ now.args.len);
+  significand_eights-measure = λ now. now.frac_end - now.i;
+  significand = λ now. (now.frac_start ≤ now.i) × (now.i ≤ now.frac_end) × (now.frac_end ≤ now.args.len);
+  significand-measure = λ now. now.frac_end - now.i;
+}
+
+abbrev pub number-float {𝓁} : number-float-given {𝓁, _}
+number-float = record {
+  integer = λ now. (now.int_start ≤ now.i) × (now.i ≤ now.int_end) × (length now.scratch.old ≤ 800);
+  integer-measure = λ now. now.int_end - now.i;
+  fraction = λ now. (now.frac_start ≤ now.i) × (now.i ≤ now.frac_end) × (length now.scratch.old ≤ 800);
+  fraction-measure = λ now. now.frac_end - now.i;
+  digits = λ now. (now.r ≤ now.nd) × (now.nd ≡ length now.scratch.old);
+  digits-measure = λ now. now.nd - now.r;
+}
+
+abbrev pub unescape {𝓁} : unescape-given {𝓁, _}
+unescape = record {
+  bytes = λ now. (now.i ≤ now.to) × (now.to ≤ length now.s.now) × (length now.args.out.old ≤ length now.out.old);
+  bytes-measure = λ now. now.to - now.i;
+}
+
+abbrev pub schema-scan_string {𝓁} : schema-scan_string-given {𝓁, _}
+schema-scan_string = record {
+  words = λ now. (now.p ≤ now.at) × (now.at < now.len + 8) × (now.len + 16 ≤ length now.s.now);
+  words-measure = λ now. now.len + 8 - now.at;
+}
+
+abbrev pub stage2 {𝓁} : stage2-given {𝓁, _}
+stage2 = record {
+  tokens = λ now. (now.i ≤ now.n) × (now.n ≤ length now.idx.now);
+  tokens-measure = λ now. now.n - now.i;
+}
+
+abbrev pub schema-impl-Parser-parse_fields {𝓁} : schema-impl-Parser-parse_fields-given {𝓁, _}
+schema-impl-Parser-parse_fields = record {
+  loop-f = λ now. (now.p ≤ now.len) × (now.len + 16 ≤ length now.s.now);
+}

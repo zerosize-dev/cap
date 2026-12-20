@@ -34,6 +34,8 @@ def main():
     rattle = arg("--rattle", None)
     if rattle:
         parsers["Rattle tape"] = lambda f, nd, it: [rattle, "bench", f, str(it)] + (["--ndjson"] if nd else [])
+        # The speculative schema path only applies to NDJSON; on other inputs this row is skipped.
+        parsers["Rattle tape + schema"] = lambda f, nd, it: [rattle, "bench", f, str(it), "--ndjson", "--schema"] if nd else None
     proto = arg("--proto", None)
     if proto:
         parsers["Rust prototype (same algorithm)"] = lambda f, nd, it: [proto, "bench", f, str(it)] + (["--ndjson"] if nd else [])
@@ -42,6 +44,8 @@ def main():
     results, tsc_rates = {}, []
     for dname, (path, nd, iters) in DATA.items():
         for pname, cmd in parsers.items():
+            if cmd(path, nd, iters) is None:
+                continue
             runs = [run(cmd(path, nd, iters), core) for _ in range(rounds)]
             for r in runs:
                 if "tsc_cycles_per_byte" in r:

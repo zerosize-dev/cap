@@ -1,0 +1,219 @@
+{
+ "tsc_hz": 2299403738.007078,
+ "core": 0,
+ "rounds": 5,
+ "results": {
+  "twitter.json": {
+   "simd-json DOM": {
+    "gbps": 0.781,
+    "all": [
+     0.781,
+     0.761,
+     0.782,
+     0.778,
+     0.785
+    ],
+    "bytes": 631514,
+    "cycles_per_byte": 2.9441789219040695
+   },
+   "simd-json tape": {
+    "gbps": 2.275,
+    "all": [
+     2.277,
+     2.274,
+     2.284,
+     2.266,
+     2.275
+    ],
+    "bytes": 631514,
+    "cycles_per_byte": 1.010726917805309
+   },
+   "Rattle tape": {
+    "gbps": 1.604,
+    "all": [
+     1.607,
+     1.602,
+     1.604,
+     1.587,
+     1.61
+    ],
+    "bytes": 631514,
+    "cycles_per_byte": 1.4335434775605225
+   },
+   "Rust prototype (same algorithm)": {
+    "gbps": 1.394,
+    "all": [
+     1.401,
+     1.392,
+     1.394,
+     1.397,
+     1.366
+    ],
+    "bytes": 631514,
+    "cycles_per_byte": 1.6495005294168423
+   }
+  },
+  "canada.json": {
+   "simd-json DOM": {
+    "gbps": 0.337,
+    "all": [
+     0.335,
+     0.337,
+     0.34,
+     0.34,
+     0.337
+    ],
+    "bytes": 2251051,
+    "cycles_per_byte": 6.823156492602606
+   },
+   "simd-json tape": {
+    "gbps": 0.856,
+    "all": [
+     0.863,
+     0.856,
+     0.856,
+     0.867,
+     0.852
+    ],
+    "bytes": 2251051,
+    "cycles_per_byte": 2.686219320101727
+   },
+   "Rattle tape": {
+    "gbps": 0.668,
+    "all": [
+     0.666,
+     0.668,
+     0.666,
+     0.669,
+     0.668
+    ],
+    "bytes": 2251051,
+    "cycles_per_byte": 3.442221164681255
+   },
+   "Rust prototype (same algorithm)": {
+    "gbps": 0.552,
+    "all": [
+     0.547,
+     0.552,
+     0.551,
+     0.555,
+     0.556
+    ],
+    "bytes": 2251051,
+    "cycles_per_byte": 4.165586481896881
+   }
+  },
+  "citm_catalog.json": {
+   "simd-json DOM": {
+    "gbps": 0.663,
+    "all": [
+     0.668,
+     0.663,
+     0.663,
+     0.666,
+     0.662
+    ],
+    "bytes": 1727204,
+    "cycles_per_byte": 3.468180600312335
+   },
+   "simd-json tape": {
+    "gbps": 2.323,
+    "all": [
+     2.306,
+     2.323,
+     2.292,
+     2.327,
+     2.325
+    ],
+    "bytes": 1727204,
+    "cycles_per_byte": 0.9898423323319321
+   },
+   "Rattle tape": {
+    "gbps": 2.071,
+    "all": [
+     2.071,
+     2.08,
+     2.076,
+     2.071,
+     2.042
+    ],
+    "bytes": 1727204,
+    "cycles_per_byte": 1.1102866914568217
+   },
+   "Rust prototype (same algorithm)": {
+    "gbps": 1.454,
+    "all": [
+     1.441,
+     1.504,
+     1.442,
+     1.468,
+     1.454
+    ],
+    "bytes": 1727204,
+    "cycles_per_byte": 1.581433107295102
+   }
+  },
+  "logs.ndjson (100 MB)": {
+   "simd-json DOM": {
+    "gbps": 0.463,
+    "all": [
+     0.462,
+     0.464,
+     0.467,
+     0.463,
+     0.46
+    ],
+    "bytes": 104857628,
+    "cycles_per_byte": 4.966314768913776
+   },
+   "simd-json tape": {
+    "gbps": 0.934,
+    "all": [
+     0.944,
+     0.923,
+     0.934,
+     0.923,
+     0.948
+    ],
+    "bytes": 104857628,
+    "cycles_per_byte": 2.461888370457257
+   },
+   "Rattle tape": {
+    "gbps": 0.84,
+    "all": [
+     0.802,
+     0.84,
+     0.834,
+     0.86,
+     0.87
+    ],
+    "bytes": 104857628,
+    "cycles_per_byte": 2.737385402389379
+   },
+   "Rattle tape + schema": {
+    "gbps": 1.46,
+    "all": [
+     1.46,
+     1.505,
+     1.448,
+     1.524,
+     1.448
+    ],
+    "bytes": 104857628,
+    "cycles_per_byte": 1.5749340671281358
+   },
+   "Rust prototype (same algorithm)": {
+    "gbps": 0.983,
+    "all": [
+     0.945,
+     0.964,
+     0.983,
+     0.998,
+     0.995
+    ],
+    "bytes": 104857628,
+    "cycles_per_byte": 2.3391696215738333
+   }
+  }
+ }
+}

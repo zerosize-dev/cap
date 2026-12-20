@@ -21,11 +21,13 @@ pub struct Carry {
 }
 
 #[inline(always)]
+#[total]
 fn eq(v: u8x64, c: u8) -> u64 {
     v.simd_eq(u8x64::splat(c)).to_bitmask()
 }
 
 #[inline(always)]
+#[total]
 fn ge(v: u8x64, c: u8) -> u64 {
     v.simd_ge(u8x64::splat(c)).to_bitmask()
 }
