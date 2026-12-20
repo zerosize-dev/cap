@@ -69,17 +69,17 @@ fn scan_string(s: &[u8], len: usize, p: usize) -> Option<(usize, bool)>
 }
 
 impl Parser {
-    /// Tries the fast path for `fields` on s[..len]; `s` holds 16 more bytes. True if it parsed the text,
+    /// Tries the fast path for `fields` on s[..len]; `s` holds 64 more bytes. True if it parsed the text,
     /// which is then valid JSON, with the same tape and strings as `parse` would give.
     #[total]
     pub fn parse_fields(&mut self, fields: &[Field], s: &[u8], len: usize) -> bool {
-        if len > s.len() || s.len() - len < 16 {
+        if len > s.len() || s.len() - len < 64 {
             return false;
         }
         self.tape.clear();
         self.strings_len = 0;
-        if self.strings.len() < len + 8 {
-            self.strings.resize(len + 8, 0);
+        if self.strings.len() < len + crate::STRING_SLACK {
+            self.strings.resize(len + crate::STRING_SLACK, 0);
         }
         self.tape.push(T_OBJ << 56);
         let mut p = 0;
@@ -104,7 +104,7 @@ impl Parser {
                     self.tape.push((q - p - 1) as u64);
                 } else {
                     let off = self.strings_len;
-                    if off > self.strings.len() || self.strings.len() - off < (q - p - 1) + 8 {
+                    if off > self.strings.len() || self.strings.len() - off < (q - p - 1) + crate::STRING_SLACK {
                         return false;
                     }
                     let Some(end) = crate::unescape(s, p + 1, q, &mut self.strings, off) else { return false };

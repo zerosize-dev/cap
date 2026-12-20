@@ -96,7 +96,7 @@ number-float = record {
 
 abbrev pub unescape {𝓁} : unescape-given {𝓁, _}
 unescape = record {
-  bytes = λ now. (now.from ≤ now.i) × (now.i ≤ now.to) × (now.to + 8 ≤ length now.s.now) × (now.at ≤ now.o)
+  bytes = λ now. (now.from ≤ now.i) × (now.i ≤ now.to) × (now.to + 64 ≤ length now.s.now) × (now.at ≤ now.o)
       × (now.o - now.at ≤ now.i - now.from) × (length now.out.old ≡ length now.args.out.old);
   bytes-measure = λ now. now.to - now.i;
 }
