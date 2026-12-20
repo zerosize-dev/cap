@@ -288,6 +288,7 @@ fn slow_path(digits: &[u8], sticky: bool, e10: i64, k: u64) -> u64
 
 /// Parses the number at `p` (a '-' or a digit) in `s[..len]`. Returns its value and end.
 #[total]
+#[inline(always)]
 pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(Num, usize)>
     requires within { p < len }
     requires padded { len + 8 ≤ length s.now }
