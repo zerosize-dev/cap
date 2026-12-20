@@ -27,6 +27,15 @@ stage1-index = record {
       × (now.count ≤ now.pos)
       × (length now.idx.old ≡ length now.args.idx.old) × (length now.escapes.old ≡ length now.args.escapes.old);
   blocks-measure = λ now. now.full - now.pos;
+  groups = λ now. (now.pos ≤ now.full) × (now.full ≤ now.len) × (now.pos % 64 ≡ 0) × (now.full % 64 ≡ 0)
+      × (now.count ≤ now.pos)
+      × (length now.idx.old ≡ length now.args.idx.old) × (length now.escapes.old ≡ length now.args.escapes.old);
+  groups-measure = λ now. now.full - now.pos;
+  group = λ now. (now.b % 6 ≡ 0) × (now.b ≤ 96) × (now.pos + 64 * ((96 - now.b) / 6) ≤ now.full)
+      × (now.pos ≡ now.start + 64 * (now.b / 6))
+      × (now.full ≤ now.len) × (now.pos % 64 ≡ 0) × (now.full % 64 ≡ 0) × (now.count ≤ now.pos)
+      × (length now.idx.old ≡ length now.args.idx.old) × (length now.escapes.old ≡ length now.args.escapes.old);
+  group-measure = λ now. 96 - now.b;
 }
 
 abbrev pub number-mul_add {𝓁} : number-mul_add-given {𝓁, _}

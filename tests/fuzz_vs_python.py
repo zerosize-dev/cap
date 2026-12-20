@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Differential fuzz: mutated JSON documents, parser vs Python's json (acceptance and canonical values).
-Usage: fuzz_vs_python.py PARSER [CASES] [SEED]"""
+Usage: [FUZZ_PAD=N] fuzz_vs_python.py PARSER [CASES] [SEED]"""
 import json, os, random, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -51,7 +51,8 @@ def main():
         b = doc(r).encode()
         if r.random() < 0.7:
             b = mutate(r, b)
-        pad = b" " * r.randrange(0, 70)  # shift alignment across 64-byte blocks
+        # Shift alignment across 64-byte blocks; FUZZ_PAD=3000 also moves documents into 1 KiB groups.
+        pad = b" " * r.randrange(0, int(os.environ.get("FUZZ_PAD", "70")))
         b = pad + b
         path = os.path.join(d, "c.json")
         open(path, "wb").write(b)
