@@ -9,6 +9,7 @@
 
 pub mod classify;
 pub mod number;
+pub mod positions;
 pub mod pow5;
 pub mod schema;
 pub mod schema_logs;

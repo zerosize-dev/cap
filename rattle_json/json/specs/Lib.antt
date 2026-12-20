@@ -1,12 +1,13 @@
 -- What stage 1's AVX-512 kernel computes: for each 64-byte block, six masks of byte classes.
 
-from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
 from native.Bool use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, not, ◌||◌
+from std.Bool use Bool, cond, not, ◌&&◌, ◌||◌
 from std.List use List
 from std.Path use ◌≡◌
 from RattleAssembly.Vector use with_bits
+from RattleAssembly.Wide use has_bit
 from RattleAssembly.Proofs.Filling use tabulated
 
 -- Class 0: backslash. 1: quote. 2: an operator, { } [ ] : or ,. 3: whitespace. 4: a control character.
@@ -30,3 +31,38 @@ classify input from = tabulated 96 λ i. class_mask input (from + 64 * (i / 6)) 
 -- The label of the kernel's loop.
 abbrev pub turn : ℕ
 turn = 0
+
+-- ## Stage 1's positions
+
+-- Of `count` bits of `mask` from `first` on, the byte of `table` at the `j`th that is set; 0 past them.
+-- `vpcompressb` of `table` by `mask` has these bytes.
+unfoldable pub picked : (count first mask : ℕ) (table : List ℕ) (j : ℕ) → ℕ
+picked zero _ _ _ _ = 0
+picked (suc count) first mask table j =
+    cond (has_bit mask first)
+      (cond (eqb j 0) (get_or table first 0) (picked count (suc first) mask table (j - 1)))
+      (picked count (suc first) mask table j)
+
+-- How many of `count` bits of `mask` from `first` on are set.
+unfoldable pub set_bits : (count first mask : ℕ) → ℕ
+set_bits zero _ _ = 0
+set_bits (suc count) first mask = cond (has_bit mask first) 1 0 + set_bits count (suc first) mask
+
+-- How many entries the first `b` marks give.
+unfoldable pub entries : (marks : List ℕ) (b : ℕ) → ℕ
+entries _ zero = 0
+entries marks (suc b) = entries marks b + set_bits 64 0 (get_or marks b 0)
+
+-- Entry `i` of `idx` once the first `b` marks are laid out from `count`. Mark b writes 64 entries from
+-- where the last one's set bits end: the bytes of `table` that its set bits pick, then zeros, each added
+-- to `base + 64 * b` in 32 bits.
+unfoldable pub laid : (table marks idx : List ℕ) (base count b i : ℕ) → ℕ
+laid _ _ idx _ _ zero i = get_or idx i 0
+laid table marks idx base count (suc b) i =
+    cond (leb (count + entries marks b) i && ltb i (count + entries marks b + 64))
+      ((base + 64 * b + picked 64 0 (get_or marks b 0) table (i - (count + entries marks b))) % 2 ^ 32)
+      (laid table marks idx base count b i)
+
+-- `idx` once all sixteen marks are laid out.
+abbrev pub positions : (table marks idx : List ℕ) (base count : ℕ) → List ℕ
+positions table marks idx base count = tabulated (length idx) (laid table marks idx base count 16)

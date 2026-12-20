@@ -3,9 +3,14 @@ mod proofs ⦃this_target : ThisTarget⦄ where
 use Rattle.json.crate.assembly as assembly
 pub mod Classify
 pub mod ClassifyCode
+pub mod Flatten
+pub mod FlattenCode
 pub from Rattle.json.crate.proofs.Classify use
     classify-classify-bits-init, classify-classify-bits-preserved, classify-classify-masks-preserved,
     classify-classify-returns
+pub from Rattle.json.crate.proofs.Flatten use
+    positions-flatten16-blocks-init, positions-flatten16-blocks-preserved, positions-flatten16-bits-init,
+    positions-flatten16-bits-preserved, positions-flatten16-clear-preserved, positions-flatten16-returns
 
 from Rattle.core.specs.Lemmas.Auto use auto, with_elements, with_lists, with_powers
 
@@ -14,3 +19,7 @@ pub ruleset default_tactic = (auto, with_elements, with_lists, with_powers)
 pub classify-classify-asm-by_hand {𝓁} : assembly.classify-classify {𝓁}
 classify-classify-asm-by_hand _ input from out valid inside =
     ClassifyCode.implements {𝓁} input.now from out.old inside valid
+
+pub positions-flatten16-asm-by_hand {𝓁} : assembly.positions-flatten16 {𝓁}
+positions-flatten16-asm-by_hand _ table marks base idx count valid inside =
+    FlattenCode.implements {𝓁} table.now marks.now base idx.old count inside valid

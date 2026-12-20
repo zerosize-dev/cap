@@ -1,0 +1,286 @@
+-- `flatten16`'s machine code computes `specs.positions`.
+from RattleGenerated.Prelude use ThisTarget
+mod FlattenCode {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.json.crate.assembly as assembly
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.json.specs use entries, laid, picked, positions, set_bits, turn
+from Rattle.json.crate.proofs.Flatten use set_bits-le
+from RattleAssembly.Body use
+    AreValid, Argument, Body, Implements, array, by_value, passed, shared, unique_slice, unsigned
+from RattleAssembly.Calls use Entry, registers_at, saved
+from RattleAssembly.Proofs.Filling use get_or-tabulated, length-tabulated, tabulated
+from RattleAssembly.Proofs.Lanes use joined-lanes, lane-first, lane-joined, lane-lt
+from RattleAssembly.Proofs.Running use Contents, From, begin, job, run, stored, within
+from RattleAssembly.Scalar use ones
+from RattleAssembly.State use Registers, Size, bits, joined, lane, r9, rax, rcx, rsi, size16, size32, size64, size8
+from RattleAssembly.Calls use word
+from RattleAssembly.Wide use has_bit, selected
+from native.Bool use eqb, leb, ltb
+from native.List use get_or, length
+from native.Nat use
+    add-mul-div_left, add-mul-mod_self_left, div-div-eq-div-mul, div-one, mod-eq_of_lt, mod-lt, pow-add,
+    zero-div, zero-mod, div-eq_of_lt
+from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.List use List, [], ◌∷◌
+from std.Option use none, some
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- ## Lanes
+
+lane-zero : (size : Size) (k : ℕ) → lane size k 0 ≡ 0
+unfolding lane
+lane-zero s k = rw (zero-div (2 ^ (bits s * k)), zero-mod (2 ^ bits s)) refl
+
+-- The lowest lane of a lane and then more.
+lane-low : (size : Size) (x r : ℕ) → x < 2 ^ bits size → lane size 0 (x + 2 ^ bits size * r) ≡ x
+lane-low s x r small =
+    lane-first s 0 _ omega ∙ add-mul-mod_self_left x (2 ^ bits s) r ∙ mod-eq_of_lt small
+
+-- The lanes above it.
+lane-high : (size : Size) (x r j : ℕ) → x < 2 ^ bits size
+    → lane size (suc j) (x + 2 ^ bits size * r) ≡ lane size j r
+unfolding lane
+lane-high s x r j small =
+    let scale : 2 ^ (bits s * suc j) ≡ 2 ^ bits s * 2 ^ (bits s * j) =
+      ap (λ n. 2 ^ n) omega ∙ pow-add 2 (bits s) (bits s * j) in
+    let positive : 0 < 2 ^ bits s = omega (lane-lt s 0 0) in
+    let over : (x + 2 ^ bits s * r) / 2 ^ bits s ≡ r =
+      add-mul-div_left x r {y = 2 ^ bits s} positive ∙ rw (div-eq_of_lt small) omega in
+    rw (scale, ← div-div-eq-div-mul, over) refl
+
+-- The lanes of the upper part of a vector.
+lane-above : (size : Size) (m c k v : ℕ) → k < c
+    → lane size k (v / 2 ^ (bits size * m) % 2 ^ (bits size * c)) ≡ lane size (m + k) v
+lane-above s m c k v is_in =
+    rw (← joined-lanes s m c v) (lane-joined s k c _ is_in ∙ mod-eq_of_lt (lane-lt s _ v))
+
+-- ## `vpcompressb`
+
+-- Lane j of the compressed bytes is the byte that the spec picks.
+compressed : (mask : ℕ) (table : List ℕ) (v count first j : ℕ)
+    → ((k : ℕ) → first ≤ k → k < first + count → lane size8 k v ≡ get_or table k 0)
+    → lane size8 j (selected size8 count first mask v) ≡ picked count first mask table j
+unfolding selected picked
+compressed mask table v zero first j bytes = lane-zero size8 j
+compressed mask table v (suc count) first zero bytes =
+    let rest = compressed mask table v count (suc first) zero λ k h l. bytes k omega omega in
+    let low = lane-low size8 (lane size8 first v) (selected size8 count (suc first) mask v) (lane-lt size8 first v) in
+    grind_qf (rest, low, bytes first omega omega)
+compressed mask table v (suc count) first (suc j) bytes =
+    let same = compressed mask table v count (suc first) (suc j) λ k h l. bytes k omega omega in
+    let less = compressed mask table v count (suc first) j λ k h l. bytes k omega omega in
+    let high =
+      lane-high size8 (lane size8 first v) (selected size8 count (suc first) mask v) j (lane-lt size8 first v) in
+    grind_qf (same, less, high)
+
+-- ## `popcnt`
+
+-- `popcnt` counts the set bits.
+ones-set_bits : (w first n : ℕ) → ones w (n / 2 ^ first) ≡ set_bits w first n
+unfolding ones set_bits
+ones-set_bits zero first n = refl
+ones-set_bits (suc w) first n =
+    let next : n / 2 ^ first / 2 ≡ n / 2 ^ suc first =
+      div-div-eq-div-mul n (2 ^ first) 2 ∙ ap (λ d. n / d) (sym (pow-add 2 first 1))
+        ∙ ap (λ e. n / 2 ^ e) omega in
+    let bit : n / 2 ^ first % 2 < 2 = mod-lt _ omega in
+    grind_qf (next, bit, ones-set_bits w (suc first) n)
+
+pub popcnt : (n : ℕ) → ones 64 n ≡ set_bits 64 0 n
+popcnt n = ap (ones 64) (sym (div-one n)) ∙ ones-set_bits 64 0 n
+
+-- ## The entries
+
+pub entries-le : (marks : List ℕ) (b : ℕ) → entries marks b ≤ 64 * b
+unfolding entries
+entries-le marks zero = omega
+entries-le marks (suc b) = omega (entries-le marks b, set_bits-le 64 0 (get_or marks b 0))
+
+-- ## One block's four vectors
+
+-- `vextracti64x4 … 1`: the upper 256 bits.
+abbrev upper : ℕ → ℕ
+upper v = v / 2 ^ 256 % 2 ^ 256
+
+-- `vpmovzxbw` and `vpmovzxwd`.
+abbrev wide8 : ℕ → ℕ
+wide8 v = joined size16 32 λ k. lane size8 k v
+
+abbrev wide16 : ℕ → ℕ
+wide16 v = joined size32 16 λ k. lane size16 k v
+
+-- `vpaddd`.
+abbrev plus : ℕ → ℕ → ℕ
+plus v w = joined size32 16 λ k. lane size32 k v + lane size32 k w
+
+lane-wide8 : (v k : ℕ) → k < 32 → lane size16 k (wide8 v) ≡ lane size8 k v
+lane-wide8 v k is_in = lane-joined size16 k 32 _ is_in ∙ mod-eq_of_lt (omega (lane-lt size8 k v))
+
+lane-wide16 : (v k : ℕ) → k < 16 → lane size32 k (wide16 v) ≡ lane size16 k v
+lane-wide16 v k is_in = lane-joined size32 k 16 _ is_in ∙ mod-eq_of_lt (omega (lane-lt size16 k v))
+
+lane-upper8 : (v k : ℕ) → k < 32 → lane size8 k (upper v) ≡ lane size8 (32 + k) v
+lane-upper8 v k is_in = lane-above size8 32 32 k v is_in
+
+lane-upper16 : (v k : ℕ) → k < 16 → lane size16 k (upper v) ≡ lane size16 (16 + k) v
+lane-upper16 v k is_in = lane-above size16 16 16 k v is_in
+
+lane-plus : (v w k : ℕ) → k < 16 → lane size32 k (plus v w) ≡ (lane size32 k v + lane size32 k w) % 2 ^ 32
+lane-plus v w k is_in = lane-joined size32 k 16 _ is_in
+
+-- Byte j of the compressed vector, plus `from`, lands in entry j.
+mod _ (v0 B from : ℕ) (bytes : ℕ → ℕ)
+    (has : (j : ℕ) → j < 64 → lane size8 j v0 ≡ bytes j)
+    (spread : (k : ℕ) → k < 16 → lane size32 k B ≡ from) where
+  abbrev v1 : ℕ
+  v1 = wide8 v0
+  abbrev v2 : ℕ
+  v2 = wide8 (upper v0)
+
+  first : (r : ℕ) → r < 16 → lane size32 r (plus (wide16 v1) B) ≡ (bytes r + from) % 2 ^ 32
+  first r h = rw (lane-plus _ B r h, lane-wide16 v1 r h, lane-wide8 v0 r omega, has r omega, spread r h) refl
+
+  second : (r : ℕ) → r < 16 → lane size32 r (plus (wide16 (upper v1)) B) ≡ (bytes (16 + r) + from) % 2 ^ 32
+  second r h =
+      rw (lane-plus _ B r h, lane-wide16 (upper v1) r h, lane-upper16 v1 r h, lane-wide8 v0 (16 + r) omega,
+        has (16 + r) omega, spread r h) refl
+
+  third : (r : ℕ) → r < 16 → lane size32 r (plus (wide16 v2) B) ≡ (bytes (32 + r) + from) % 2 ^ 32
+  third r h =
+      rw (lane-plus _ B r h, lane-wide16 v2 r h, lane-wide8 (upper v0) r omega, lane-upper8 v0 r omega,
+        has (32 + r) omega, spread r h) refl
+
+  fourth : (r : ℕ) → r < 16 → lane size32 r (plus (wide16 (upper v2)) B) ≡ (bytes (48 + r) + from) % 2 ^ 32
+  fourth r h =
+      let place : 32 + (16 + r) ≡ 48 + r = omega in
+      rw (lane-plus _ B r h, lane-wide16 (upper v2) r h, lane-upper16 v2 r h, lane-wide8 (upper v0) (16 + r) omega,
+        lane-upper8 v0 (16 + r) omega, place, has (48 + r) omega, spread r h) refl
+
+  -- The four stores of a block.
+  pub stores : (prev : ℕ → ℕ) (at i : ℕ)
+      → stored size32 (at + 48) 16 (plus (wide16 (upper v2)) B)
+          (stored size32 (at + 32) 16 (plus (wide16 v2) B)
+            (stored size32 (at + 16) 16 (plus (wide16 (upper v1)) B)
+              (stored size32 at 16 (plus (wide16 v1) B) prev))) i
+        ≡ cond (leb at i && ltb i (at + 64)) ((from + bytes (i - at)) % 2 ^ 32) (prev i)
+  unfolding stored
+  stores prev at i =
+      grind_qf (first (i - at), second (i - (at + 16)), third (i - (at + 32)), fourth (i - (at + 48)))
+
+abbrev pub body : Body
+body = assembly.positions-flatten16-body {𝓁}
+
+mod _ (table marks : List ℕ) (base : ℕ) (idx : List ℕ) (count : ℕ) where
+  abbrev pub arguments : List Argument
+  arguments = [ shared (array (unsigned size8) 64) table, shared (array (unsigned size64) 16) marks,
+      by_value (unsigned size64) base, unique_slice (unsigned size32) idx, by_value (unsigned size64) count ]
+
+  abbrev pub answer : ℕ
+  answer = count + entries marks 16
+
+  abbrev pub Allows : ℕ → List ℕ × Unit {0} → Type 0
+  Allows result left =
+      (result ≡ count + entries marks 16) × (left.0 ≡ positions table marks idx base count)
+      × (result ≤ count + 1024) × (length left.0 ≡ length idx)
+
+  -- Every entry is a 32-bit number.
+  laid-lt : ((i : ℕ) → i < length idx → get_or idx i 0 < 2 ^ 32)
+      → (b i : ℕ) → i < length idx → laid table marks idx base count b i < 2 ^ 32
+  unfolding laid
+  laid-lt items zero i is_in = items i is_in
+  laid-lt items (suc b) i is_in =
+      let small : (base + 64 * b + picked 64 0 (get_or marks b 0) table (i - (count + entries marks b))) % 2 ^ 32
+          < 2 ^ 32 = mod-lt _ omega in
+      grind_qf (small, laid-lt items b i is_in)
+
+  -- Lanes of 32 bits that all hold n.
+  abbrev Spread : (v n : ℕ) → Type 0
+  Spread v n = (k : ℕ) → k < 16 → lane size32 k v ≡ n
+
+  record Progress (entry : Entry) (b : ℕ) (s : Registers) (c : Contents) : Type 0 where
+    kept : saved s ≡ saved (registers_at entry)
+    registers :
+        (s.general rsi ≡ entry.general rsi)
+        × (s.general rcx ≡ entry.general rcx)
+        × (s.general rax ≡ b)
+        × (s.general r9 ≡ count + entries marks b)
+    numbers : (k : ℕ) → k < 64 → lane size8 k (s.vector 16) ≡ get_or table k 0
+    bases : Spread (s.vector 17) (base + 64 * b)
+    steps : Spread (s.vector 18) 64
+    has_marks : (j : ℕ) → c 1 j ≡ get_or marks j 0
+    filled : (i : ℕ) → i < length idx → c 2 i ≡ laid table marks idx base count b i
+
+  by_blocks : (entry : Entry)
+      → (count + 1024 ≤ length idx) × (base + 1024 < 2 ^ 32)
+        × entry.general rsi + 8 * 16 < 2 ^ 64
+        × entry.general rcx + 4 * length idx < 2 ^ 64
+      → (left b : ℕ) (s : Registers) (c : Contents) → (b + left ≡ 16) × (b < 16)
+      → Progress entry b s c
+      → From (job body.code (passed arguments (positions table marks idx base count, tt)) (some (word size64 answer)) entry) turn s c
+  unfolding laid entries
+  by_blocks entry bounds zero b s c tally now = absurd omega
+  by_blocks entry bounds (suc left) b s c tally now =
+      let registers = now.registers in
+      let mark = get_or marks b 0 in
+      let at = count + entries marks b in
+      let below = entries-le marks b in
+      let pop : ones 64 (c 1 b) ≡ set_bits 64 0 mark = ap (ones 64) (now.has_marks b) ∙ popcnt mark in
+      let small : base + 64 * b + 64 < 2 ^ 32 = omega (bounds, tally) in
+      let has : (j : ℕ) → j < 64 → lane size8 j (selected size8 64 0 (c 1 b) (s.vector 16)) ≡ picked 64 0 mark table j =
+        λ j h. compressed (c 1 b) table (s.vector 16) 64 0 j (λ k l u. now.numbers k omega)
+          ∙ ap (λ m. picked 64 0 m table j) (now.has_marks b) in
+      let filled : (i : ℕ) → i < length idx
+          → _ ≡ laid table marks idx base count (suc b) i =
+        λ i h. stores (selected size8 64 0 (c 1 b) (s.vector 16)) (s.vector 17) (base + 64 * b) (picked 64 0 mark table)
+            has now.bases (c 2) at i
+          ∙ ap (λ x. cond (leb at i && ltb i (at + 64)) ((base + 64 * b + picked 64 0 mark table (i - at)) % 2 ^ 32) x)
+              (now.filled i h) in
+      run (
+        within 1 b omega (
+          within 2 at omega (
+            within 2 (at + 16) omega (
+              within 2 (at + 32) omega (
+                within 2 (at + 48) omega
+                  (λ has_more. by_blocks entry bounds left (suc b) _ _ grind_qf (record {
+                    kept = now.kept;
+                    registers = omega (registers, pop, below, set_bits-le 64 0 mark, bounds, tally);
+                    numbers = now.numbers;
+                    bases = λ k h. lane-plus (s.vector 17) (s.vector 18) k h
+                      ∙ rw (now.bases k h, now.steps k h) (mod-eq_of_lt small ∙ omega);
+                    steps = now.steps;
+                    has_marks = now.has_marks;
+                    filled = filled;
+                  }),
+                    λ is_done.
+                      let last : suc b ≡ 16 = grind_qf in
+                      let grow : entries marks 16 ≡ entries marks b + set_bits 64 0 mark = sym (ap (entries marks) last) in
+                      (now.kept, omega (registers, pop, below, set_bits-le 64 0 mark, bounds, grow),
+                        (λ j h. filled j h ∙ ap (λ n. laid table marks idx base count n j) last
+                          ∙ sym (get_or-tabulated (length idx) _ j h), tt))))))))
+
+  pub implements :
+      (count + 1024 ≤ length idx) × (base + 1024 < 2 ^ 32)
+      → AreValid arguments
+      → Implements body arguments (some (unsigned size64)) Allows
+  unfolding laid entries
+  implements inside valid = record {
+    result = answer;
+    left = (positions table marks idx base count, tt);
+    is_valid = (omega (entries-le marks 16, valid.1.1.1.2), ((length-tabulated _ _,
+        λ i h. rw (get_or-tabulated (length idx) _ i h) (laid-lt valid.1.1.1.0.1 16 i h)), tt));
+    is_allowed = (refl, refl, omega (entries-le marks 16), length-tabulated _ _);
+    is_only = λ other others _ allowed. (allowed.0, λ i. (allowed.1 i, tt));
+    computes = begin omega λ entry known.
+        let passes = known.passes in
+        within 0 0 omega (by_blocks entry (inside.0, inside.1, omega, omega) 16 0 _ _ omega (record {
+          kept = refl;
+          registers = omega;
+          numbers = λ k h.
+            let first : 0 + k ≡ k = omega in
+            lane-joined size8 k 64 _ h ∙ ap (λ n. get_or table n 0 % 2 ^ 8) first ∙ mod-eq_of_lt (valid.0.1 k h);
+          bases = λ k h. lane-joined size32 k 16 _ h ∙ omega;
+          steps = λ k h. lane-joined size32 k 16 _ h ∙ refl;
+          has_marks = λ j. refl;
+          filled = λ i h. refl;
+        }));
+  }

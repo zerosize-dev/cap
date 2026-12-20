@@ -1,0 +1,116 @@
+-- The reference body of `flatten16` meets its contract.
+from RattleGenerated.Prelude use ThisTarget
+mod Flatten ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, inl, inr, leb, length, ltb, not, refl, true, ℕ,
+    ◌%◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from Rattle.json.crate.needs use
+    positions-flatten16-blocks-init-goal, positions-flatten16-blocks-preserved-goal,
+    positions-flatten16-bits-init-goal, positions-flatten16-bits-preserved-goal,
+    positions-flatten16-clear-preserved-goal, positions-flatten16-returns-goal
+from Rattle.json.specs use entries, laid, picked, positions, set_bits
+from RattleAssembly.Proofs.Filling use get_or-tabulated, is_tabulated, length-tabulated, tabulated
+from RattleAssembly.Wide use has_bit
+from native.List use elements, get_elem?-eq-get_or, get_or, lengths, set
+from native.Nat use mod-eq_of_lt
+from std.Path use ap, sym, ◌∙◌
+
+-- ## Set bits, one more at the top
+
+pub set_bits-le : (k first mask : ℕ) → set_bits k first mask ≤ k
+unfolding set_bits
+set_bits-le zero first mask = omega
+set_bits-le (suc k) first mask = grind_qf (set_bits-le k (suc first) mask)
+
+pub set_bits-top : (k first mask : ℕ)
+    → set_bits (suc k) first mask ≡ set_bits k first mask + cond (has_bit mask (first + k)) 1 0
+unfolding set_bits
+set_bits-top zero first mask = grind_qf
+set_bits-top (suc k) first mask = grind_qf (set_bits-top k (suc first) mask)
+
+-- Past the set bits, nothing is picked.
+pub picked-past : (k first mask : ℕ) (table : List ℕ) (j : ℕ)
+    → set_bits k first mask ≤ j → picked k first mask table j ≡ 0
+unfolding picked set_bits
+picked-past zero first mask table j past = refl
+picked-past (suc k) first mask table j past =
+    grind_qf (picked-past k (suc first) mask table j, picked-past k (suc first) mask table (j - 1))
+
+-- One bit more picks at most one more byte, after the others.
+pub picked-top : (k first mask : ℕ) (table : List ℕ) (j : ℕ)
+    → picked (suc k) first mask table j
+      ≡ cond (has_bit mask (first + k) && eqb j (set_bits k first mask)) (get_or table (first + k) 0)
+          (picked k first mask table j)
+unfolding picked set_bits
+picked-top zero first mask table j = grind_qf
+picked-top (suc k) first mask table j =
+    grind_qf (picked-top k (suc first) mask table j, picked-top k (suc first) mask table (j - 1))
+
+-- ## The goals
+
+pub positions-flatten16-blocks-init {𝓁} : positions-flatten16-blocks-init-goal {𝓁}
+unfolding entries laid
+positions-flatten16-blocks-init known = grind_qf
+
+pub positions-flatten16-clear-preserved {𝓁} : positions-flatten16-clear-preserved-goal {𝓁}
+positions-flatten16-clear-preserved known =
+    let now = known.clear.invariant in
+    let small : known.at.result < 2 ^ 32 = omega in
+    (now.0, now.1, now.2, now.3, now.4, grind (lengths), now.6, now.7, omega,
+      λ i h. grind (lengths, elements, now.9 i h, known.j.is, mod-eq_of_lt small))
+
+pub positions-flatten16-bits-init {𝓁} : positions-flatten16-bits-init-goal {𝓁}
+unfolding picked set_bits
+positions-flatten16-bits-init known =
+    let now = known.clear.invariant in
+    (now.0, now.1, now.2, now.3, now.4, now.5, now.6, now.7, omega, refl, omega,
+      λ i h. grind_qf (now.9 i h, known.clear-test.is))
+
+pub positions-flatten16-bits-preserved {𝓁} : positions-flatten16-bits-preserved-goal {𝓁}
+positions-flatten16-bits-preserved known =
+    let now = known.bits.invariant in
+    let k = known.bits.k in
+    let m = known.element-marks.value in
+    let more = set_bits-top k 0 m in
+    let next : known.k.result ≡ suc k = omega (known.k.is) in
+    elim known.if-m-eq1.branch [
+      inl way ↦
+        let byte : get_or known.args.table.now k 0 ≡ way.element-table.value =
+          grind (get_elem?-eq-get_or {A = ℕ} _ 0, way.element-table.is) in
+        let added = way.wrapping_add-idx.ensures in
+        let wrapped : way.wrapping_add-idx.result ≡ (known.at.result + way.element-table.value) % 2 ^ 32 =
+          sym (mod-eq_of_lt way.wrapping_add-idx.range) ∙ added.low_bits in
+        let counted : known.if-m-eq1.n ≡ set_bits (suc k) 0 m =
+          grind (more, way.n-is, way.n.is, now.9, way.if-m-eq1.is) in
+        (now.0, now.1, now.2, now.3, now.4, grind (lengths), now.6, now.7, omega,
+          rw next counted, omega (way.n-is, way.n.is, now.10, next),
+          λ i h. rw next (grind (lengths, elements, now.11 i h, picked-top k 0 m known.args.table.now (i - known.blocks.c),
+            way.idx-is, way.n-is, way.n.is, now.9, byte, wrapped, way.if-m-eq1.is)))
+    | inr way ↦
+        (now.0, now.1, now.2, now.3, now.4, grind (lengths), now.6, now.7, omega,
+          rw next (grind (more, way.n-is, now.9, way.if-m-eq1.is)), omega (way.n-is, now.10, next),
+          λ i h. rw next (grind (now.11 i h, picked-top k 0 m known.args.table.now (i - known.blocks.c),
+            way.idx-is, way.n-is, now.9, way.if-m-eq1.is)))
+    ]
+
+pub positions-flatten16-blocks-preserved {𝓁} : positions-flatten16-blocks-preserved-goal {𝓁}
+unfolding entries laid
+positions-flatten16-blocks-preserved known =
+    let now = known.bits.invariant in
+    let next : known.b.result ≡ suc known.blocks.b = omega (known.b.is) in
+    let all : known.bits.k ≡ 64 = omega (known.bits-test.is) in
+    (omega, rw next (grind (known.c.is, now.1, now.9, now.6, all)), omega (known.c.is, now.2, now.10, all, next),
+      now.3, now.4, now.5, λ i h. rw next (grind (now.11 i h, now.1, now.7, all, now.6)))
+
+pub positions-flatten16-returns {𝓁} : positions-flatten16-returns-goal {𝓁}
+positions-flatten16-returns known =
+    let now = known.blocks.invariant in
+    let sixteen : known.blocks.b ≡ 16 = omega (known.blocks-test.is) in
+    let mine = known.args in
+    let each : (i : ℕ) → i < length mine.idx.old → get_or known.blocks.idx i 0
+        ≡ laid mine.table.now mine.marks.now mine.idx.old mine.base mine.count 16 i =
+      λ i h. now.6 i h ∙ ap (λ b. laid mine.table.now mine.marks.now mine.idx.old mine.base mine.count b i) sixteen in
+    (now.1 ∙ ap (λ b. mine.count + entries mine.marks.now b) sixteen,
+      known.end-idx ∙ is_tabulated (length mine.idx.old) _ known.blocks.idx now.5 each,
+      omega, ap length known.end-idx ∙ now.5)

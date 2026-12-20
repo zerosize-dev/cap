@@ -4,10 +4,11 @@ mod invariants ⦃this_target : ThisTarget⦄ where
 from Rattle.json.crate.given use
     stage1-flatten-given, stage1-index-given, number-mul_add-given, number-mul_pow5-given, number-cmp-given,
     number-shl-given, number-slow_path-given, number-parse-given, number-float-given, unescape-given,
-    schema-scan_string-given, stage2-given, classify-classify-given, schema-impl-Parser-parse_fields-given
+    schema-scan_string-given, stage2-given, classify-classify-given, schema-impl-Parser-parse_fields-given,
+    positions-flatten16-given
 from Prim.Native.Nat use suc, zero
 from RattleAssembly.Vector use with_bits
-from Rattle.json.specs use class_mask, in_class
+from Rattle.json.specs use class_mask, entries, in_class, laid, picked, set_bits
 from native.List use get_or
 from RattleGenerated.Prelude use
     Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
@@ -128,5 +129,35 @@ classify-classify = record {
       × (now.at ≡ now.from + 64 * (now.i / 6)) × (now.j ≡ now.i % 6) × (now.k ≤ 64)
       × (now.m ≡ with_bits now.k (λ t. in_class now.j (get_or now.input.now (now.at + t) 0)))
       × (now.m < 2 ^ now.k);
+  bits-measure = λ now. 64 - now.k;
+}
+
+abbrev pub positions-flatten16 {𝓁} : positions-flatten16-given {𝓁, _}
+positions-flatten16 = record {
+  blocks = λ now. (now.b ≤ 16) × (now.c ≡ now.count + entries now.marks.now now.b)
+      × (now.c ≤ now.count + 64 * now.b) × (now.count + 1024 ≤ length now.args.idx.old)
+      × (now.base + 1024 < 2 ^ 32) × (length now.idx.old ≡ length now.args.idx.old)
+      × ((i : ℕ) → i < length now.args.idx.old
+          → get_or now.idx.old i 0 ≡ laid now.table.now now.marks.now now.args.idx.old now.base now.count now.b i);
+  blocks-measure = λ now. 16 - now.b;
+  clear = λ now. (now.b < 16) × (now.c ≡ now.count + entries now.marks.now now.b)
+      × (now.c ≤ now.count + 64 * now.b) × (now.count + 1024 ≤ length now.args.idx.old)
+      × (now.base + 1024 < 2 ^ 32) × (length now.idx.old ≡ length now.args.idx.old)
+      × (now.m ≡ get_or now.marks.now now.b 0) × (now.at ≡ now.base + 64 * now.b) × (now.j ≤ 64)
+      × ((i : ℕ) → i < length now.args.idx.old
+          → get_or now.idx.old i 0
+            ≡ cond (leb now.c i && ltb i (now.c + now.j)) (now.at % 2 ^ 32)
+                (laid now.table.now now.marks.now now.args.idx.old now.base now.count now.b i));
+  clear-measure = λ now. 64 - now.j;
+  bits = λ now. (now.b < 16) × (now.c ≡ now.count + entries now.marks.now now.b)
+      × (now.c ≤ now.count + 64 * now.b) × (now.count + 1024 ≤ length now.args.idx.old)
+      × (now.base + 1024 < 2 ^ 32) × (length now.idx.old ≡ length now.args.idx.old)
+      × (now.m ≡ get_or now.marks.now now.b 0) × (now.at ≡ now.base + 64 * now.b) × (now.k ≤ 64)
+      × (now.n ≡ set_bits now.k 0 now.m) × (now.n ≤ now.k)
+      × ((i : ℕ) → i < length now.args.idx.old
+          → get_or now.idx.old i 0
+            ≡ cond (leb now.c i && ltb i (now.c + 64))
+                ((now.at + picked now.k 0 now.m now.table.now (i - now.c)) % 2 ^ 32)
+                (laid now.table.now now.marks.now now.args.idx.old now.base now.count now.b i));
   bits-measure = λ now. 64 - now.k;
 }

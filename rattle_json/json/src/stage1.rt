@@ -153,7 +153,7 @@ pub fn block(src: &[u8], at: usize, c: &mut Carry) -> (u64, u64)
 /// and unconditionally, into the slack past the real entries, so the only branch is on the popcount.
 #[inline(always)]
 #[total]
-fn flatten(idx: &mut [u32], count: usize, base: u32, mask: u64) -> usize
+pub fn flatten(idx: &mut [u32], count: usize, base: u32, mask: u64) -> usize
     requires room { count + 64 ≤ length idx.old }
     requires fits { base + 64 < 2 ^ 32 }
     ensures grows { result ≤ count + 64 }
@@ -205,6 +205,7 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
     let full = len - len % 64;
     // Sixteen blocks at a time, classified by the proved AVX-512 kernel.
     let mut masks = [0u64; 96];
+    let mut marks = [0u64; 16];
     'groups: while full - pos >= 1024 {
         crate::classify::classify(input, pos, &mut masks);
         let start = pos;
@@ -213,11 +214,13 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
             let (m, e) = masked(
                 input, pos, masks[b], masks[b + 1], masks[b + 2], masks[b + 3], masks[b + 4], masks[b + 5], &mut c,
             );
-            count = flatten(idx, count, pos as u32, m);
+            marks[b / 6] = m;
             escapes[pos / 64] = e;
             pos += 64;
             b += 6;
         }
+        // Then their positions, by the proved AVX-512 kernel.
+        count = crate::positions::flatten16(&crate::positions::NUMBERS, &marks, start, idx, count);
     }
     'blocks: while pos < full {
         let (m, e) = block(input, pos, &mut c);
