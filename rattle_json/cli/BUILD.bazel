@@ -1,11 +1,17 @@
 load("@rattle//bazel:rules.bzl", "rattle_binary")
 
 config_setting(
+    name = "proofs_off",
+    define_values = {"proofs": "off"},
+)
+
+config_setting(
     name = "dev",
     define_values = {"opt": "dev"},
 )
 
-# The test and benchmark driver. It is not verified itself; the parser crate below it is.
+# The test and benchmark driver, proved like the parser crate below it (its `main` is unconfined, so it
+# promises nothing itself). `--define proofs=off` gives a quick unproved build of both.
 # `--define opt=dev` gives a quick debug build.
 rattle_binary(
     name = "json_cli",
@@ -13,7 +19,11 @@ rattle_binary(
         ":dev": False,
         "//conditions:default": True,
     }),
-    proved = False,
+    proved = select({
+        ":dev": False,
+        ":proofs_off": False,
+        "//conditions:default": True,
+    }),
     whole_program = select({
         ":dev": False,
         "//conditions:default": True,

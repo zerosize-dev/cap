@@ -166,20 +166,11 @@ impl Parser {
         Parser { idx: Vec::new(), escapes: Vec::new(), tape: Vec::new(), strings: Vec::new(), stack: Vec::new(), scratch: Vec::new() }
     }
 
-    /// Parses `s[..len]`; `s` must hold PADDING more bytes (any values). True if the text is valid JSON,
-    /// and then `tape` and `strings` describe it.
+    /// Parses `s[..len]`; `s` must hold PADDING more bytes (any values), or the result is false. True if
+    /// the text is valid JSON, and then `tape` and `strings` describe it. Texts of 4 GiB or more are refused.
     #[total]
-    pub fn parse(&mut self, s: &[u8], len: usize) -> bool
-        requires padded { len + types.PADDING ≤ length s.now }
-        requires small { len + 128 < 2 ^ 32 }
-    {
-        if self.idx.len() < len + 64 {
-            self.idx.resize(len + 64, 0);
-        }
-        if self.escapes.len() < len / 64 + 1 {
-            self.escapes.resize(len / 64 + 1, 0);
-        }
-        if self.idx.len() < len + 64 || self.escapes.len() < len / 64 + 1 {
+    pub fn parse(&mut self, s: &[u8], len: usize) -> bool {
+        if !self.prepare(s, len) {
             return false;
         }
         let Some(n) = stage1::index(s, len, &mut self.idx, &mut self.escapes) else { return false };
@@ -187,6 +178,35 @@ impl Parser {
         self.strings.clear();
         self.stack.clear();
         stage2(s, len, &self.idx, &self.escapes, n, &mut self.tape, &mut self.strings, &mut self.stack, &mut self.scratch)
+    }
+
+    /// Stage 1 alone, for timing: the number of structural positions, or None if the text is refused.
+    #[total]
+    pub fn index_only(&mut self, s: &[u8], len: usize) -> Option<usize> {
+        if !self.prepare(s, len) {
+            return None;
+        }
+        stage1::index(s, len, &mut self.idx, &mut self.escapes)
+    }
+
+    /// Checks the sizes that stage 1 needs and grows its buffers.
+    #[total]
+    fn prepare(&mut self, s: &[u8], len: usize) -> bool
+        ensures {
+            result ≡ true → (len + types.PADDING ≤ length s.now) × (len + 128 < 2 ^ 32)
+                × (len + 64 ≤ length self.new.idx) × (len / 64 + 1 ≤ length self.new.escapes)
+        }
+    {
+        if len >= 0xFFFF_0000 || len + PADDING > s.len() {
+            return false;
+        }
+        if self.idx.len() < len + 64 {
+            self.idx.resize(len + 64, 0);
+        }
+        if self.escapes.len() < len / 64 + 1 {
+            self.escapes.resize(len / 64 + 1, 0);
+        }
+        self.idx.len() >= len + 64 && self.escapes.len() >= len / 64 + 1
     }
 }
 

@@ -72,9 +72,10 @@ impl Parser {
     /// Tries the fast path for `fields` on s[..len]; `s` holds 16 more bytes. True if it parsed the text,
     /// which is then valid JSON, with the same tape and strings as `parse` would give.
     #[total]
-    pub fn parse_fields(&mut self, fields: &[Field], s: &[u8], len: usize) -> bool
-        requires { len + 16 ≤ length s.now }
-    {
+    pub fn parse_fields(&mut self, fields: &[Field], s: &[u8], len: usize) -> bool {
+        if len > s.len() || s.len() - len < 16 {
+            return false;
+        }
         self.tape.clear();
         self.strings.clear();
         self.tape.push(T_OBJ << 56);
