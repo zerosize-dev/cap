@@ -9,6 +9,8 @@
 
 pub mod number;
 pub mod pow5;
+pub mod schema;
+pub mod schema_logs;
 pub mod stage1;
 
 use number::Num;

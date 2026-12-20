@@ -1,0 +1,149 @@
+//! Speculative fast path for flat objects whose keys are known at compile time, in a known order and
+//! written compactly (as in homogeneous NDJSON logs). It writes exactly the tape that `Parser::parse`
+//! would, or returns false at the first surprise, after which the caller runs the general parser.
+//! Every piece it accepts is checked against the grammar, so it never accepts invalid JSON.
+
+use crate::number::{self, Num};
+use crate::{Parser, T_ESC, T_F64, T_FALSE, T_I64, T_NULL, T_OBJ, T_OBJ_END, T_STR, T_TRUE, T_U64};
+
+/// One expected separator and key, such as `,"level":`, as two little-endian words and their masks.
+#[derive(Copy, Clone, Drop)]
+pub struct Field {
+    pub lo: u64,
+    pub hi: u64,
+    pub lo_mask: u64,
+    pub hi_mask: u64,
+    /// The pattern's length, at most 16.
+    pub len: usize,
+    pub key_len: usize,
+}
+
+const ONES: u64 = 0x0101_0101_0101_0101;
+const HIGHS: u64 = 0x8080_8080_8080_8080;
+
+/// The bytes of v that are a quote, a backslash, below 0x20 or at least 0x80, as their high bits.
+/// The lowest flagged byte is exact (bytes above it may be flagged by a borrow).
+#[inline(always)]
+#[total]
+fn specials(v: u64) -> u64 {
+    let q = v ^ (ONES * 0x22);
+    let b = v ^ (ONES * 0x5C);
+    let zq = q.wrapping_sub(ONES) & !q;
+    let zb = b.wrapping_sub(ONES) & !b;
+    let ctrl = v.wrapping_sub(ONES * 0x20) & !v;
+    (zq | zb | ctrl | v) & HIGHS
+}
+
+/// Finds the closing quote of a string body that starts at `p`, if the body is ASCII without control
+/// characters. Returns its position and whether a backslash was seen.
+#[total]
+fn scan_string(s: &[u8], len: usize, p: usize) -> Option<(usize, bool)>
+    requires { len + 16 ≤ length s.now }
+    ensures { (q : ℕ) (e : Bool) → result ≡ Some (q, e) → (p ≤ q) × (q < len) }
+{
+    let mut at = p;
+    let mut escaped = false;
+    'words: while at < len {
+        let m = specials(number::load8(s, at));
+        if m == 0 {
+            at += 8;
+            continue;
+        }
+        let hit = at + (m.trailing_zeros() / 8) as usize;
+        if hit >= len {
+            return None;
+        }
+        let c = s[hit];
+        if c == b'"' {
+            return Some((hit, escaped));
+        }
+        if c != b'\\' || hit + 1 >= len || s[hit + 1] < 0x20 || s[hit + 1] >= 0x80 {
+            // A control character or non-ASCII byte: the general parser decides.
+            return None;
+        }
+        escaped = true;
+        at = hit + 2;
+    }
+    None
+}
+
+impl Parser {
+    /// Tries the fast path for `fields` on s[..len]; `s` holds 16 more bytes. True if it parsed the text,
+    /// which is then valid JSON, with the same tape and strings as `parse` would give.
+    pub fn parse_fields(&mut self, fields: &[Field], s: &[u8], len: usize) -> bool
+        requires { len + 16 ≤ length s.now }
+    {
+        self.tape.clear();
+        self.strings.clear();
+        self.tape.push(T_OBJ << 56);
+        let mut p = 0;
+        for f in fields {
+            if p + f.len > len || f.len > 16
+                || (number::load8(s, p) & f.lo_mask) != f.lo
+                || (number::load8(s, p + 8) & f.hi_mask) != f.hi
+            {
+                return false;
+            }
+            self.tape.push((T_STR << 56) | (p + 2) as u64);
+            self.tape.push(f.key_len as u64);
+            p += f.len;
+            if p >= len {
+                return false;
+            }
+            let c = s[p];
+            if c == b'"' {
+                let Some((q, esc)) = scan_string(s, len, p + 1) else { return false };
+                if !esc {
+                    self.tape.push((T_STR << 56) | (p + 1) as u64);
+                    self.tape.push((q - p - 1) as u64);
+                } else {
+                    let off = self.strings.len();
+                    if !crate::unescape(s, p + 1, q, &mut self.strings) {
+                        return false;
+                    }
+                    self.tape.push((T_ESC << 56) | off as u64);
+                    self.tape.push((self.strings.len() - off) as u64);
+                }
+                p = q + 1;
+            } else if c == b'-' || number::is_digit(c) {
+                let Some((v, e)) = number::parse(s, len, p, &mut self.scratch) else { return false };
+                match v {
+                    Num::I64(x) => {
+                        self.tape.push(T_I64 << 56);
+                        self.tape.push(x as u64);
+                    }
+                    Num::U64(x) => {
+                        self.tape.push(T_U64 << 56);
+                        self.tape.push(x);
+                    }
+                    Num::F64(b) => {
+                        self.tape.push(T_F64 << 56);
+                        self.tape.push(b);
+                    }
+                }
+                p = e;
+            } else if c == b't' && p + 4 <= len && s[p + 1] == b'r' && s[p + 2] == b'u' && s[p + 3] == b'e' {
+                self.tape.push(T_TRUE << 56);
+                p += 4;
+            } else if c == b'f' && p + 5 <= len && s[p + 1] == b'a' && s[p + 2] == b'l' && s[p + 3] == b's'
+                && s[p + 4] == b'e'
+            {
+                self.tape.push(T_FALSE << 56);
+                p += 5;
+            } else if c == b'n' && p + 4 <= len && s[p + 1] == b'u' && s[p + 2] == b'l' && s[p + 3] == b'l' {
+                self.tape.push(T_NULL << 56);
+                p += 4;
+            } else {
+                return false;
+            }
+        }
+        // The object has to end here, and so does the text.
+        if p + 1 != len || s[p] != b'}' {
+            return false;
+        }
+        let end = self.tape.len() as u64;
+        self.tape.push(T_OBJ_END << 56);
+        self.tape[0] |= end + 1;
+        true
+    }
+}

@@ -94,6 +94,7 @@ fn main() {
     // bench
     let iters: usize = args[3].parse().expect("iters");
     let ndjson = args.iter().any(|a| a == "--ndjson");
+    let schema = args.iter().any(|a| a == "--schema");
     let buf = padded(&input);
     let mut lines: Vec<(usize, usize)> = Vec::new();
     if ndjson {
@@ -113,7 +114,9 @@ fn main() {
         let t = Instant::now();
         for &(a, b) in &lines {
             // Each NDJSON line is parsed in place: the bytes after it (the next lines) serve as padding.
-            assert!(p.parse(&buf[a..], b - a), "parse failed");
+            if !(schema && p.parse_fields(&json::schema_logs::LOGS, &buf[a..], b - a)) {
+                assert!(p.parse(&buf[a..], b - a), "parse failed");
+            }
             words += p.tape.len();
         }
         times.push(t.elapsed().as_secs_f64());
@@ -122,5 +125,5 @@ fn main() {
     times.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let med = times[times.len() / 2];
     println!("{{\"parser\":\"rattle-tape\",\"file\":\"{}\",\"bytes\":{},\"iters\":{},\"median_s\":{:.6},\"gbps\":{:.3},\"checksum\":{}}}",
-        args[2], input.len(), iters, med, input.len() as f64 / med / 1e9, words);
+        if schema { "+schema" } else { "" }, args[2], input.len(), iters, med, input.len() as f64 / med / 1e9, words);
 }

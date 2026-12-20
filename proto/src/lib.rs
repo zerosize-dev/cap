@@ -1,6 +1,7 @@
 //! Prototype of the Rattle JSON parser: the same algorithms, in plain Rust, used as an oracle.
 pub mod number;
 pub mod pow5;
+pub mod schema;
 pub mod stage1;
 
 use number::Num;
@@ -72,7 +73,7 @@ fn push_utf8(out: &mut Vec<u8>, cp: u32) {
 }
 
 /// Unescapes s[from..to] (which contains a backslash) onto `out`.
-fn unescape(s: &[u8], from: usize, to: usize, out: &mut Vec<u8>) -> Option<()> {
+pub fn unescape_into(s: &[u8], from: usize, to: usize, out: &mut Vec<u8>) -> Option<()> {
     let mut i = from;
     while i < to {
         let c = s[i];
@@ -182,7 +183,7 @@ impl Parser {
                         tape.push((q - p - 1) as u64);
                     } else {
                         let off = self.strings.len();
-                        unescape(s, p + 1, q, &mut self.strings)?;
+                        unescape_into(s, p + 1, q, &mut self.strings)?;
                         tape.push((T_ESC << 56) | off as u64);
                         tape.push((self.strings.len() - off) as u64);
                     }
