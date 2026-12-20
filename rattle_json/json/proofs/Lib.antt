@@ -1,6 +1,16 @@
 from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
+use Rattle.json.crate.assembly as assembly
+pub mod Classify
+pub mod ClassifyCode
+pub from Rattle.json.crate.proofs.Classify use
+    classify-classify-bits-init, classify-classify-bits-preserved, classify-classify-masks-preserved,
+    classify-classify-returns
 
 from Rattle.core.specs.Lemmas.Auto use auto, with_elements, with_lists, with_powers
 
 pub ruleset default_tactic = (auto, with_elements, with_lists, with_powers)
+
+pub classify-classify-asm-by_hand {𝓁} : assembly.classify-classify {𝓁}
+classify-classify-asm-by_hand _ input from out valid inside =
+    ClassifyCode.implements {𝓁} input.now from out.old inside valid

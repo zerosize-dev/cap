@@ -8,6 +8,7 @@ config_setting(
 # The verified parser. `--define proofs=off` skips its proofs, for fast iteration on code and speed.
 rattle_library(
     name = "json",
+    processor = "x86-64-v4+vbmi2+vnni+vpopcntdq",
     proved = select({
         ":proofs_off": False,
         "//conditions:default": True,

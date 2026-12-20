@@ -1,0 +1,217 @@
+-- `classify`'s machine code computes `specs.classify`.
+from RattleGenerated.Prelude use ThisTarget
+mod ClassifyCode {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.json.crate.assembly as assembly
+from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.json.specs use class_mask, classify, in_class, turn
+from RattleAssembly.Body use
+    AreValid, Argument, Body, Implements, array, by_value, passed, shared_slice, unique, unsigned
+from RattleAssembly.Calls use Entry, registers_at, saved
+from RattleAssembly.Proofs.Bits use with_bits-cong
+from RattleAssembly.Proofs.Filling use IsFilled, fills, get_or-tabulated, length-tabulated, unfilled
+from RattleAssembly.Proofs.Lanes use lane-first, lane-joined
+from RattleAssembly.Proofs.Masks use has_bit-with_bits, with_bits-lt
+from RattleAssembly.Proofs.Running use Contents, From, begin, job, run, within
+from RattleAssembly.State use Registers, joined, lane, r9, rax, rcx, rdi, size64, size8
+from RattleAssembly.Vector use with_bits
+from RattleAssembly.Wide use before, is_in_order, not_before, same
+from native.Bits use eq_of_test_bit-eq, test_bit, test_bit-bit_or, test_bit_def, test_bit_of_lt-two-pow
+from native.Bool use eqb, ltb
+from native.List use get_or, length
+from native.Nat use eq-zero-or-pos, mod-eq_of_lt
+from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.List use List, [], ◌∷◌
+from std.Logic use inl, inr
+from std.Option use none
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- Bit i of a mask of n bits.
+test_bit-with_bits-below :
+    (n : ℕ) (f : ℕ → Bool) (i : ℕ) → i < n → test_bit (with_bits n f) i ≡ f i
+test_bit-with_bits-below n f i is_in = test_bit_def _ _ ∙ has_bit-with_bits n f i is_in
+
+test_bit-with_bits-above :
+    (n : ℕ) (f : ℕ → Bool) (i : ℕ) → n ≤ i → test_bit (with_bits n f) i ≡ false
+test_bit-with_bits-above n f i is_past = test_bit_of_lt-two-pow n _ i (with_bits-lt n f) is_past
+
+-- `korq` of two masks is the mask of either.
+pub with_bits-bit_or : (n : ℕ) (f g : ℕ → Bool)
+    → bit_or (with_bits n f) (with_bits n g) ≡ with_bits n λ k. f k || g k
+with_bits-bit_or n f g = eq_of_test_bit-eq _ _ λ i.
+    test_bit-bit_or _ _ i ∙ elim (eq-zero-or-pos (n - i)) [
+      inl is_past ↦
+        rw (test_bit-with_bits-above n f i omega, test_bit-with_bits-above n g i omega,
+            test_bit-with_bits-above n (λ k. f k || g k) i omega) refl
+    | inr is_in ↦
+        rw (test_bit-with_bits-below n f i omega, test_bit-with_bits-below n g i omega,
+            test_bit-with_bits-below n (λ k. f k || g k) i omega) refl
+    ]
+
+abbrev pub body : Body
+body = assembly.classify-classify-body {𝓁}
+
+-- All 64 bytes of a vector are n.
+abbrev Spread : (v n : ℕ) → Type 0
+Spread v n = (k : ℕ) → k < 64 → lane size8 k v ≡ n
+
+mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) where
+  abbrev pub arguments : List Argument
+  arguments = [ shared_slice (unsigned size8) input, by_value (unsigned size64) from,
+      unique (array (unsigned size64) 96) out ]
+
+  abbrev pub target : ℕ → ℕ
+  target i = class_mask input (from + 64 * (i / 6)) (i % 6)
+
+
+  -- The vector holds the input's bytes from `at`.
+  abbrev Bytes : (V at : ℕ) → Type 0
+  Bytes V at = (k : ℕ) → k < 64 → lane size8 k V ≡ get_or input (at + k) 0
+
+  -- What `vpcmpeqb` leaves in a mask.
+  abbrev eq_mask : (V K : ℕ) → ℕ
+  eq_mask V K = with_bits 64 λ k. is_in_order same true size8 (lane size8 k V) (lane size8 k K)
+
+  equal : {V K n : ℕ} → Spread K n → eq_mask V K ≡ with_bits 64 λ k. eqb (lane size8 k V) n
+  equal spread = with_bits-cong 64 _ _ λ k h. rw (spread k h) refl
+
+  tested : {V at : ℕ} → Bytes V at → (f : ℕ → Bool)
+      → with_bits 64 (λ k. f (lane size8 k V)) ≡ with_bits 64 λ k. f (get_or input (at + k) 0)
+  tested bytes f = with_bits-cong 64 _ _ λ k h. ap f (bytes k h)
+
+  class0 : {V at K : ℕ} → Bytes V at → Spread K 92 → eq_mask V K ≡ class_mask input at 0
+  class0 bytes q = equal q ∙ tested bytes λ x. eqb x 92
+
+  class1 : {V at K : ℕ} → Bytes V at → Spread K 34 → eq_mask V K ≡ class_mask input at 1
+  class1 bytes q = equal q ∙ tested bytes λ x. eqb x 34
+
+  class2 : {V at K0 K1 K2 K3 K4 K5 : ℕ} → Bytes V at
+      → Spread K0 123 → Spread K1 125 → Spread K2 91 → Spread K3 93 → Spread K4 58 → Spread K5 44
+      → bit_or (bit_or (bit_or (eq_mask V K0) (eq_mask V K1)) (bit_or (eq_mask V K2) (eq_mask V K3)))
+          (bit_or (eq_mask V K4) (eq_mask V K5))
+        ≡ class_mask input at 2
+  class2 bytes q0 q1 q2 q3 q4 q5 =
+      rw (equal q0, equal q1, equal q2, equal q3, equal q4, equal q5, with_bits-bit_or, with_bits-bit_or,
+          with_bits-bit_or, with_bits-bit_or, with_bits-bit_or)
+        (tested bytes (in_class 2))
+
+  class3 : {V at K0 K1 K2 K3 : ℕ} → Bytes V at
+      → Spread K0 32 → Spread K1 9 → Spread K2 10 → Spread K3 13
+      → bit_or (bit_or (eq_mask V K0) (eq_mask V K1)) (bit_or (eq_mask V K2) (eq_mask V K3))
+        ≡ class_mask input at 3
+  class3 bytes q0 q1 q2 q3 =
+      rw (equal q0, equal q1, equal q2, equal q3, with_bits-bit_or, with_bits-bit_or, with_bits-bit_or)
+        (tested bytes (in_class 3))
+
+  class4 : {V at K : ℕ} → Bytes V at → Spread K 32
+      → with_bits 64 (λ k. is_in_order before false size8 (lane size8 k V) (lane size8 k K))
+        ≡ class_mask input at 4
+  class4 bytes q = with_bits-cong 64 _ _ (λ k h. rw (q k h) refl) ∙ tested bytes λ x. ltb x 32
+
+  class5 : {V at K : ℕ} → Bytes V at → Spread K 128
+      → with_bits 64 (λ k. is_in_order not_before false size8 (lane size8 k V) (lane size8 k K))
+        ≡ class_mask input at 5
+  class5 bytes q = with_bits-cong 64 _ _ (λ k h. rw (q k h) refl) ∙ tested bytes λ x. not (ltb x 128)
+
+  -- A mask stored at `index` is the target there.
+  closes : (b j index value : ℕ) → j < 6 → index ≡ 6 * b + j
+      → value ≡ class_mask input (from + 64 * b) j
+      → (k : ℕ) → k < 1 → lane size64 k value ≡ target (index + k)
+  closes b j index value is_class at is_it k is_first =
+      let over : (index + k) / 6 ≡ b = omega in
+      let which : (index + k) % 6 ≡ j = omega in
+      let small : value < 2 ^ 64 = rw is_it (with_bits-lt 64 _) in
+      lane-first size64 k value is_first ∙ mod-eq_of_lt small ∙ is_it ∙ rw (over, which) refl
+
+  recount : {n m : ℕ} {e : ℕ → ℕ} → n ≡ m
+      → IsFilled n (λ j. get_or out j 0) target e → IsFilled m (λ j. get_or out j 0) target e
+  recount moved filled = record {
+    below = λ i h. filled.below i omega;
+    above = λ i h. filled.above i omega;
+  }
+
+  record Progress (entry : Entry) (b : ℕ) (s : Registers) (c : Contents) : Type 0 where
+    kept : saved s ≡ saved (registers_at entry)
+    registers :
+        (s.general rdi ≡ entry.general rdi + from)
+        × (s.general rcx ≡ entry.general rcx)
+        × (s.general rax ≡ 64 * b)
+        × (s.general r9 ≡ 6 * b)
+    quotes :
+        Spread (s.vector 16) 92 × Spread (s.vector 17) 34 × Spread (s.vector 18) 123
+        × Spread (s.vector 19) 125 × Spread (s.vector 20) 91 × Spread (s.vector 21) 93
+        × Spread (s.vector 22) 58
+    spaces :
+        Spread (s.vector 23) 44 × Spread (s.vector 24) 32 × Spread (s.vector 25) 9
+        × Spread (s.vector 26) 10 × Spread (s.vector 27) 13 × Spread (s.vector 28) 128
+    has_input : (j : ℕ) → j < length input → c 0 j % 256 ≡ get_or input j 0
+    filled : IsFilled (6 * b) (λ j. get_or out j 0) target (c 1)
+
+  by_blocks : (entry : Entry)
+      → (from + 1024 ≤ length input)
+        × entry.general rdi + length input < 2 ^ 64
+        × entry.general rcx + 8 * 96 < 2 ^ 64
+      → (left b : ℕ) (s : Registers) (c : Contents) → (b + left ≡ 16) × (b < 16)
+      → Progress entry b s c
+      → From (job body.code (passed arguments (classify input from, tt)) none entry) turn s c
+  by_blocks entry bounds zero b s c count now = absurd omega
+  by_blocks entry bounds (suc left) b s c count now =
+      let registers = now.registers in
+      let bytes : Bytes (joined size8 64 λ k. c 0 (from + 64 * b + k)) (from + 64 * b) =
+        λ k h. lane-joined size8 k 64 _ h ∙ now.has_input _ omega in
+      let (q16, q17, q18, q19, q20, q21, q22) = now.quotes in
+      let (q23, q24, q25, q26, q27, q28) = now.spaces in
+      let f0 = fills now.filled (closes b 0 (6 * b) _ omega omega (class0 bytes q16)) in
+      let f1 = fills (recount {m = 6 * b + 1} omega f0) (closes b 1 _ _ omega omega (class1 bytes q17)) in
+      let f2 = fills (recount {m = 6 * b + 2} omega f1)
+        (closes b 2 _ _ omega omega (class2 bytes q18 q19 q20 q21 q22 q23)) in
+      let f3 = fills (recount {m = 6 * b + 3} omega f2)
+        (closes b 3 _ _ omega omega (class3 bytes q24 q25 q26 q27)) in
+      let f4 = fills (recount {m = 6 * b + 4} omega f3) (closes b 4 _ _ omega omega (class4 bytes q24)) in
+      let f5 = fills (recount {m = 6 * b + 5} omega f4) (closes b 5 _ _ omega omega (class5 bytes q28)) in
+      let filled = recount {m = 6 * (b + 1)} omega f5 in
+      run (
+        within 0 (from + 64 * b) omega (
+          within 1 (6 * b) omega (
+            within 1 (6 * b + 1) omega (
+              within 1 (6 * b + 2) omega (
+                within 1 (6 * b + 3) omega (
+                  within 1 (6 * b + 4) omega (
+                    within 1 (6 * b + 5) omega
+                      (λ has_more. by_blocks entry bounds left (b + 1) _ _ grind_qf (record {
+                        kept = now.kept;
+                        registers = omega;
+                        quotes = now.quotes;
+                        spaces = now.spaces;
+                        has_input = now.has_input;
+                        filled = filled;
+                      }),
+                        λ is_done. (now.kept, tt,
+                          (λ j h. filled.below j grind_qf ∙ sym (get_or-tabulated 96 target j h), tt))))))))))
+
+  pub implements :
+      from + 1024 ≤ length input
+      → AreValid arguments
+      → Implements body arguments none λ _ left. left.0 ≡ classify input from
+  implements inside valid = record {
+    result = tt;
+    left = (classify input from, tt);
+    is_valid =
+        (tt, ((length-tabulated _ _, λ i h. rw (get_or-tabulated 96 target i h) (with_bits-lt 64 _)), tt));
+    is_allowed = refl;
+    is_only = λ _ _ _ alike. (refl, λ i. (alike i, tt));
+    computes = begin omega λ entry known.
+        let passes = known.passes in
+        by_blocks entry omega 16 0 _ _ omega (record {
+          kept = refl;
+          registers = omega;
+          quotes =
+              (λ k h. simp lane-joined omega, λ k h. simp lane-joined omega, λ k h. simp lane-joined omega,
+                λ k h. simp lane-joined omega, λ k h. simp lane-joined omega, λ k h. simp lane-joined omega,
+                λ k h. simp lane-joined omega);
+          spaces =
+              (λ k h. simp lane-joined omega, λ k h. simp lane-joined omega, λ k h. simp lane-joined omega,
+                λ k h. simp lane-joined omega, λ k h. simp lane-joined omega, λ k h. simp lane-joined omega);
+          has_input = λ j h. mod-eq_of_lt (valid.0.1 j h);
+          filled = unfilled;
+        });
+  }

@@ -1,0 +1,32 @@
+-- What stage 1's AVX-512 kernel computes: for each 64-byte block, six masks of byte classes.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌
+from native.Bool use eqb, leb, ltb
+from native.List use get_or, length
+from std.Bool use Bool, not, ◌||◌
+from std.List use List
+from std.Path use ◌≡◌
+from RattleAssembly.Vector use with_bits
+from RattleAssembly.Proofs.Filling use tabulated
+
+-- Class 0: backslash. 1: quote. 2: an operator, { } [ ] : or ,. 3: whitespace. 4: a control character.
+-- 5: a byte of 0x80 or more. The `||` are grouped as the code combines its masks.
+abbrev pub in_class : ℕ → ℕ → Bool
+in_class zero b = eqb b 92
+in_class (suc zero) b = eqb b 34
+in_class (suc (suc zero)) b = ((eqb b 123 || eqb b 125) || (eqb b 91 || eqb b 93)) || (eqb b 58 || eqb b 44)
+in_class (suc (suc (suc zero))) b = (eqb b 32 || eqb b 9) || (eqb b 10 || eqb b 13)
+in_class (suc (suc (suc (suc zero)))) b = ltb b 32
+in_class _ b = not (ltb b 128)
+
+-- Bit k is the class of byte `at + k`.
+abbrev pub class_mask : (input : List ℕ) (at j : ℕ) → ℕ
+class_mask input at j = with_bits 64 λ k. in_class j (get_or input (at + k) 0)
+
+-- Sixteen blocks from `from`, six masks each, block by block.
+abbrev pub classify : (input : List ℕ) (from : ℕ) → List ℕ
+classify input from = tabulated 96 λ i. class_mask input (from + 64 * (i / 6)) (i % 6)
+
+-- The label of the kernel's loop.
+abbrev pub turn : ℕ
+turn = 0

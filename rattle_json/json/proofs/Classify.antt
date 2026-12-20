@@ -1,0 +1,51 @@
+-- The reference body of `classify` meets its contract.
+from RattleGenerated.Prelude use ThisTarget
+mod Classify ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], bit_and, bit_or, cond, eqb, false, inl, inr, leb, length, ltb, not,
+    refl, true, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌||◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from Rattle.core.specs.Lemmas.Auto use auto, with_elements, with_lists, with_powers
+from Rattle.json.crate.needs use
+    classify-classify-bits-init-goal, classify-classify-bits-preserved-goal,
+    classify-classify-masks-preserved-goal, classify-classify-returns-goal
+from Rattle.json.specs use class_mask, classify, in_class
+from RattleAssembly.Proofs.Bits use with_bits-zero
+from RattleAssembly.Proofs.Filling use get_or-tabulated, is_tabulated, length-tabulated, tabulated
+from RattleAssembly.Vector use with_bits
+from native.List use elements, get_elem?-eq-get_or, get_or, lengths, set
+from native.Nat use pow-add
+from native.Bits use two-pow-lt-two-pow
+from std.Path use ap, subst, sym, ◌∙◌
+
+pub classify-classify-bits-init {𝓁} : classify-classify-bits-init-goal {𝓁}
+unfolding with_bits
+classify-classify-bits-init known = grind
+
+-- The top bit of a mask: with_bits's definition, at n + 1.
+pub with_bits-top : (n : ℕ) (f : ℕ → Bool) → with_bits (n + 1) f ≡ with_bits n f + 2 ^ n * cond (f n) 1 0
+unfolding with_bits
+with_bits-top n f = let e : n + 1 ≡ suc n = omega in rw e refl
+
+pub classify-classify-bits-preserved {𝓁} : classify-classify-bits-preserved-goal {𝓁}
+classify-classify-bits-preserved known =
+    let k = known.bits.k in
+    let twice : 2 ^ (k + 1) ≡ 2 ^ k * 2 = pow-add 2 k 1 in
+    let byte : get_or known.args.input.now (known.at.result + k) 0 ≡ known.element-input.value =
+      grind (get_elem?-eq-get_or {A = ℕ} _ 0, known.element-input.is) in
+    let f = λ (t : ℕ). in_class known.j.result (get_or known.args.input.now (known.at.result + t) 0) in
+    let top = with_bits-top k f in
+    let small : 2 ^ k < 2 ^ 64 = two-pow-lt-two-pow k 64 known.bits-test.is in
+    let next = known.k.is in
+    elim known.if-in_class.branch [
+      inl way ↦ grind (top, twice, byte, known.in_class.ensures.value, way.if-in_class.is, way.m.is, way.m-is, small, next)
+    | inr way ↦ grind (top, twice, byte, known.in_class.ensures.value, way.if-in_class.is, way.m-is, small, next)
+    ]
+
+pub classify-classify-masks-preserved {𝓁} : classify-classify-masks-preserved-goal {𝓁}
+classify-classify-masks-preserved known = grind (lengths, elements)
+
+pub classify-classify-returns {𝓁} : classify-classify-returns-goal {𝓁}
+classify-classify-returns known =
+    let now = known.masks.invariant in
+    known.end-out ∙ is_tabulated 96 _ known.masks.out now.1 (λ t h. now.3 t omega)

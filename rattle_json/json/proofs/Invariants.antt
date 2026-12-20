@@ -4,8 +4,11 @@ mod invariants ⦃this_target : ThisTarget⦄ where
 from Rattle.json.crate.given use
     stage1-flatten-given, stage1-index-given, number-mul_add-given, number-mul_pow5-given, number-cmp-given,
     number-shl-given, number-slow_path-given, number-parse-given, number-float-given, unescape-given,
-    schema-scan_string-given, stage2-given, schema-impl-Parser-parse_fields-given
+    schema-scan_string-given, stage2-given, classify-classify-given, schema-impl-Parser-parse_fields-given
 from Prim.Native.Nat use suc, zero
+from RattleAssembly.Vector use with_bits
+from Rattle.json.specs use class_mask, in_class
+from native.List use get_or
 from RattleGenerated.Prelude use
     Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
     inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
@@ -104,4 +107,17 @@ stage2 = record {
 abbrev pub schema-impl-Parser-parse_fields {𝓁} : schema-impl-Parser-parse_fields-given {𝓁, _}
 schema-impl-Parser-parse_fields = record {
   loop-f = λ now. (now.p ≤ now.len) × (now.len + 16 ≤ length now.s.now);
+}
+
+abbrev pub classify-classify {𝓁} : classify-classify-given {𝓁, _}
+classify-classify = record {
+  masks = λ now. (now.i ≤ 96) × (length now.out.old ≡ 96) × (now.from + 1024 ≤ length now.input.now)
+      × ((t : ℕ) → t < now.i → get_or now.out.old t 0 ≡ class_mask now.input.now (now.from + 64 * (t / 6)) (t % 6));
+  masks-measure = λ now. 96 - now.i;
+  bits = λ now. (now.i < 96) × (length now.out.old ≡ 96) × (now.from + 1024 ≤ length now.input.now)
+      × ((t : ℕ) → t < now.i → get_or now.out.old t 0 ≡ class_mask now.input.now (now.from + 64 * (t / 6)) (t % 6))
+      × (now.at ≡ now.from + 64 * (now.i / 6)) × (now.j ≡ now.i % 6) × (now.k ≤ 64)
+      × (now.m ≡ with_bits now.k (λ t. in_class now.j (get_or now.input.now (now.at + t) 0)))
+      × (now.m < 2 ^ now.k);
+  bits-measure = λ now. 64 - now.k;
 }
