@@ -1,10 +1,25 @@
 load("@rattle//bazel:rules.bzl", "rattle_binary")
 
+config_setting(
+    name = "dev",
+    define_values = {"opt": "dev"},
+)
+
+# The test and benchmark driver. It is not verified itself; the parser crate below it is.
+# `--define opt=dev` gives a quick debug build.
 rattle_binary(
     name = "json_cli",
-    srcs = glob(["src/**"]),
-    o3 = True,
-    whole_program = True,
+    o3 = select({
+        ":dev": False,
+        "//conditions:default": True,
+    }),
     proved = False,
-    deps = ["//json", "@rattle//library/std"],
+    whole_program = select({
+        ":dev": False,
+        "//conditions:default": True,
+    }),
+    deps = [
+        "//json",
+        "@rattle//library/std",
+    ],
 )
