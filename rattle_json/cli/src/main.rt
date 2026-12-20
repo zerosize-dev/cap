@@ -1,6 +1,8 @@
-//! Test and benchmark driver for the verified parser (not itself verified).
-//!   json check FILE [--dump]      exit 0 if valid, 1 if not; --dump prints the canonical form
-//!   json bench FILE ITERS [--ndjson]
+//! Test and benchmark driver for the verified parser. It is proved like the parser, but its `main` is
+//! unconfined, so it promises nothing itself.
+//!   json check FILE [--dump]                     exit 0 if valid, 1 if not; --dump prints the canonical form
+//!   json bench FILE ITERS [--ndjson] [--schema]  full parse to the tape; --schema tries the NDJSON fast path
+//!   json stage1 FILE ITERS                       stage 1 (the structural index) alone
 
 #![dialect(Rust)]
 

@@ -1,4 +1,4 @@
-"""Verified JSON parser in Rattle. Rattle's repository is expected at $RATTLE (see README.md)."""
+"""Verified JSON parser in Rattle. Rattle's repository is expected at ../../rattle-src/rattle (see README.md)."""
 
 bazel_dep(name = "rattle")
 local_path_override(

@@ -1,6 +1,7 @@
-//! Stage 1: the structural index. Each 64-byte block becomes 64-bit masks by byte comparisons
-//! (vpcmpb into k registers), and all string, escape and UTF-8 logic is u64 arithmetic on them.
-//! The in-string mask is a prefix XOR by six shifts, since the x86 model has no carry-less multiply.
+//! Stage 1: the structural index. Each 64-byte block becomes six 64-bit masks of byte classes: by the
+//! proved AVX-512 kernel `classify` for whole 1 KiB groups, and by u8x64 compares for the rest. All
+//! string, escape and structure logic is then u64 arithmetic on the masks. The in-string mask is a
+//! prefix XOR by six shifts, since the x86 model has no carry-less multiply.
 
 use core::simd::prelude::{SimdPartialEq, SimdPartialOrd, u8x64};
 
