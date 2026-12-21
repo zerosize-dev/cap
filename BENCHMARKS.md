@@ -91,24 +91,25 @@ installed. These replaced `perf stat` / `perf record`:
   instruction pointer. Samples are mapped to symbols with `nm`, and hot instructions are read with
   `objdump -d`.
 
-Share of samples by function in the proved binary. Inlined code is counted in its caller: number parsing
-is part of `stage2`, and `masked` is part of `stage1::index`.
+Share of samples by function in the proved binary at the commit measured above. Inlined code is counted
+in its caller: number parsing, including Eisel–Lemire for numbers without an exponent, is part of
+`stage2`, and `masked` is part of `stage1::index`.
 
 | Function | twitter | canada | citm_catalog |
 |---|---:|---:|---:|
-| `stage1::index` (masks, UTF-8, the last blocks' positions) | 31.5% | 5.8% | 16.1% |
-| `classify` (verified AVX-512 machine code) | 14.5% | 6.5% | 18.4% |
-| `flatten16` (verified AVX-512 machine code) | 13.6% | 5.8% | 14.4% |
-| `stage2` (tape, grammar, numbers) | 35.5% | 62.2% | 50.9% |
-| `number::eisel_lemire` | – | 19.7% | – |
-| `unescape` | 4.6% | – | – |
+| `stage1::index` (masks, UTF-8, the last blocks' positions) | 33.6% | 7.4% | 22.4% |
+| `classify` (verified AVX-512 machine code) | 11.2% | 5.9% | 16.4% |
+| `flatten16` (verified AVX-512 machine code) | 13.2% | 5.9% | 17.2% |
+| `stage2` (tape, grammar, numbers) | 36.2% | 80.7% | 43.8% |
+| `unescape` | 5.4% | – | – |
 
-On canada, about two thirds of the time goes to numbers: SWAR digits inside `stage2`, then Eisel–Lemire.
-The hot instructions are the three dependent multiplies of the 8-digit SWAR conversion. Two changes were
-measured and dropped because they gave no gain:
+On canada, most of the time goes to numbers inside `stage2`: three 8-byte SWAR digit chunks per float,
+then Eisel–Lemire's 64×64-bit multiply. The digit chunks are now about 15 instructions each (load, XOR
+'0', a 4-op digit test, shift, three multiply steps). Two changes were measured and dropped because they
+gave no gain:
 
 - loading the first 16 fraction bytes as two independent chunks;
-- inlining `eisel_lemire`.
+- inlining the general `eisel_lemire`.
 
 ## What each optimization gave
 
