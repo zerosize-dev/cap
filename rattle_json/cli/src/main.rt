@@ -114,8 +114,8 @@ fn main() {
         times.drain(..2);
         times.sort_by(|a, b| a.partial_cmp(b).unwrap());
         let med = times[times.len() / 2];
-        println!("{{\"parser\":\"rattle-stage1\",\"file\":\"{}\",\"bytes\":{},\"iters\":{},\"median_s\":{:.6},\"gbps\":{:.3},\"structurals\":{}}}",
-            args[2], len, iters, med, len as f64 / med / 1e9, n);
+        println!("{{\"parser\":\"rattle-stage1\",\"file\":\"{}\",\"bytes\":{},\"iters\":{},\"median_s\":{:.6},\"gbps\":{:.3},\"best_gbps\":{:.3},\"structurals\":{}}}",
+            args[2], len, iters, med, len as f64 / med / 1e9, len as f64 / times[0] / 1e9, n);
         return;
     }
     // bench
@@ -151,6 +151,7 @@ fn main() {
     times.drain(..2);
     times.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let med = times[times.len() / 2];
-    println!("{{\"parser\":\"rattle-tape{}\",\"file\":\"{}\",\"bytes\":{},\"iters\":{},\"median_s\":{:.6},\"gbps\":{:.3},\"checksum\":{}}}",
-        if schema { "+schema" } else { "" }, args[2], input.len(), iters, med, input.len() as f64 / med / 1e9, words);
+    println!("{{\"parser\":\"rattle-tape{}\",\"file\":\"{}\",\"bytes\":{},\"iters\":{},\"median_s\":{:.6},\"gbps\":{:.3},\"best_gbps\":{:.3},\"checksum\":{}}}",
+        if schema { "+schema" } else { "" }, args[2], input.len(), iters, med, input.len() as f64 / med / 1e9,
+        input.len() as f64 / times[0] / 1e9, words);
 }

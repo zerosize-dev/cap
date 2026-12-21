@@ -92,7 +92,10 @@ int main(int argc, char **argv) {
     } else {
       for (auto [a, b] : lines) {
         char *p = work.data() + a; size_t n = b - a;
-        if (mode == "simdjson-dom") {
+        if (mode == "simdjson-stage1") {
+          if (dp.implementation->stage1((const uint8_t *)p, n, simdjson::stage1_mode::regular)) std::abort();
+          checksum += dp.implementation->n_structural_indexes;
+        } else if (mode == "simdjson-dom") {
           dom::element e; if (dp.parse((const uint8_t *)p, n, false).get(e)) std::abort();
           checksum += e.is_object();
         } else if (mode == "simdjson-ondemand") {
@@ -116,6 +119,6 @@ int main(int argc, char **argv) {
   std::sort(times.begin(), times.end()); std::sort(tscs.begin(), tscs.end());
   double med = times[times.size() / 2];
   printf("{\"parser\":\"%s\",\"file\":\"%s\",\"bytes\":%zu,\"iters\":%zu,\"median_s\":%.6f,\"gbps\":%.3f,"
-         "\"tsc_cycles_per_byte\":%.3f,\"checksum\":%llu}\n", mode.c_str(), path.c_str(), len, iters, med,
-         len / med / 1e9, (double)tscs[tscs.size() / 2] / len, (unsigned long long)checksum);
+         "\"best_gbps\":%.3f,\"tsc_cycles_per_byte\":%.3f,\"checksum\":%llu}\n", mode.c_str(), path.c_str(), len, iters, med,
+         len / med / 1e9, len / times[0] / 1e9, (double)tscs[tscs.size() / 2] / len, (unsigned long long)checksum);
 }

@@ -109,6 +109,26 @@ fn write_utf8(out: &mut [u8], o: usize, cp: u32) -> usize
     }
 }
 
+/// The byte an escape stands for, by the byte after the backslash: 1 for `u`, 0 for none.
+const ESCAPED: [u8; 256] = [
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 47,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 92, 0, 0, 0,
+    0, 0, 8, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 10, 0,
+    0, 0, 13, 0, 9, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+];
+
 const ONES: u64 = 0x0101_0101_0101_0101;
 
 /// How many of the eight bytes of v, lowest first, come before the first backslash.
@@ -151,23 +171,11 @@ fn unescape(s: &[u8], from: usize, to: usize, out: &mut [u8], at: usize) -> Opti
         }
         let e = s[i + 1];
         i += 2;
-        let r = if e == b'"' {
-            b'"'
-        } else if e == b'\\' {
-            b'\\'
-        } else if e == b'/' {
-            b'/'
-        } else if e == b'b' {
-            8
-        } else if e == b'f' {
-            12
-        } else if e == b'n' {
-            b'\n'
-        } else if e == b'r' {
-            b'\r'
-        } else if e == b't' {
-            b'\t'
-        } else if e == b'u' {
+        let r = ESCAPED[e as usize];
+        if r == 0 {
+            return None;
+        }
+        if r == 1 {
             if i + 4 > to {
                 return None;
             }
@@ -189,9 +197,7 @@ fn unescape(s: &[u8], from: usize, to: usize, out: &mut [u8], at: usize) -> Opti
             }
             o = write_utf8(out, o, cp);
             continue;
-        } else {
-            return None;
-        };
+        }
         out[o] = r;
         o += 1;
     }
