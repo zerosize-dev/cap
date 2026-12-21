@@ -225,6 +225,11 @@ Tried in this round and dropped:
   once the alignment of `stage2` is counted;
 - a vector `unescape` that copies a 64-byte window at a time, measured as a C model: 6.3 → 3.4 µs per
   twitter parse, about 2% of the whole parse, not built.
+- running `classify` one group ahead of `index8p`, so that the 64-byte loads of the masks never wait on
+  `classify`'s 8-byte stores, measured as a C model: no change (24.6 against 24.9 µs over twitter);
+- a one-pass vector `unescape` of a 64-byte window (`vpermt2b` for the escaped bytes, `vpcompressb` to drop
+  the backslashes), measured as a C model over twitter's 312 strings with escapes: 10.0 → 8.3 µs, under
+  1% of the parse, not built.
 
 ## Setup and fairness
 
