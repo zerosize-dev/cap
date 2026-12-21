@@ -74,7 +74,7 @@ number-slow_path = record {
 
 abbrev pub number-parse {𝓁} : number-parse-given {𝓁, _}
 number-parse = record {
-  int_chunks = λ now. (now.int_start ≤ now.j) × (now.j < now.len) × (now.p ≤ now.int_start);
+  int_chunks = λ now. (now.int_start < now.j) × (now.j ≤ now.len) × (now.p ≤ now.int_start);
   int_chunks-measure = λ now. now.len - now.j;
   frac_chunks = λ now. (now.frac_start ≤ now.j) × (now.j ≤ now.len) × (now.p < now.frac_start)
       × (now.int_end < now.frac_start) × (now.int_start < now.int_end);
