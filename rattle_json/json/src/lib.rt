@@ -52,8 +52,10 @@ pub struct Parser {
 #[inline(always)]
 #[total]
 fn ends_atom(c: u8) -> bool {
-    c == b' ' || c == b'\t' || c == b'\n' || c == b'\r' || c == b',' || c == b':' || c == b']' || c == b'}'
-        || c == b'[' || c == b'{'
+    // One bit per byte that may follow an atom: space, tab, newline, return, comma, colon, brackets and
+    // braces. Bytes below 64 index the first word, 64 to 127 the second.
+    let words = if c < 64 { 0x0400_1001_0000_2600u64 } else { 0x2800_0000_2800_0000u64 };
+    c < 128 && (words >> (c & 63)) & 1 == 1
 }
 
 #[total]
