@@ -206,6 +206,14 @@ A/B run showed a gain:
 
 Tried in this round and dropped:
 
+- `unescape` comparing each loaded window again instead of keeping its backslash mask (the mask lives on
+  the stack there): twitter −0.7%, within the noise;
+- writing a group's positions before its UTF-8 pass instead of after: twitter +0.6%, citm +0.1%, within the
+  noise;
+- the scalar `flatten` for groups, to take the positions off port 5: not built, since 48% of twitter's
+  blocks have more than eight marks and the eight-or-more branch flips on 31% of neighbouring blocks;
+- three code layouts of the current build: none beyond the noise (best: twitter +0.2%, canada +0.1%,
+  citm −0.5%);
 - running the UTF-8 pass per quarter or half group instead of per group;
 - a separate tail path for the last group;
 - `index8p` on lane-copied masks for NDJSON lines;
