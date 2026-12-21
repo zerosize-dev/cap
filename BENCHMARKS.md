@@ -5,67 +5,85 @@
 All Rattle numbers come from the **proved** build. Rattle runs `asm fn` machine code only when its proof
 checks, so the two AVX-512 kernels measured here (`classify` and `flatten16`) are the verified ones.
 
-Median of 25 rounds, simd-json tape and Rattle taking turns (`bench/interleave.py`; the schema row from
-15 rounds the same way). "Paired" is the median of the per-round ratios, which is the least sensitive
-to the host's slow spells; the last column also gives the change by the median and by each side's best
-round. Cycles are TSC cycles (2.10 GHz) per input byte, from the medians.
+Median of 25 rounds, simd-json tape and Rattle taking turns (`bench/interleave.py`). "Paired" is the
+median of the per-round ratios, which is the least sensitive to the host's slow spells; the last column
+also gives the change by the median and by each side's best round. Cycles are TSC cycles (2.10 GHz) per
+input byte, from the medians.
 
 | Dataset | simd-json tape | **Rattle tape** | cycles/byte (simd-json / Rattle) | Rattle vs simd-json tape: **paired** (median / best) |
 |---|---:|---:|---:|---:|
-| twitter.json (631 KB) | 1.736 GB/s | **2.182 GB/s** | 1.21 / 0.96 | **+24.9%** (+25.7% / +34.1%) |
-| canada.json (2.25 MB) | 0.699 GB/s | **0.874 GB/s** | 3.00 / 2.40 | **+22.8%** (+25.0% / +1.8%) |
-| citm_catalog.json (1.73 MB) | 1.851 GB/s | **2.387 GB/s** | 1.13 / 0.88 | **+29.9%** (+29.0% / +32.8%) |
-| logs.ndjson (100 MB), general parser | 0.765 GB/s | **0.785 GB/s** | 2.75 / 2.68 | **+3.8%** (+2.6% / +6.2%) |
-| logs.ndjson (100 MB), schema fast path | 0.741 GB/s | **1.637 GB/s** | 2.83 / 1.28 | **+124.3%** (+120.9% / +117.7%) |
+| twitter.json (631 KB) | 1.776 GB/s | **2.335 GB/s** | 1.18 / 0.90 | **+31.6%** (+31.5% / +44.0%) |
+| canada.json (2.25 MB) | 0.725 GB/s | **0.875 GB/s** | 2.90 / 2.40 | **+20.7%** (+20.7% / +9.1%) |
+| citm_catalog.json (1.73 MB) | 1.823 GB/s | **2.374 GB/s** | 1.15 / 0.88 | **+24.4%** (+30.2% / +29.0%) |
+| logs.ndjson (100 MB), general parser | 0.728 GB/s | **0.766 GB/s** | 2.88 / 2.74 | **+5.7%** (+5.2% / +5.1%) |
+| logs.ndjson (100 MB), schema fast path | 0.748 GB/s | **1.590 GB/s** | 2.81 / 1.32 | **+110.2%** (+112.6% / +97.6%) |
 
 Rattle is ahead of simd-json's tape API on all four datasets, including NDJSON through the general
 parser, and canada.json, which is almost all floats. It is ahead of simd-json's DOM API on all four by
-2–4× (full table below).
+2–4× (full table below). **It is not ahead of simdjson (C++) or yyjson**: see the next section.
 
 Notes on the table:
 
-- **The VM moved to a different host before this run.** It is now an Intel Xeon at 2.10 GHz (Emerald
-  Rapids, with AVX-512 FP16/BF16); the earlier figures in this file came from a 2.30 GHz Xeon. simd-json
-  was rebuilt from clean on the new host with `-C target-cpu=native`. Compare ratios across hosts and
-  days, not absolute speeds.
-- **NDJSON's margin shrank on this host.** On the old host the general parser led by 13%; here the same
-  build before the latest change also leads by only about 3%. Lines are at most 206 bytes, so the
-  `flatten16` change below never runs on them; the difference is the host.
-- **canada's best-round column is not meaningful here.** One simd-json round hit 0.900 GB/s against a
-  median of 0.699; the paired and median figures agree with each other.
 - **The schema fast path is specific to these logs.** It doubles NDJSON speed. The general-parser row
   shows the gain without it.
 - **The host is noisy.** The VM sometimes slows down for tens of seconds, which can cost a parser a
   third of its speed for a round. Taking turns spreads those spells over both parsers. A run of
   `bench/run_bench.py`, which runs each parser's rounds back to back, can put a whole spell on one side.
 
+## Against simdjson (C++) and yyjson
+
+simd-json is a Rust port of simdjson. The C++ original and yyjson are faster than the port, and faster
+than Rattle on most datasets. `bench/compare.py` runs every parser once per round, in turn, for 15
+rounds; `bench/cbaseline/build.sh` builds simdjson 5.5.0 (its `icelake` kernel is selected) and yyjson
+0.13.0 with `-O3 -march=native`. The column is the median of the per-round ratios, Rattle over the other
+parser: negative means the other parser is faster.
+
+| Dataset | simd-json tape | simdjson DOM | simdjson On-Demand | yyjson | yyjson in situ |
+|---|---:|---:|---:|---:|---:|
+| twitter.json | **+21.4%** | −43.8% | −19.7% | −2.5% | −9.5% |
+| canada.json | **+18.2%** | −20.9% | **+7.7%** | −7.9% | −13.8% |
+| citm_catalog.json | **+15.3%** | −33.4% | −10.1% | **+9.7%** | −11.9% |
+| logs.ndjson, general parser | **+6.0%** | −46.8% | −16.3% | −39.4% | – |
+
+- **simdjson DOM** builds a tape much like Rattle's and is the fastest parser here on every dataset. On
+  NDJSON its batched `parse_many` was not faster than parsing line by line (−46.0%).
+- **simdjson On-Demand** is measured with a full traversal that reads every value, since that is the
+  work a full parse does. It is faster when only some fields are read.
+- **yyjson** builds a DOM of 16-byte values. In situ, it unescapes strings into the input (copied before
+  each iteration, outside the timed region).
+- Rattle's NDJSON schema fast path (1.505 GB/s median in this run) is about level with simdjson DOM
+  (1.397 GB/s) on these logs.
+- This run caught a noisy stretch of the host: Rattle's twitter median was 1.49 GB/s against a best of
+  2.84. Each round runs all parsers back to back, so the ratios hold better than the absolute speeds.
+
 ## Full table
 
-From `bench/run_bench.py --rounds 7` (`bench/results.md`, `bench/results.json`), on the new host with
-the same build as the table above. This includes the DOM API. Each parser's rounds ran back to back, so
-the table above is the better comparison of the tape APIs; the two agree within a few percent here.
+From `bench/run_bench.py --rounds 7` (`bench/results.md`, `bench/results.json`), with the same build as
+the table above. This includes simd-json's DOM API. Each parser's rounds ran back to back, so the table
+above is the better comparison of the tape APIs: here a slow spell of the host fell on Rattle's citm
+rounds.
 
 | Dataset | Parser | GB/s | TSC cycles/byte | vs simd-json tape | vs simd-json DOM |
 |---|---|---:|---:|---:|---:|
-| twitter.json | simd-json DOM | 0.695 | 3.02 | -63.0% | +0.0% |
-| twitter.json | simd-json tape | 1.877 | 1.12 | +0.0% | +170.1% |
-| twitter.json | Rattle tape | 2.370 | 0.89 | +26.3% | +241.0% |
-| canada.json | simd-json DOM | 0.288 | 7.29 | -60.1% | +0.0% |
-| canada.json | simd-json tape | 0.722 | 2.91 | +0.0% | +150.7% |
-| canada.json | Rattle tape | 0.888 | 2.36 | +23.0% | +208.3% |
-| citm_catalog.json | simd-json DOM | 0.613 | 3.43 | -68.9% | +0.0% |
-| citm_catalog.json | simd-json tape | 1.971 | 1.07 | +0.0% | +221.5% |
-| citm_catalog.json | Rattle tape | 2.436 | 0.86 | +23.6% | +297.4% |
-| logs.ndjson (100 MB) | simd-json DOM | 0.384 | 5.47 | -49.5% | +0.0% |
-| logs.ndjson (100 MB) | simd-json tape | 0.761 | 2.76 | +0.0% | +98.2% |
-| logs.ndjson (100 MB) | Rattle tape | 0.801 | 2.62 | +5.3% | +108.6% |
-| logs.ndjson (100 MB) | Rattle tape + schema | 1.665 | 1.26 | +118.8% | +333.6% |
+| twitter.json | simd-json DOM | 0.664 | 3.16 | -64.0% | +0.0% |
+| twitter.json | simd-json tape | 1.845 | 1.14 | +0.0% | +177.9% |
+| twitter.json | Rattle tape | 2.421 | 0.87 | +31.2% | +264.6% |
+| canada.json | simd-json DOM | 0.282 | 7.44 | -61.2% | +0.0% |
+| canada.json | simd-json tape | 0.726 | 2.89 | +0.0% | +157.4% |
+| canada.json | Rattle tape | 0.887 | 2.37 | +22.2% | +214.5% |
+| citm_catalog.json | simd-json DOM | 0.586 | 3.58 | -69.7% | +0.0% |
+| citm_catalog.json | simd-json tape | 1.933 | 1.09 | +0.0% | +229.9% |
+| citm_catalog.json | Rattle tape | 1.742 | 1.21 | -9.9% | +197.3% |
+| logs.ndjson (100 MB) | simd-json DOM | 0.384 | 5.47 | -50.6% | +0.0% |
+| logs.ndjson (100 MB) | simd-json tape | 0.777 | 2.70 | +0.0% | +102.3% |
+| logs.ndjson (100 MB) | Rattle tape | 0.800 | 2.62 | +3.0% | +108.3% |
+| logs.ndjson (100 MB) | Rattle tape + schema | 1.555 | 1.35 | +100.1% | +304.9% |
 
 ## Stage 1 alone
 
 `json_cli stage1 FILE 300` runs only the structural index: classification, string/escape masks, UTF-8
 validation and the index of positions. Median of 7 rounds, the build before `flatten16` and the build that
-added it taking turns (old host):
+added it taking turns (on the machine used before this one):
 
 | Dataset | Before `flatten16` | With `flatten16` | Gain |
 |---|---:|---:|---:|
@@ -102,7 +120,7 @@ installed. These replaced `perf stat` / `perf record`:
   instruction pointer. Samples are mapped to symbols with `nm`, and hot instructions are read with
   `objdump -d`.
 
-Share of samples by function in the proved binary at commit `4d992906` (old host, before `flatten16` stored 16 entries per block). Inlined code is counted
+Share of samples by function in the proved binary at commit `4695fda` (before `flatten16` stored 16 entries per block). Inlined code is counted
 in its caller: number parsing, including Eisel–Lemire for numbers without an exponent, is part of
 `stage2`, and `masked` is part of `stage1::index`.
 
@@ -152,8 +170,7 @@ rounds each side):
 | `flatten16` stores 16 entries for a block with at most 16 structurals, 64 otherwise | +8.2% | +3.2% | +7.1% |
 
 Together these took canada.json from −3.1% against simd-json's tape API to +16%, citm from +6% to
-+16%, and twitter from +9% to +14% on the old host. On the new host, with the last step, the margins are
-+23%, +30% and +25% (the table at the top). The two digit-chunk steps cut instructions from every 8-byte chunk of
++16%, and twitter from +9% to +14%. With the last step they are +21%, +24% and +32% (the table at the top). The two digit-chunk steps cut instructions from every 8-byte chunk of
 digits; canada's floats have three chunks each.
 
 Also tried without gain:
@@ -168,14 +185,14 @@ Also tried without gain:
 
 ## Setup and fairness
 
-- **CPU:** Intel Xeon @ 2.10 GHz, Emerald Rapids (cloud VM, 4 vCPUs; earlier results in this file:
-  a 2.30 GHz Xeon), with AVX-512 F/BW/VL/DQ/CD/VBMI2/VNNI/VPOPCNTDQ.
+- **CPU:** Intel Xeon @ 2.10 GHz, Emerald Rapids (cloud VM, 4 vCPUs; the step tables below the top
+  ones were measured as each change landed, partly on an earlier 2.30 GHz Xeon), with AVX-512 F/BW/VL/DQ/CD/VBMI2/VNNI/VPOPCNTDQ.
   Every run is pinned to one core with `taskset -c 0`.
 - **simd-json 0.19.0:** built with `cargo build --release` and `-C target-cpu=native` (from
   `.cargo/config.toml`), with `lto = "fat"` and `codegen-units = 1`, on rustc 1.97.0.
   - Tape: `fill_tape_padded` with reused `Buffers`.
   - DOM: `to_borrowed_value_with_buffers`.
-- **Rattle** at commit `7ff3277`: `bazel build //cli:json_cli`, which is proved, O3 and whole-program,
+- **Rattle** at commit `63a2c85` (the parser code is unchanged since): `bazel build //cli:json_cli`, which is proved, O3 and whole-program,
   for `x86-64-v4+vbmi2+vnni+vpopcntdq`.
 - **Same work on both sides:**
   - The input is in memory.

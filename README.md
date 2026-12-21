@@ -10,18 +10,19 @@ handles homogeneous NDJSON.
 
 ## Speed
 
-Single core, x86-64 with AVX-512, against simd-json's tape API built with `-C target-cpu=native`
-(median of per-round ratios, 25 alternating rounds):
+Single core, x86-64 with AVX-512, every parser built for the native CPU. Median of per-round ratios,
+parsers taking turns; positive means Rattle is faster:
 
-| Dataset | Rattle vs simd-json |
-|---|---:|
-| twitter.json | +24.9% |
-| canada.json | +22.8% |
-| citm_catalog.json | +29.9% |
-| 100 MB NDJSON (general parser) | +3.8% |
-| 100 MB NDJSON (schema fast path) | +124% |
+| Dataset | vs simd-json (Rust) | vs simdjson DOM (C++) | vs yyjson |
+|---|---:|---:|---:|
+| twitter.json | +31.6% | −43.8% | −2.5% |
+| canada.json | +20.7% | −20.9% | −7.9% |
+| citm_catalog.json | +24.4% | −33.4% | +9.7% |
+| 100 MB NDJSON (general parser) | +5.7% | −46.8% | −39.4% |
 
-Method, full tables and profile: [BENCHMARKS.md](BENCHMARKS.md).
+Rattle beats simd-json on every dataset, but not yet simdjson's C++ original or yyjson. A schema fast
+path for homogeneous NDJSON doubles Rattle's NDJSON speed, about level with simdjson DOM. Method, full
+tables and profile: [BENCHMARKS.md](BENCHMARKS.md).
 
 ## Correctness
 
