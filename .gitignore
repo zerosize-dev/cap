@@ -1,3 +1,4 @@
 bench/data/logs.ndjson
 target/
 bazel-*
+.claude/
