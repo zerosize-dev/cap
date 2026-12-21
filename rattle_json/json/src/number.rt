@@ -334,6 +334,20 @@ fn slow_path(digits: &[u8], sticky: bool, e10: i64, k: u64) -> u64
     k
 }
 
+/// w continued by the digits s[from..to], wrapping.
+#[total]
+fn fold(s: &[u8], from: usize, to: usize, w: u64) -> u64
+    requires { (from ≤ to) × (to ≤ length s.now) }
+{
+    let mut w = w;
+    let mut i = from;
+    'digits: while i < to {
+        w = w.wrapping_mul(10).wrapping_add(s[i].wrapping_sub(b'0') as u64);
+        i += 1;
+    }
+    w
+}
+
 /// Parses the number at `p` (a '-' or a digit) in `s[..len]`. Returns its value and end.
 #[total]
 #[inline(always)]
@@ -355,20 +369,15 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(u
         // Up to eight digits a step. Past 19 digits w wraps, and is then not used. The first step sets w.
         let v = load8(s, j) ^ 0x3030_3030_3030_3030;
         let mut n = digit_run(v);
-        if n as usize > len - j {
-            n = (len - j) as u64;
-        }
         if n == 0 {
             return None;
         }
+        // A chunk may read digits past len, from the padding; that is put right below.
         w = leading_digits(v, n);
         j += n as usize;
         'int_chunks: while n == 8 && j < len {
             let v = load8(s, j) ^ 0x3030_3030_3030_3030;
             n = digit_run(v);
-            if n as usize > len - j {
-                n = (len - j) as u64;
-            }
             if n == 0 {
                 break;
             }
@@ -384,6 +393,11 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(u
     } else {
         return None;
     }
+    if j > len {
+        // The digits run to the end of the input: count only those before len.
+        j = len;
+        w = fold(s, int_start, len, 0);
+    }
     let int_end = j;
     let mut is_float = false;
     let mut frac_start = j;
@@ -395,10 +409,7 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(u
         // The fraction's digits continue w, which is exact while there are at most 19 digits in all.
         'frac_chunks: while j < len {
             let v = load8(s, j) ^ 0x3030_3030_3030_3030;
-            let mut n = digit_run(v);
-            if n as usize > len - j {
-                n = (len - j) as u64;
-            }
+            let n = digit_run(v);
             if n == 0 {
                 break;
             }
@@ -407,6 +418,10 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(u
             if n < 8 {
                 break;
             }
+        }
+        if j > len {
+            j = len;
+            w = fold(s, frac_start, len, fold(s, int_start, int_end, 0));
         }
         frac_end = j;
         if frac_end == frac_start {

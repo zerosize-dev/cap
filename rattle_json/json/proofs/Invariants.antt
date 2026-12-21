@@ -3,7 +3,7 @@ mod invariants ⦃this_target : ThisTarget⦄ where
 
 from Rattle.json.crate.given use
     stage1-flatten-given, stage1-index-given, number-mul_add-given, number-mul_pow5-given, number-cmp-given,
-    number-shl-given, number-slow_path-given, number-parse-given, number-float-given, unescape-given,
+    number-shl-given, number-slow_path-given, number-parse-given, number-fold-given, number-float-given, unescape-given,
     schema-scan_string-given, stage2-given, classify-classify-given, schema-impl-Parser-parse_fields-given,
     positions-flatten16-given
 from Prim.Native.Nat use suc, zero
@@ -74,15 +74,21 @@ number-slow_path = record {
 
 abbrev pub number-parse {𝓁} : number-parse-given {𝓁, _}
 number-parse = record {
-  int_chunks = λ now. (now.int_start < now.j) × (now.j ≤ now.len) × (now.p ≤ now.int_start);
+  int_chunks = λ now. (now.int_start < now.j) × (now.j ≤ now.len + 8) × (now.p ≤ now.int_start);
   int_chunks-measure = λ now. now.len - now.j;
-  frac_chunks = λ now. (now.frac_start ≤ now.j) × (now.j ≤ now.len) × (now.p < now.frac_start)
+  frac_chunks = λ now. (now.frac_start ≤ now.j) × (now.j ≤ now.len + 8) × (now.p < now.frac_start)
       × (now.int_end < now.frac_start) × (now.int_start < now.int_end);
   frac_chunks-measure = λ now. now.len - now.j;
   exponent = λ now. (now.p < now.j) × (now.j ≤ now.len) × (pos 0 ≤ℤ now.exp);
   exponent-measure = λ now. now.len - now.j;
   checked = λ now. (now.int_start ≤ now.i) × (now.i ≤ now.int_end) × (now.int_end ≤ now.args.len);
   checked-measure = λ now. now.int_end - now.i;
+}
+
+abbrev pub number-fold {𝓁} : number-fold-given {𝓁, _}
+number-fold = record {
+  digits = λ now. (now.from ≤ now.i) × (now.i ≤ now.to) × (now.to ≤ length now.s.now);
+  digits-measure = λ now. now.to - now.i;
 }
 
 abbrev pub number-float {𝓁} : number-float-given {𝓁, _}

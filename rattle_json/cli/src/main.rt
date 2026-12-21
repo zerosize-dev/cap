@@ -84,7 +84,13 @@ fn main() {
     let input = std::fs::read(&args[2]).expect("read");
     let mut p = Parser::new();
     if args[1] == "check" {
-        let buf = padded(&input);
+        let mut buf = padded(&input);
+        if args.iter().any(|a| a == "--pad-digits") {
+            // Test aid: padding of digits, which a number at the very end must not read.
+            for k in input.len()..buf.len() {
+                buf[k] = b'7';
+            }
+        }
         let ok = p.parse(&buf, input.len());
         if ok && args.iter().any(|a| a == "--dump") {
             let mut out = Vec::new();
