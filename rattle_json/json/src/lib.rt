@@ -16,7 +16,6 @@ pub mod schema_logs;
 pub mod stage1;
 
 use core::simd::prelude::{SimdPartialEq, u8x64};
-use number::Num;
 
 pub const T_OBJ: u64 = 0x7B;
 pub const T_OBJ_END: u64 = 0x7D;
@@ -379,24 +378,12 @@ fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &m
             tape.push((c as u64) << 56);
             i += 1;
         } else if c == b'-' || number::is_digit(c) {
-            let Some((v, e)) = number::parse(s, len, p, scratch) else { return false };
+            let Some((t, v, e)) = number::parse(s, len, p, scratch) else { return false };
             if e < len && !ends_atom(s[e]) {
                 return false;
             }
-            match v {
-                Num::I64(x) => {
-                    tape.push(T_I64 << 56);
-                    tape.push(x);
-                }
-                Num::U64(x) => {
-                    tape.push(T_U64 << 56);
-                    tape.push(x);
-                }
-                Num::F64(b) => {
-                    tape.push(T_F64 << 56);
-                    tape.push(b);
-                }
-            }
+            tape.push(t);
+            tape.push(v);
             i += 1;
         } else {
             return false;

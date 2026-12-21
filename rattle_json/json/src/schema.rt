@@ -3,7 +3,7 @@
 //! would, or returns false at the first surprise, after which the caller runs the general parser.
 //! Every piece it accepts is checked against the grammar, so it never accepts invalid JSON.
 
-use crate::number::{self, Num};
+use crate::number;
 use crate::{Parser, T_ESC, T_F64, T_FALSE, T_I64, T_NULL, T_OBJ, T_OBJ_END, T_STR, T_TRUE, T_U64};
 
 /// One expected separator and key, such as `,"level":`, as two little-endian words and their masks.
@@ -114,21 +114,9 @@ impl Parser {
                 }
                 p = q + 1;
             } else if c == b'-' || number::is_digit(c) {
-                let Some((v, e)) = number::parse(s, len, p, &mut self.scratch) else { return false };
-                match v {
-                    Num::I64(x) => {
-                        self.tape.push(T_I64 << 56);
-                        self.tape.push(x);
-                    }
-                    Num::U64(x) => {
-                        self.tape.push(T_U64 << 56);
-                        self.tape.push(x);
-                    }
-                    Num::F64(b) => {
-                        self.tape.push(T_F64 << 56);
-                        self.tape.push(b);
-                    }
-                }
+                let Some((t, v, e)) = number::parse(s, len, p, &mut self.scratch) else { return false };
+                self.tape.push(t);
+                self.tape.push(v);
                 p = e;
             } else if c == b't' && p + 4 <= len && s[p + 1] == b'r' && s[p + 2] == b'u' && s[p + 3] == b'e' {
                 self.tape.push(T_TRUE << 56);

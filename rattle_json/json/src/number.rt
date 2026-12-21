@@ -289,10 +289,10 @@ fn slow_path(digits: &[u8], sticky: bool, e10: i64, k: u64) -> u64
 /// Parses the number at `p` (a '-' or a digit) in `s[..len]`. Returns its value and end.
 #[total]
 #[inline(always)]
-pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(Num, usize)>
+pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(u64, u64, usize)>
     requires within { p < len }
     requires padded { len + 8 ≤ length s.now }
-    ensures ends { (v : _) (e : ℕ) → result ≡ Some (v, e) → (p < e) × (e ≤ len) }
+    ensures ends { (t v : _) (e : ℕ) → result ≡ Some (t, v, e) → (p < e) × (e ≤ len) }
 {
     let neg = s[p] == b'-';
     let mut j = if neg { p + 1 } else { p };
@@ -397,12 +397,12 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(N
         if fits {
             if neg {
                 if w <= 1u64 << 63 {
-                    return Some((Num::I64(w.wrapping_neg()), j));
+                    return Some((crate::T_I64 << 56, w.wrapping_neg(), j));
                 }
             } else if w <= 0x7FFF_FFFF_FFFF_FFFF {
-                return Some((Num::I64(w), j));
+                return Some((crate::T_I64 << 56, w, j));
             } else {
-                return Some((Num::U64(w), j));
+                return Some((crate::T_U64 << 56, w, j));
             }
         }
     }
@@ -412,10 +412,10 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(N
         let (bits, decided) = eisel_lemire(exp.wrapping_sub(frac_digits as i64), w);
         if decided {
             let sign: u64 = if neg { 1u64 << 63 } else { 0 };
-            return Some((Num::F64(bits | sign), j));
+            return Some((crate::T_F64 << 56, bits | sign, j));
         }
     }
-    Some((Num::F64(float(s, int_start, int_end, frac_start, frac_end, exp, neg, scratch)), j))
+    Some((crate::T_F64 << 56, float(s, int_start, int_end, frac_start, frac_end, exp, neg, scratch), j))
 }
 
 /// The bits of the float whose digits are s[int_start..int_end] '.' s[frac_start..frac_end], times 10^exp.
