@@ -32,6 +32,10 @@ classify input from = tabulated 96 λ i. class_mask input (from + 64 * (i / 6)) 
 abbrev pub turn : ℕ
 turn = 0
 
+-- The label of `flatten16`'s step to the next block, where a block of at most 16 positions jumps.
+abbrev pub onward : ℕ
+onward = 1
+
 -- ## Stage 1's positions
 
 -- Of `count` bits of `mask` from `first` on, the byte of `table` at the `j`th that is set; 0 past them.
@@ -53,13 +57,17 @@ unfoldable pub entries : (marks : List ℕ) (b : ℕ) → ℕ
 entries _ zero = 0
 entries marks (suc b) = entries marks b + set_bits 64 0 (get_or marks b 0)
 
--- Entry `i` of `idx` once the first `b` marks are laid out from `count`. Mark b writes 64 entries from
--- where the last one's set bits end: the bytes of `table` that its set bits pick, then zeros, each added
--- to `base + 64 * b` in 32 bits.
+-- How many entries a mark writes: 16 when it has at most 16 set bits, else 64.
+abbrev pub width : ℕ → ℕ
+width mark = cond (ltb (set_bits 64 0 mark) 17) 16 64
+
+-- Entry `i` of `idx` once the first `b` marks are laid out from `count`. Mark b writes `width` entries
+-- from where the last one's set bits end: the bytes of `table` that its set bits pick, then zeros, each
+-- added to `base + 64 * b` in 32 bits.
 unfoldable pub laid : (table marks idx : List ℕ) (base count b i : ℕ) → ℕ
 laid _ _ idx _ _ zero i = get_or idx i 0
 laid table marks idx base count (suc b) i =
-    cond (leb (count + entries marks b) i && ltb i (count + entries marks b + 64))
+    cond (leb (count + entries marks b) i && ltb i (count + entries marks b + width (get_or marks b 0)))
       ((base + 64 * b + picked 64 0 (get_or marks b 0) table (i - (count + entries marks b))) % 2 ^ 32)
       (laid table marks idx base count b i)
 

@@ -1,9 +1,10 @@
-//! Stage 1's positions in AVX-512: the set bits of sixteen 64-bit marks become their positions, 64
-//! entries per mark, by `vpcompressb` of the byte numbers 0 to 63, widened to 32 bits. The machine code
-//! is proved to write only inside `idx` and to return at most 1024 more than `count`; what it writes is
-//! tested against the scalar reference body.
+//! Stage 1's positions in AVX-512: the set bits of sixteen 64-bit marks become their positions, by
+//! `vpcompressb` of the byte numbers 0 to 63, widened to 32 bits. A mark writes 16 entries when it has at
+//! most 16 set bits (nearly every block of real JSON), else 64. Both the machine code
+//! (proofs/FlattenCode.antt) and the scalar reference body (proofs/Flatten.antt) are proved to write
+//! exactly `specs.positions` and to return the count of positions.
 
-ghost { from Rattle.json.specs use entries, positions, turn };
+ghost { from Rattle.json.specs use entries, onward, positions, turn };
 ghost {
   from RattleAssembly.Mnemonics use
     add, cmp, eax, edx, imm, indexed, jb, k1, kmovq, label, machine_code, mov, popcnt, r10, r9, rax, rcx,
@@ -20,8 +21,9 @@ pub const NUMBERS: [u8; 64] = [
 ];
 
 /// For each b < 16, writes base + 64 * b + (the bytes of `table` at the set bits of marks[b]) at
-/// idx[count..], and moves `count` past them. Each mark writes 64 entries, the last ones base + 64 * b,
-/// so those past its own are overwritten by the next or left as slack. With NUMBERS as `table`, the
+/// idx[count..], and moves `count` past them. Each mark writes 16 entries if it has at most 16 set bits,
+/// else 64, the last ones base + 64 * b, so those past its own are overwritten by the next or left as
+/// slack. With NUMBERS as `table`, the
 /// entries are the positions of the set bits.
 #[total]
 pub asm fn flatten16(table: &[u8; 64], marks: &[u64; 16], base: usize, idx: &mut [u32], count: usize) -> usize
@@ -46,25 +48,30 @@ pub asm fn flatten16(table: &[u8; 64], marks: &[u64; 16], base: usize, idx: &mut
             mov r10 (indexed rsi rax 8 0),
             kmovq k1 r10,
             vpcompressb zmm0 k1 zmm16,
-            -- The 64 bytes become four vectors of sixteen 32-bit lanes.
+            -- The 64 bytes become four vectors of sixteen 32-bit lanes. The first is stored always; the
+            -- other three only when the mark has more than 16 set bits.
             vpmovzxbw zmm1 ymm0,
+            vpmovzxwd zmm3 ymm1,
+            vpaddd zmm3 zmm3 zmm17,
+            vmovdqu32 (indexed rcx r9 4 0) zmm3,
+            popcnt r10 r10,
+            cmp r10 (imm 17),
+            jb onward,
             vextracti64x4 ymm2 zmm0 1,
             vpmovzxbw zmm2 ymm2,
-            vpmovzxwd zmm3 ymm1,
             vextracti64x4 ymm4 zmm1 1,
             vpmovzxwd zmm4 ymm4,
             vpmovzxwd zmm5 ymm2,
             vextracti64x4 ymm6 zmm2 1,
             vpmovzxwd zmm6 ymm6,
-            vpaddd zmm3 zmm3 zmm17,
             vpaddd zmm4 zmm4 zmm17,
             vpaddd zmm5 zmm5 zmm17,
             vpaddd zmm6 zmm6 zmm17,
-            vmovdqu32 (indexed rcx r9 4 0) zmm3,
             vmovdqu32 (indexed rcx r9 4 64) zmm4,
             vmovdqu32 (indexed rcx r9 4 128) zmm5,
             vmovdqu32 (indexed rcx r9 4 192) zmm6,
-            popcnt r10 r10,
+
+          label onward,
             add r9 r10,
             vpaddd zmm17 zmm17 zmm18,
             add rax (imm 1),
@@ -81,11 +88,6 @@ pub asm fn flatten16(table: &[u8; 64], marks: &[u64; 16], base: usize, idx: &mut
     'blocks: while b < 16 {
         let m = marks[b];
         let at = base + 64 * b;
-        let mut j = 0;
-        'clear: while j < 64 {
-            idx[c + j] = at as u32;
-            j += 1;
-        }
         let mut k = 0;
         let mut n = 0;
         'bits: while k < 64 {
@@ -94,6 +96,12 @@ pub asm fn flatten16(table: &[u8; 64], marks: &[u64; 16], base: usize, idx: &mut
                 n += 1;
             }
             k += 1;
+        }
+        let width = if n < 17 { 16 } else { 64 };
+        let mut j = n;
+        'clear: while j < width {
+            idx[c + j] = at as u32;
+            j += 1;
         }
         c += n;
         b += 1;

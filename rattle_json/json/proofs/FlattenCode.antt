@@ -3,7 +3,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod FlattenCode {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.json.crate.assembly as assembly
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.json.specs use entries, laid, picked, positions, set_bits, turn
+from Rattle.json.specs use entries, laid, onward, picked, positions, set_bits, turn
 from Rattle.json.crate.proofs.Flatten use set_bits-le
 from RattleAssembly.Body use
     AreValid, Argument, Body, Implements, array, by_value, passed, shared, unique_slice, unsigned
@@ -12,7 +12,7 @@ from RattleAssembly.Proofs.Filling use get_or-tabulated, length-tabulated, tabul
 from RattleAssembly.Proofs.Lanes use joined-lanes, lane-first, lane-joined, lane-lt
 from RattleAssembly.Proofs.Running use Contents, From, begin, job, run, stored, within
 from RattleAssembly.Scalar use ones
-from RattleAssembly.State use Registers, Size, bits, joined, lane, r9, rax, rcx, rsi, size16, size32, size64, size8
+from RattleAssembly.State use Registers, Size, bits, joined, lane, r10, r9, rax, rcx, rsi, size16, size32, size64, size8
 from RattleAssembly.Calls use word
 from RattleAssembly.Wide use has_bit, selected
 from native.Bool use eqb, leb, ltb
@@ -167,6 +167,13 @@ mod _ (v0 B from : ℕ) (bytes : ℕ → ℕ)
   stores prev at i =
       grind_qf (first (i - at), second (i - (at + 16)), third (i - (at + 32)), fourth (i - (at + 48)))
 
+  -- The first store alone, for a block of at most 16 positions.
+  pub store_first : (prev : ℕ → ℕ) (at i : ℕ)
+      → stored size32 at 16 (plus (wide16 v1) B) prev i
+        ≡ cond (leb at i && ltb i (at + 16)) ((from + bytes (i - at)) % 2 ^ 32) (prev i)
+  unfolding stored
+  store_first prev at i = grind_qf (first (i - at))
+
 abbrev pub body : Body
 body = assembly.positions-flatten16-body {𝓁}
 
@@ -210,13 +217,63 @@ mod _ (table marks : List ℕ) (base : ℕ) (idx : List ℕ) (count : ℕ) where
     has_marks : (j : ℕ) → c 1 j ≡ get_or marks j 0
     filled : (i : ℕ) → i < length idx → c 2 i ≡ laid table marks idx base count b i
 
-  by_blocks : (entry : Entry)
-      → (count + 1024 ≤ length idx) × (base + 1024 < 2 ^ 32)
-        × entry.general rsi + 8 * 16 < 2 ^ 64
-        × entry.general rcx + 4 * length idx < 2 ^ 64
+  -- At `onward`: block b is stored, and r10 holds its number of positions.
+  record Mid (entry : Entry) (b : ℕ) (s : Registers) (c : Contents) : Type 0 where
+    kept : saved s ≡ saved (registers_at entry)
+    registers :
+        (s.general rsi ≡ entry.general rsi)
+        × (s.general rcx ≡ entry.general rcx)
+        × (s.general rax ≡ b)
+        × (s.general r9 ≡ count + entries marks b)
+        × (s.general r10 ≡ set_bits 64 0 (get_or marks b 0))
+    numbers : (k : ℕ) → k < 64 → lane size8 k (s.vector 16) ≡ get_or table k 0
+    bases : Spread (s.vector 17) (base + 64 * b)
+    steps : Spread (s.vector 18) 64
+    has_marks : (j : ℕ) → c 1 j ≡ get_or marks j 0
+    filled : (i : ℕ) → i < length idx → c 2 i ≡ laid table marks idx base count (suc b) i
+
+  abbrev Bounds : Entry → Type 0
+  Bounds entry =
+      (count + 1024 ≤ length idx) × (base + 1024 < 2 ^ 32)
+      × entry.general rsi + 8 * 16 < 2 ^ 64
+      × entry.general rcx + 4 * length idx < 2 ^ 64
+
+  abbrev Done : Entry → Registers → Contents → Type 0
+  Done entry = From (job body.code (passed arguments (positions table marks idx base count, tt)) (some (word size64 answer)) entry) turn
+
+  -- From `onward`: on to the next block, or out after the sixteenth.
+  onward_from : (entry : Entry) → Bounds entry → (b : ℕ) (s : Registers) (c : Contents) → b < 16
+      → Mid entry b s c
+      → (suc b < 16 → (s' : Registers) (c' : Contents) → Progress entry (suc b) s' c' → Done entry s' c')
+      → From (job body.code (passed arguments (positions table marks idx base count, tt)) (some (word size64 answer)) entry) onward s c
+  unfolding laid entries
+  onward_from entry bounds b s c small now next =
+      let registers = now.registers in
+      let mark = get_or marks b 0 in
+      let below = entries-le marks b in
+      let tiny : base + 64 * b + 64 < 2 ^ 32 = omega (bounds, small) in
+      run (
+        λ has_more. next grind_qf _ _ (record {
+          kept = now.kept;
+          registers = omega (registers, below, set_bits-le 64 0 mark, bounds, small);
+          numbers = now.numbers;
+          bases = λ k h. lane-plus (s.vector 17) (s.vector 18) k h
+            ∙ rw (now.bases k h, now.steps k h) (mod-eq_of_lt tiny ∙ omega);
+          steps = now.steps;
+          has_marks = now.has_marks;
+          filled = now.filled;
+        }),
+        λ is_done.
+          let last : suc b ≡ 16 = grind_qf in
+          let grow : entries marks 16 ≡ entries marks b + set_bits 64 0 mark = sym (ap (entries marks) last) in
+          (now.kept, omega (registers, below, set_bits-le 64 0 mark, bounds, grow),
+            (λ j h. now.filled j h ∙ ap (λ n. laid table marks idx base count n j) last
+              ∙ sym (get_or-tabulated (length idx) _ j h), tt)))
+
+  by_blocks : (entry : Entry) → Bounds entry
       → (left b : ℕ) (s : Registers) (c : Contents) → (b + left ≡ 16) × (b < 16)
       → Progress entry b s c
-      → From (job body.code (passed arguments (positions table marks idx base count, tt)) (some (word size64 answer)) entry) turn s c
+      → Done entry s c
   unfolding laid entries
   by_blocks entry bounds zero b s c tally now = absurd omega
   by_blocks entry bounds (suc left) b s c tally now =
@@ -225,38 +282,44 @@ mod _ (table marks : List ℕ) (base : ℕ) (idx : List ℕ) (count : ℕ) where
       let at = count + entries marks b in
       let below = entries-le marks b in
       let pop : ones 64 (c 1 b) ≡ set_bits 64 0 mark = ap (ones 64) (now.has_marks b) ∙ popcnt mark in
-      let small : base + 64 * b + 64 < 2 ^ 32 = omega (bounds, tally) in
       let has : (j : ℕ) → j < 64 → lane size8 j (selected size8 64 0 (c 1 b) (s.vector 16)) ≡ picked 64 0 mark table j =
         λ j h. compressed (c 1 b) table (s.vector 16) 64 0 j (λ k l u. now.numbers k omega)
           ∙ ap (λ m. picked 64 0 m table j) (now.has_marks b) in
-      let filled : (i : ℕ) → i < length idx
-          → _ ≡ laid table marks idx base count (suc b) i =
-        λ i h. stores (selected size8 64 0 (c 1 b) (s.vector 16)) (s.vector 17) (base + 64 * b) (picked 64 0 mark table)
-            has now.bases (c 2) at i
-          ∙ ap (λ x. cond (leb at i && ltb i (at + 64)) ((base + 64 * b + picked 64 0 mark table (i - at)) % 2 ^ 32) x)
-              (now.filled i h) in
+      let v0 = selected size8 64 0 (c 1 b) (s.vector 16) in
+      let then : suc b < 16 → (s' : Registers) (c' : Contents) → Progress entry (suc b) s' c' → Done entry s' c' =
+        λ more s' c' p. by_blocks entry bounds left (suc b) s' c' (omega (tally, more), more) p in
       run (
         within 1 b omega (
           within 2 at omega (
-            within 2 (at + 16) omega (
-              within 2 (at + 32) omega (
-                within 2 (at + 48) omega
-                  (λ has_more. by_blocks entry bounds left (suc b) _ _ grind_qf (record {
-                    kept = now.kept;
-                    registers = omega (registers, pop, below, set_bits-le 64 0 mark, bounds, tally);
-                    numbers = now.numbers;
-                    bases = λ k h. lane-plus (s.vector 17) (s.vector 18) k h
-                      ∙ rw (now.bases k h, now.steps k h) (mod-eq_of_lt small ∙ omega);
-                    steps = now.steps;
-                    has_marks = now.has_marks;
-                    filled = filled;
-                  }),
-                    λ is_done.
-                      let last : suc b ≡ 16 = grind_qf in
-                      let grow : entries marks 16 ≡ entries marks b + set_bits 64 0 mark = sym (ap (entries marks) last) in
-                      (now.kept, omega (registers, pop, below, set_bits-le 64 0 mark, bounds, grow),
-                        (λ j h. filled j h ∙ ap (λ n. laid table marks idx base count n j) last
-                          ∙ sym (get_or-tabulated (length idx) _ j h), tt))))))))
+            λ short.
+              let few : set_bits 64 0 mark < 17 = grind_qf (pop) in
+              onward_from entry bounds b _ _ (omega tally) (record {
+                kept = now.kept;
+                registers = omega (registers, pop);
+                numbers = now.numbers;
+                bases = now.bases;
+                steps = now.steps;
+                has_marks = now.has_marks;
+                filled = λ i h.
+                  store_first v0 (s.vector 17) (base + 64 * b) (picked 64 0 mark table) has now.bases (c 2) at i
+                    ∙ grind_qf (now.filled i h, few);
+              }) then,
+            λ long.
+              let many : 17 ≤ set_bits 64 0 mark = grind_qf (pop) in
+              within 2 (at + 16) omega (
+                within 2 (at + 32) omega (
+                  within 2 (at + 48) omega (
+                    onward_from entry bounds b _ _ (omega tally) (record {
+                      kept = now.kept;
+                      registers = omega (registers, pop);
+                      numbers = now.numbers;
+                      bases = now.bases;
+                      steps = now.steps;
+                      has_marks = now.has_marks;
+                      filled = λ i h.
+                        stores v0 (s.vector 17) (base + 64 * b) (picked 64 0 mark table) has now.bases (c 2) at i
+                          ∙ grind_qf (now.filled i h, many);
+                    }) then))))))
 
   pub implements :
       (count + 1024 ≤ length idx) × (base + 1024 < 2 ^ 32)
