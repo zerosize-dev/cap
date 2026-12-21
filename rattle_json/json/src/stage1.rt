@@ -157,6 +157,25 @@ fn masked(
 ) -> (u64, u64)
     requires inside { at + 64 ≤ length src.now }
 {
+    if (backslash | c.next_is_escaped | c.escape_carry) == 0 {
+        // No backslash and nothing carried in: nothing is escaped, and no string here holds a backslash.
+        let in_string = prefix_xor(quote_raw) ^ c.prev_in_string;
+        c.prev_in_string = 0u64.wrapping_sub(in_string >> 63);
+        let scalar = !(op | ws);
+        let nonquote_scalar = scalar & !quote_raw;
+        let follows = (nonquote_scalar << 1) | c.prev_scalar;
+        c.prev_scalar = nonquote_scalar >> 63;
+        let scalar_start = scalar & !follows;
+        let string_tail = in_string ^ quote_raw;
+        c.error |= ctrl & in_string;
+        if (high | c.utf8_required) != 0 {
+            let v = u8x64::from_slice(src.split_at(at).1.split_at(64).0);
+            c.error |= utf8_block(v, high, c);
+        } else {
+            c.utf8_special = 0;
+        }
+        return (((op | scalar_start) & !string_tail) | quote_raw, 0);
+    }
     let (esc, next) = escaped(backslash, c.next_is_escaped);
     c.next_is_escaped = next;
     let quotes = quote_raw & !esc;
