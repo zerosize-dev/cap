@@ -31,8 +31,8 @@ The crate builds with `proved = True`, so the build fails unless every proof che
     `vpcmpeqb`/`korq` trees and unsigned compares give the specified masks. `json/proofs/Classify.antt`
     proves the reference body.
   - `flatten16`: `idx.new ≡ specs.positions …` and `result ≡ count + entries marks 16`. Each of 16 marks
-    writes 64 entries from where the last one's set bits end: the picked bytes of the table, then zeros,
-    each plus the block's base. `json/proofs/FlattenCode.antt` shows that `vpcompressb` gives the picked
+    writes 16 entries (if it has at most 16 set bits) or 64, from where the last one's set bits end: the
+    picked bytes of the table, then zeros, each plus the block's base. `json/proofs/FlattenCode.antt` shows that `vpcompressb` gives the picked
     bytes (`specs.picked`), that the `vpmovzx`/`vextracti64x4` steps and `vpaddd` put byte j plus the base
     in entry j, and that `popcnt` counts the set bits. `json/proofs/Flatten.antt` proves the reference body,
     a plain bit loop.
