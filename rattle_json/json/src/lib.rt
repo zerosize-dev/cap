@@ -370,6 +370,15 @@ fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &m
                 tape[t + 1] = (end - off) as u64;
             }
             t += 2;
+        } else if c == b'-' || number::is_digit(c) {
+            let Some((tag, v, e)) = number::parse(s, len, p, scratch) else { return None };
+            if e < len && !ends_atom(s[e]) {
+                return None;
+            }
+            tape[t] = tag;
+            tape[t + 1] = v;
+            t += 2;
+            i += 1;
         } else if c == b'{' || c == b'[' {
             if depth >= MAX_DEPTH {
                 return None;
@@ -442,15 +451,6 @@ fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &m
             }
             tape[t] = (c as u64) << 56;
             t += 1;
-            i += 1;
-        } else if c == b'-' || number::is_digit(c) {
-            let Some((tag, v, e)) = number::parse(s, len, p, scratch) else { return None };
-            if e < len && !ends_atom(s[e]) {
-                return None;
-            }
-            tape[t] = tag;
-            tape[t + 1] = v;
-            t += 2;
             i += 1;
         } else {
             return None;
