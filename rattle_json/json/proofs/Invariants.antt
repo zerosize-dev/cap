@@ -124,9 +124,12 @@ schema-scan_string = record {
 
 abbrev pub stage2 {𝓁} : stage2-given {𝓁, _}
 stage2 = record {
-  tokens = λ now. (now.i ≤ now.n) × (now.n ≤ length now.idx.now) × (now.t ≤ 2 * now.i)
+  values = λ now. (now.i ≤ now.n) × (now.n ≤ length now.idx.now) × (now.t ≤ 2 * now.i)
       × (now.depth ≤ 1024) × (2 * now.n + 2 ≤ length now.tape.old) × (1024 ≤ length now.stack.old);
-  tokens-measure = λ now. now.n - now.i;
+  values-measure = λ now. now.n - now.i;
+  after = λ now. (now.first < now.i) × (now.i ≤ now.n) × (now.n ≤ length now.idx.now) × (now.t ≤ 2 * now.i)
+      × (now.depth ≤ 1024) × (2 * now.n + 2 ≤ length now.tape.old) × (1024 ≤ length now.stack.old);
+  after-measure = λ now. now.n - now.i;
 }
 
 abbrev pub schema-impl-Parser-parse_fields {𝓁} : schema-impl-Parser-parse_fields-given {𝓁, _}
