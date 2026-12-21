@@ -96,6 +96,10 @@ laid table marks idx base count (suc b) i =
 abbrev pub positions : (table marks idx : List ℕ) (base count : ℕ) → List ℕ
 positions table marks idx base count = tabulated (length idx) (laid table marks idx base count 16)
 
+-- `idx` once four marks are laid out.
+abbrev pub positions4 : (table marks idx : List ℕ) (base count : ℕ) → List ℕ
+positions4 table marks idx base count = tabulated (length idx) (laid table marks idx base count 4)
+
 -- ## Stage 1's string and structure masks, eight blocks a call
 
 -- Mask j of lane k, which is block h + k of a group laid out as `classify` leaves it.

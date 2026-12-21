@@ -8,7 +8,10 @@ from RattleGenerated.Prelude use
 from Rattle.json.crate.needs use
     positions-flatten16-blocks-init-goal, positions-flatten16-blocks-preserved-goal,
     positions-flatten16-bits-init-goal, positions-flatten16-bits-preserved-goal,
-    positions-flatten16-clear-preserved-goal, positions-flatten16-returns-goal
+    positions-flatten16-clear-preserved-goal, positions-flatten16-returns-goal,
+    positions-flatten4-blocks-init-goal, positions-flatten4-blocks-preserved-goal,
+    positions-flatten4-bits-init-goal, positions-flatten4-bits-preserved-goal,
+    positions-flatten4-clear-preserved-goal, positions-flatten4-returns-goal
 from Rattle.json.specs use entries, laid, picked, positions, set_bits
 from RattleAssembly.Proofs.Filling use get_or-tabulated, is_tabulated, length-tabulated, tabulated
 from RattleAssembly.Wide use has_bit
@@ -117,5 +120,78 @@ positions-flatten16-returns known =
         ≡ laid mine.table.now mine.marks.now mine.idx.old mine.base mine.count 16 i =
       λ i h. now.6 i h ∙ ap (λ b. laid mine.table.now mine.marks.now mine.idx.old mine.base mine.count b i) sixteen in
     (now.1 ∙ ap (λ b. mine.count + entries mine.marks.now b) sixteen,
+      known.end-idx ∙ is_tabulated (length mine.idx.old) _ known.blocks.idx now.5 each,
+      omega, ap length known.end-idx ∙ now.5)
+
+-- The same for `flatten4`.
+
+pub positions-flatten4-blocks-init {𝓁} : positions-flatten4-blocks-init-goal {𝓁}
+unfolding entries laid
+positions-flatten4-blocks-init known = grind_qf
+
+pub positions-flatten4-bits-init {𝓁} : positions-flatten4-bits-init-goal {𝓁}
+unfolding picked set_bits
+positions-flatten4-bits-init known =
+    let now = known.blocks.invariant in
+    (omega (known.blocks-test.is), now.1, now.2, now.3, now.4, now.5,
+      grind (get_elem?-eq-get_or {A = ℕ} _ 0, known.element-marks.is), omega (known.at.is), omega, refl, omega,
+      λ i h. grind_qf (now.6 i h))
+
+pub positions-flatten4-bits-preserved {𝓁} : positions-flatten4-bits-preserved-goal {𝓁}
+positions-flatten4-bits-preserved known =
+    let now = known.bits.invariant in
+    let k = known.bits.k in
+    let m = known.element-marks.value in
+    let more = set_bits-top k 0 m in
+    let next : known.k.result ≡ suc k = omega (known.k.is) in
+    elim known.if-m-eq1.branch [
+      inl way ↦
+        let byte : get_or known.args.table.now k 0 ≡ way.element-table.value =
+          grind (get_elem?-eq-get_or {A = ℕ} _ 0, way.element-table.is) in
+        let added = way.wrapping_add-idx.ensures in
+        let wrapped : way.wrapping_add-idx.result ≡ (known.at.result + way.element-table.value) % 2 ^ 32 =
+          sym (mod-eq_of_lt way.wrapping_add-idx.range) ∙ added.low_bits in
+        let counted : known.if-m-eq1.n ≡ set_bits (suc k) 0 m =
+          grind (more, way.n-is, way.n.is, now.9, way.if-m-eq1.is) in
+        (now.0, now.1, now.2, now.3, now.4, grind (lengths), now.6, now.7, omega,
+          rw next counted, omega (way.n-is, way.n.is, now.10, next),
+          λ i h. rw next (grind (lengths, elements, now.11 i h, picked-top k 0 m known.args.table.now (i - known.blocks.c),
+            way.idx-is, way.n-is, way.n.is, now.9, byte, wrapped, way.if-m-eq1.is)))
+    | inr way ↦
+        (now.0, now.1, now.2, now.3, now.4, grind (lengths), now.6, now.7, omega,
+          rw next (grind (more, way.n-is, now.9, way.if-m-eq1.is)), omega (way.n-is, now.10, next),
+          λ i h. rw next (grind (now.11 i h, picked-top k 0 m known.args.table.now (i - known.blocks.c),
+            way.idx-is, way.n-is, now.9, way.if-m-eq1.is)))
+    ]
+
+pub positions-flatten4-clear-preserved {𝓁} : positions-flatten4-clear-preserved-goal {𝓁}
+positions-flatten4-clear-preserved known =
+    let now = known.clear.invariant in
+    let small : known.at.result < 2 ^ 32 = omega in
+    let past : picked 64 0 known.element-marks.value known.args.table.now known.clear.j ≡ 0 =
+      picked-past 64 0 _ _ _ (omega (now.8, now.10)) in
+    (now.0, now.1, now.2, now.3, now.4, grind (lengths), now.6, now.7, now.8, now.9, omega,
+      omega (known.clear-test.is),
+      λ i h. grind (lengths, elements, now.12 i h, known.j.is, mod-eq_of_lt small, past))
+
+pub positions-flatten4-blocks-preserved {𝓁} : positions-flatten4-blocks-preserved-goal {𝓁}
+unfolding entries laid
+positions-flatten4-blocks-preserved known =
+    let now = known.clear.invariant in
+    let next : known.b.result ≡ suc known.blocks.b = omega (known.b.is) in
+    let all : known.clear.j ≡ known.if-n-lt17.width = omega (known.clear-test.is, now.11) in
+    let few : set_bits 64 0 known.element-marks.value ≤ 64 = set_bits-le 64 0 _ in
+    (omega, rw next (grind (known.c.is, now.1, now.8, now.6)), omega (known.c.is, now.2, now.8, few, next),
+      now.3, now.4, now.5, λ i h. rw next (grind (now.12 i h, now.1, now.7, all, now.6, now.9)))
+
+pub positions-flatten4-returns {𝓁} : positions-flatten4-returns-goal {𝓁}
+positions-flatten4-returns known =
+    let now = known.blocks.invariant in
+    let four : known.blocks.b ≡ 4 = omega (known.blocks-test.is) in
+    let mine = known.args in
+    let each : (i : ℕ) → i < length mine.idx.old → get_or known.blocks.idx i 0
+        ≡ laid mine.table.now mine.marks.now mine.idx.old mine.base mine.count 4 i =
+      λ i h. now.6 i h ∙ ap (λ b. laid mine.table.now mine.marks.now mine.idx.old mine.base mine.count b i) four in
+    (now.1 ∙ ap (λ b. mine.count + entries mine.marks.now b) four,
       known.end-idx ∙ is_tabulated (length mine.idx.old) _ known.blocks.idx now.5 each,
       omega, ap length known.end-idx ∙ now.5)

@@ -33,7 +33,9 @@ pub from Rattle.json.crate.proofs.Utf8Lanes use
     classify-utf8_8-lanes-init, classify-utf8_8-lanes-preserved, classify-utf8_8-returns
 pub from Rattle.json.crate.proofs.Flatten use
     positions-flatten16-blocks-init, positions-flatten16-blocks-preserved, positions-flatten16-bits-init,
-    positions-flatten16-bits-preserved, positions-flatten16-clear-preserved, positions-flatten16-returns
+    positions-flatten16-bits-preserved, positions-flatten16-clear-preserved, positions-flatten16-returns,
+    positions-flatten4-blocks-init, positions-flatten4-blocks-preserved, positions-flatten4-bits-init,
+    positions-flatten4-bits-preserved, positions-flatten4-clear-preserved, positions-flatten4-returns
 
 from Rattle.core.specs.Lemmas.Auto use auto, with_elements, with_lists, with_powers
 
@@ -50,6 +52,10 @@ classify-classify1-asm-by_hand _ input from out tables valid inside =
 pub positions-flatten16-asm-by_hand {𝓁} : assembly.positions-flatten16 {𝓁}
 positions-flatten16-asm-by_hand _ table marks base idx count valid inside =
     FlattenCode.implements {𝓁} table.now marks.now base idx.old count inside valid
+
+pub positions-flatten4-asm-by_hand {𝓁} : assembly.positions-flatten4 {𝓁}
+positions-flatten4-asm-by_hand _ table marks base idx count valid inside =
+    FlattenCode.implements4 {𝓁} table.now marks.now base idx.old count inside valid
 
 pub classify-classify_utf8-asm-by_hand {𝓁} : assembly.classify-classify_utf8 {𝓁}
 classify-classify_utf8-asm-by_hand _ input from out tables valid inside =
