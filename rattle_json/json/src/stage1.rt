@@ -221,9 +221,14 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
         let mut any_high = 0u64;
         'group: while b < 96 {
             let backslash = masks[b];
-            let (esc, next) = escaped(backslash, next_is_escaped);
-            next_is_escaped = next;
-            let quotes = masks[b + 1] & !esc;
+            let mut quotes = masks[b + 1];
+            // Escapes need work only when the block has a backslash or one runs on into it.
+            let escaping = (backslash | next_is_escaped | escape_carry) != 0;
+            if escaping {
+                let (esc, next) = escaped(backslash, next_is_escaped);
+                next_is_escaped = next;
+                quotes &= !esc;
+            }
             let in_string = prefix_xor(quotes) ^ prev_in_string;
             prev_in_string = 0u64.wrapping_sub(in_string >> 63);
             let op = masks[b + 2];
@@ -233,14 +238,18 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
             prev_scalar = nonquote_scalar >> 63;
             let scalar_start = scalar & !follows;
             let string_tail = in_string ^ quotes;
-            let interior = in_string & !quotes;
-            let (sum, c1) = interior.overflowing_add(backslash & interior);
-            let (sum, c2) = sum.overflowing_add(escape_carry);
-            escape_carry = if c1 || c2 { 1 } else { 0 };
+            let mut escaped_close = 0;
+            if escaping {
+                let interior = in_string & !quotes;
+                let (sum, c1) = interior.overflowing_add(backslash & interior);
+                let (sum, c2) = sum.overflowing_add(escape_carry);
+                escape_carry = if c1 || c2 { 1 } else { 0 };
+                escaped_close = sum & quotes & !in_string;
+            }
             error |= masks[b + 4] & in_string;
             any_high |= masks[b + 5];
             marks[b / 6] = ((op | scalar_start) & !string_tail) | quotes;
-            escapes[pos / 64] = sum & quotes & !in_string;
+            escapes[pos / 64] = escaped_close;
             pos += 64;
             b += 6;
         }
