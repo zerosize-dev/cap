@@ -52,30 +52,38 @@ pub fn digits8(v: u64) -> u64 {
 /// 10^0 to 10^8.
 const POW10_8: [u64; 9] = [1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000];
 
-/// How many of the eight bytes of v, lowest first, are ASCII digits before the first that is not.
-/// A byte of 0xFA or more carries into the next one, but only bytes after a non-digit are changed.
+/// The value of eight digits given as their values 0 to 9, one a byte, the first in the lowest byte.
 #[inline(always)]
 #[total]
-fn digit_run(v: u64) -> u64
-    ensures { result ≤ 8 }
-{
-    let high = (v & 0xF0F0_F0F0_F0F0_F0F0) ^ 0x3030_3030_3030_3030;
-    let low = (v.wrapping_add(0x0606_0606_0606_0606) & 0xF0F0_F0F0_F0F0_F0F0) ^ 0x3030_3030_3030_3030;
-    ((high | low).trailing_zeros() / 8) as u64
+fn value8(x: u64) -> u64 {
+    let x = x.wrapping_mul(2561) >> 8;
+    let x = (x & 0x00FF_00FF_00FF_00FF).wrapping_mul(6553601) >> 16;
+    (x & 0x0000_FFFF_0000_FFFF).wrapping_mul(42949672960001) >> 32
 }
 
-/// The value of the first n (1 to 8) digits of v, lowest byte first.
+/// x is eight input bytes XOR '0', so that a digit byte holds its value. Returns how many of them,
+/// lowest first, are digits before the first that is not. A byte that is not a digit has its top bit
+/// set in x + 0x76 or in x; it can carry into the next byte, but only bytes after it are changed.
 #[inline(always)]
 #[total]
-fn leading_digits(v: u64, n: u64) -> u64
+fn digit_run(x: u64) -> u64
+    ensures { result ≤ 8 }
+{
+    let other = (x.wrapping_add(0x7676_7676_7676_7676) | x) & 0x8080_8080_8080_8080;
+    (other.trailing_zeros() / 8) as u64
+}
+
+/// The value of the first n (1 to 8) digits of x (bytes XOR '0'), lowest byte first.
+#[inline(always)]
+#[total]
+fn leading_digits(x: u64, n: u64) -> u64
     requires { (1 ≤ n) × (n ≤ 8) }
 {
     if n == 8 {
-        return digits8(v);
+        return value8(x);
     }
-    // Shifting the n digits to the top fills the low bytes, which come first, with '0'.
-    let sh = 8 * (8 - n) as u32;
-    digits8((v << sh) | (0x3030_3030_3030_3030u64 >> (64 - sh)))
+    // Shifting the n digits to the top fills the low bytes, which come first, with zeros.
+    value8(x << (8 * (8 - n) as u32))
 }
 
 /// Eisel-Lemire: (bits, decided) for w × 10^q; when not decided the bits are within an ulp or two.
@@ -345,7 +353,7 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(u
         j += 1;
     } else if is_digit(s[j]) {
         // Up to eight digits a step. Past 19 digits w wraps, and is then not used. The first step sets w.
-        let v = load8(s, j);
+        let v = load8(s, j) ^ 0x3030_3030_3030_3030;
         let mut n = digit_run(v);
         if n as usize > len - j {
             n = (len - j) as u64;
@@ -356,7 +364,7 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(u
         w = leading_digits(v, n);
         j += n as usize;
         'int_chunks: while n == 8 && j < len {
-            let v = load8(s, j);
+            let v = load8(s, j) ^ 0x3030_3030_3030_3030;
             n = digit_run(v);
             if n as usize > len - j {
                 n = (len - j) as u64;
@@ -386,7 +394,7 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(u
         frac_start = j;
         // The fraction's digits continue w, which is exact while there are at most 19 digits in all.
         'frac_chunks: while j < len {
-            let v = load8(s, j);
+            let v = load8(s, j) ^ 0x3030_3030_3030_3030;
             let mut n = digit_run(v);
             if n as usize > len - j {
                 n = (len - j) as u64;
