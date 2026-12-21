@@ -142,18 +142,41 @@ pub fn eisel_lemire(q: i64, w: u64) -> (u64, bool) {
     (mantissa | ((power2 as u64) << 52), decided)
 }
 
+/// hi, lo words of 5^-k and the biased binary power of 10^-k plus 63, for k = 0..=19.
+const POW5_SHORT: [u64; 60] = [
+    0x8000000000000000, 0x0000000000000000, 1086,
+    0xcccccccccccccccc, 0xcccccccccccccccd, 1082,
+    0xa3d70a3d70a3d70a, 0x3d70a3d70a3d70a4, 1079,
+    0x83126e978d4fdf3b, 0x645a1cac083126ea, 1076,
+    0xd1b71758e219652b, 0xd3c36113404ea4a9, 1072,
+    0xa7c5ac471b478423, 0x0fcf80dc33721d54, 1069,
+    0x8637bd05af6c69b5, 0xa63f9a49c2c1b110, 1066,
+    0xd6bf94d5e57a42bc, 0x3d32907604691b4d, 1062,
+    0xabcc77118461cefc, 0xfdc20d2b36ba7c3e, 1059,
+    0x89705f4136b4a597, 0x31680a88f8953031, 1056,
+    0xdbe6fecebdedd5be, 0xb573440e5a884d1c, 1052,
+    0xafebff0bcb24aafe, 0xf78f69a51539d749, 1049,
+    0x8cbccc096f5088cb, 0xf93f87b7442e45d4, 1046,
+    0xe12e13424bb40e13, 0x2865a5f206b06fba, 1042,
+    0xb424dc35095cd80f, 0x538484c19ef38c95, 1039,
+    0x901d7cf73ab0acd9, 0x0f9d37014bf60a11, 1036,
+    0xe69594bec44de15b, 0x4c2ebe687989a9b4, 1032,
+    0xb877aa3236a4b449, 0x09befeb9fad487c3, 1029,
+    0x9392ee8e921d5d07, 0x3aff322e62439fd0, 1026,
+    0xec1e4a7db69561a5, 0x2b31e9e3d06c32e6, 1022,
+];
+
 /// Eisel-Lemire for w × 10^-k with w ≠ 0 and k ≤ 19: the bits of the nearest double. With q = -k inside
 /// [-27, 55], the 128-bit product always decides the rounding, and the value is a normal double.
 #[total]
 fn eisel_lemire_short(k: u64, w: u64) -> u64
     requires { (k ≤ 19) × (w ≢ 0) }
 {
-    let q = 0 - k as i64;
     let lz = w.leading_zeros();
     let w = w << lz;
-    let index = (342 - k) as usize;
-    let hi5 = POW5[2 * index];
-    let lo5 = POW5[2 * index + 1];
+    let row = 3 * k as usize;
+    let hi5 = POW5_SHORT[row];
+    let lo5 = POW5_SHORT[row + 1];
     let (mut lo, mut hi) = w.carrying_mul(hi5, 0);
     let mask: u64 = 0x1FF;
     if hi & mask == mask {
@@ -165,9 +188,8 @@ fn eisel_lemire_short(k: u64, w: u64) -> u64
     }
     let upperbit = (hi >> 63) as i64;
     let mut mantissa = hi >> ((upperbit + 9) as u32);
-    let power = ((q * 217706) >> 16) + 63;
-    let mut power2 = power + upperbit - lz as i64 + 1023;
-    if lo <= 1 && q >= -4 && mantissa & 3 == 1 {
+    let mut power2 = POW5_SHORT[row + 2] as i64 + upperbit - lz as i64;
+    if lo <= 1 && k <= 4 && mantissa & 3 == 1 {
         if (mantissa << ((upperbit + 9) as u32)) == hi {
             mantissa &= !1;
         }
