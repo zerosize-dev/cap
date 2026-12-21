@@ -48,4 +48,4 @@ classify-classify_utf8-masks-preserved known = grind (lengths, elements)
 pub classify-classify_utf8-returns {𝓁} : classify-classify_utf8-returns-goal {𝓁}
 classify-classify_utf8-returns known =
     let now = known.masks.invariant in
-    known.end-out ∙ is_tabulated 96 _ known.masks.out now.1 (λ t h. now.3 t omega)
+    known.end-out ∙ is_tabulated 64 _ known.masks.out now.1 (λ t h. now.3 t omega)

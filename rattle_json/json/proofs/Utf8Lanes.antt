@@ -52,11 +52,9 @@ classify-utf8_8-lanes-preserved known =
     let e0 = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-2.is in
     let f0 = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-3.is in
     let hi = element masks _ _ (omega (msize, now.1, test)) known.element-masks.is in
-    let c2 = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-4.is in
-    let f5 = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-5.is in
-    let sp = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-6.is in
+    let sp = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-4.is in
     let wrong : known.wrong.result ≡ utf8_errors umasks masks h carry k =
-      grind (known.wrong.is, known.required.is, now.2, c0, e0, f0, hi, c2, f5) in
+      grind (known.wrong.is, known.required.is, now.2, c0, e0, f0, hi) in
     let errors_step : known.if-wrong-ne0.errors
         ≡ cond (not (eqb (utf8_errors umasks masks h carry k) 0)) (known.lanes.errors + (1 * 2 ^ k) % 2 ^ 64)
             known.lanes.errors =
@@ -65,7 +63,7 @@ classify-utf8_8-lanes-preserved known =
       | inr way ↦ grind (way.errors-is, way.if-wrong-ne0.is, wrong)
       ] in
     let special_step : known.if-umasks-ne0.special
-        ≡ cond (not (eqb (mask_of umasks h 5 k) 0)) (known.lanes.special + (1 * 2 ^ k) % 2 ^ 64)
+        ≡ cond (not (eqb (mask_of umasks h 3 k) 0)) (known.lanes.special + (1 * 2 ^ k) % 2 ^ 64)
             known.lanes.special =
       elim known.if-umasks-ne0.branch [
         inl way ↦ grind (way.special-is, way.special.is, way.if-umasks-ne0.is, sp)

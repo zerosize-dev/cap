@@ -270,7 +270,7 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
     if full >= 1024 {
         let mut masks = [0u64; 96];
         let mut marks = [0u64; 16];
-        let mut umasks = [0u64; 96];
+        let mut umasks = [0u64; 64];
         let tables = &crate::classify::TABLES;
         let utf8_tables = &crate::classify::UTF8_TABLES;
         'groups: while full - pos >= 1024 {
@@ -319,11 +319,12 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
             // UTF-8, in a second pass over the group's blocks, only when one of them has a byte of 0x80 or more
             // or a sequence runs on from the last group.
             if (any_high | c.utf8_required) != 0 {
-                // Five range masks and one of the special leads per block, by the proved AVX-512 kernel; the
-                // same arithmetic as `utf8_block`.
+                // Three range masks and one of the bytes to check another way per block, by the proved
+                // AVX-512 kernel.
                 crate::classify::classify_utf8(input, start, &mut umasks, utf8_tables);
                 // Eight blocks at a time by the proved AVX-512 kernel; a half with a lead that limits the byte
-                // after it (0xE0, 0xED, 0xF0, 0xF4), or after one, one block at a time.
+                // after it (0xE0, 0xED, 0xF0, 0xF4) or a byte that is never right (C0, C1, F5 to FF), or after
+                // a limiting lead, one block at a time from its bytes.
                 let mut u = 0;
                 'utf8_halves: while u < 16 {
                     let r = crate::classify::utf8_8(&umasks, &masks, u, c.utf8_required);
@@ -333,21 +334,8 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
                     } else {
                         let mut k = u;
                         'utf8: while k < u + 8 {
-                            let gec0 = umasks[k];
-                            let gee0 = umasks[32 + k];
-                            let gef0 = umasks[48 + k];
-                            let cont = masks[80 + k] & !gec0;
-                            let bad = (gec0 & !umasks[16 + k]) | umasks[64 + k];
-                            let required = (gec0 << 1) | (gee0 << 2) | (gef0 << 3) | c.utf8_required;
-                            c.utf8_required = (gec0 >> 63) | (gee0 >> 62) | (gef0 >> 61);
-                            let mut errors = (required ^ cont) | bad;
-                            if (umasks[80 + k] | c.utf8_special) != 0 {
-                                let v = u8x64::from_slice(input.split_at(start + 64 * k).1.split_at(64).0);
-                                errors |= utf8_special(v, &mut c);
-                            } else {
-                                c.utf8_special = 0;
-                            }
-                            c.error |= errors;
+                            let v = u8x64::from_slice(input.split_at(start + 64 * k).1.split_at(64).0);
+                            c.error |= utf8_block(v, masks[80 + k], &mut c);
                             k += 1;
                         }
                     }
