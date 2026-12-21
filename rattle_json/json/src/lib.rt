@@ -230,10 +230,10 @@ impl Parser {
         }
         self.strings_len = 0;
         self.tape_len = 0;
-        let Some(t) = stage2(s, len, &self.idx, &self.escapes, n, &mut self.tape, &mut self.strings,
+        let Some((t, used)) = stage2(s, len, &self.idx, &self.escapes, n, &mut self.tape, &mut self.strings,
             &mut self.strings_len, &mut self.stack, &mut self.scratch) else { return false };
         self.tape_len = t;
-        true
+        used == n
     }
 
     /// Stage 1 alone, for timing: the number of structural positions, or None if the text is refused.
@@ -243,6 +243,41 @@ impl Parser {
             return None;
         }
         stage1::index(s, len, &mut self.idx, &mut self.escapes)
+    }
+
+    /// Stage 2 alone: parses `s[..len]` as one document from the structural positions idx[first..last],
+    /// which `index_only` found for a text that `s` begins, such as a window of NDJSON lines. The document
+    /// ends at the first position at len or past it. Returns the number of positions it used, if they make
+    /// valid JSON, and then `tape` and `strings` describe it. When the longer text was accepted and `s[len]`
+    /// is a newline, the positions below len are those that stage 1 finds for `s[..len]` alone, so the
+    /// result is that of `parse(s, len)`.
+    #[total]
+    pub fn parse_indexed(&mut self, s: &[u8], len: usize, first: usize, last: usize) -> Option<usize> {
+        if len > s.len() || s.len() - len < PADDING || first > last || last > self.idx.len()
+            || len / 64 >= self.escapes.len() {
+            return None;
+        }
+        // Positions past the document are not read, but the tape is sized for all of them.
+        let n = last - first;
+        if n > s.len() - PADDING {
+            return None;
+        }
+        let need = 2 * n + 2;
+        if self.tape.len() < need {
+            self.tape.resize(need, 0);
+        }
+        if self.stack.len() < MAX_DEPTH {
+            self.stack.resize(MAX_DEPTH, 0);
+        }
+        if self.tape.len() < need || self.stack.len() < MAX_DEPTH {
+            return None;
+        }
+        self.strings_len = 0;
+        self.tape_len = 0;
+        let Some((t, used)) = stage2(s, len, self.idx.split_at(first).1, &self.escapes, n, &mut self.tape,
+            &mut self.strings, &mut self.strings_len, &mut self.stack, &mut self.scratch) else { return None };
+        self.tape_len = t;
+        Some(used)
     }
 
     /// Checks the sizes that stage 1 needs and grows its buffers.
@@ -269,13 +304,15 @@ impl Parser {
     }
 }
 
-/// Builds the tape from the structural positions idx[..n] of s[..len] into tape[..t], and returns t.
+/// Builds the tape from the structural positions idx[..n] of s[..len] into tape[..t], and returns t and
+/// the number of positions read. The document ends when its value is complete and either every position
+/// is read or the next one is at len or past it, as the first position of the next NDJSON line is.
 /// Each pass of 'values reads one value; `in_obj` is the kind of the innermost open container, so the
 /// stack is read only when a container closes.
 #[inline(never)]
 #[total]
 fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &mut [u64], strings: &mut [u8],
-          strings_len: &mut usize, stack: &mut [u64], scratch: &mut Vec<u8>) -> Option<usize>
+          strings_len: &mut usize, stack: &mut [u64], scratch: &mut Vec<u8>) -> Option<(usize, usize)>
     requires padded { len + types.PADDING ≤ length s.now }
     requires counted { n ≤ length idx.now }
     requires marks { len / 64 + 1 ≤ length escapes.now }
@@ -408,7 +445,7 @@ fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &m
         // After a value: a comma and the next value, or the end of containers.
         'after: loop {
             if depth == 0 {
-                return if i == n { Some(t) } else { None };
+                return if i == n || idx[i] as usize >= len { Some((t, i)) } else { None };
             }
             if i >= n {
                 return None;

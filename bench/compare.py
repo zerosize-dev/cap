@@ -18,6 +18,7 @@ def parsers(rattle, nd):
     for m in modes:
         p[m] = lambda f, it, m=m: [CBASE, m, f, "--iters", str(it)] + (["--ndjson"] if nd else [])
     if nd:
+        p["Rattle tape, batched"] = lambda f, it: [rattle, "bench", f, str(it), "--ndjson", "--batch"]
         p["Rattle tape + schema"] = lambda f, it: [rattle, "bench", f, str(it), "--ndjson", "--schema"]
     return p
 
