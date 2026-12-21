@@ -12,32 +12,33 @@ is faster**.
 
 | Dataset | simd-json tape (Rust) | simdjson DOM (C++) | simdjson On-Demand (C++) | yyjson (C) | yyjson in situ (C) |
 |---|---:|---:|---:|---:|---:|
-| twitter.json (631 KB) | **+99.8%** | −12.2% | **+35.9%** | **+50.1%** | **+34.8%** |
-| canada.json (2.25 MB) | **+45.1%** | −3.1% | **+24.5%** | **+10.0%** | **+2.9%** |
-| citm_catalog.json (1.73 MB) | **+94.4%** | **+1.1%** | **+28.0%** | **+53.2%** | **+27.3%** |
-| logs.ndjson (100 MB), line by line | **+74.8%** | −8.7% | **+35.4%** | **+11.3%** | – |
-| logs.ndjson (100 MB), batched | **+78.7%** | −4.6% | **+39.5%** | **+15.1%** | – |
+| twitter.json (631 KB) | **+103.1%** | −10.9% | **+40.8%** | **+51.8%** | **+37.6%** |
+| canada.json (2.25 MB) | **+48.9%** | −3.9% | **+29.5%** | **+13.1%** | **+4.8%** |
+| citm_catalog.json (1.73 MB) | **+99.3%** | **+0.5%** | **+35.0%** | **+56.1%** | **+31.8%** |
+| logs.ndjson (100 MB), line by line | **+77.6%** | −8.2% | **+36.3%** | **+8.4%** | – |
+| logs.ndjson (100 MB), batched | **+96.0%** | −0.1% | **+50.9%** | **+16.2%** | – |
 
 - **Rattle beats every parser here on every dataset except simdjson DOM.**
-  - Against simdjson DOM it is ahead on citm_catalog and close on canada (−3.1%).
-  - It is behind on twitter (−12.2%) and on NDJSON (−4.6% batched).
+  - Against simdjson DOM it is ahead on citm_catalog, level on batched NDJSON (−0.1%) and close on
+    canada (−3.9%).
+  - It is behind on twitter (−10.9%) and on line-by-line NDJSON (−8.2%).
 - **Batched NDJSON** (`bench --ndjson --batch`) runs stage 1 over a 64 KiB window of lines at a time,
-  then stage 2 line by line. It is +5.8% over Rattle's line-by-line mode, and +8.3% over simdjson's own
+  then stage 2 line by line. It is +7.6% over Rattle's line-by-line mode, and +12.8% over simdjson's own
   batched `parse_many` (`simdjson-dom-many`).
-- **Rattle's NDJSON schema fast path** writes the same tape for these logs. It ran at 1.331 GB/s median
-  (best 1.483), level with simdjson DOM's 1.306 (best 1.512).
+- **Rattle's NDJSON schema fast path** writes the same tape for these logs. It ran at 1.405 GB/s median
+  (best 1.583), against simdjson DOM's 1.386 (best 1.506).
 
 Absolute speeds from the same run, GB/s, median round / best round:
 
 | Dataset | **Rattle tape** | simd-json tape | simdjson DOM | simdjson On-Demand | yyjson | yyjson in situ |
 |---|---:|---:|---:|---:|---:|---:|
-| twitter.json | **3.625 / 3.779** | 1.783 / 1.875 | 4.110 / 4.375 | 2.656 / 2.749 | 2.382 / 2.511 | 2.667 / 2.772 |
-| canada.json | **0.995 / 1.040** | 0.637 / 0.725 | 0.985 / 1.110 | 0.673 / 0.806 | 0.850 / 0.922 | 0.809 / 1.009 |
-| citm_catalog.json | **3.566 / 3.828** | 1.842 / 1.962 | 3.600 / 3.884 | 2.771 / 2.920 | 2.307 / 2.506 | 2.803 / 3.015 |
-| logs.ndjson | **1.193 / 1.415** | 0.691 / 0.791 | 1.306 / 1.512 | 0.871 / 1.048 | 1.055 / 1.257 | – |
-| logs.ndjson, batched | **1.223 / 1.448** | | | | | |
+| twitter.json | **3.643 / 3.825** | 1.763 / 1.883 | 4.138 / 4.311 | 2.601 / 2.751 | 2.389 / 2.533 | 2.663 / 2.785 |
+| canada.json | **1.032 / 1.070** | 0.695 / 0.731 | 1.079 / 1.117 | 0.791 / 0.810 | 0.920 / 0.948 | 0.992 / 1.013 |
+| citm_catalog.json | **3.657 / 3.852** | 1.839 / 1.956 | 3.645 / 4.055 | 2.734 / 2.885 | 2.331 / 2.476 | 2.810 / 2.982 |
+| logs.ndjson | **1.282 / 1.409** | 0.740 / 0.789 | 1.386 / 1.506 | 0.936 / 1.053 | 1.206 / 1.296 | – |
+| logs.ndjson, batched | **1.432 / 1.498** | | | | | |
 
-On NDJSON, simdjson's `parse_many` ran at 1.124 / 1.309.
+On NDJSON, simdjson's `parse_many` ran at 1.237 / 1.329.
 
 How each parser is measured:
 
@@ -184,6 +185,11 @@ A/B run showed a gain:
 19. **Three masks.** The leads of four bytes (F0 to F4) join that table too, and `utf8_8` counts every
     other lead as one of two or three bytes. In twitter only 6 of the 800 halves that need UTF-8 have one.
     twitter stage 1 another +4%.
+20. **The UTF-8 pass of a half group out of line.** `utf8_half` checks the eight blocks of a half in its
+    own function, so the group loop keeps its vector constants in registers instead of spilling them:
+    twitter about +2%.
+21. **Numbers tested second in `stage2`,** right after strings and before containers and atoms: canada +1
+    to +3%, batched NDJSON about +6%, the rest level.
 
 Tried in this round and dropped:
 
@@ -214,6 +220,11 @@ Tried in this round and dropped:
   - widening `flatten16`'s compressed bytes with one `vpermt2b` instead of two `vpmovzx`: slower (44.6
     against 42.0 µs over citm's blocks);
   - skipping UTF-8 by half group: only 22% of twitter's halves in high groups are pure ASCII.
+- testing for a number by one range check, `c - '-' < 13`, before the digit test: canada −9%;
+- a generic closure in the batched NDJSON driver instead of a function pointer: level within the noise
+  once the alignment of `stage2` is counted;
+- a vector `unescape` that copies a 64-byte window at a time, measured as a C model: 6.3 → 3.4 µs per
+  twitter parse, about 2% of the whole parse, not built.
 
 ## Setup and fairness
 
