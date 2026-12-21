@@ -123,6 +123,64 @@ pub asm fn classify(input: &[u8], from: usize, out: &mut [u64; 96], tables: &[u8
     }
 }
 
+/// One block's six masks, out[j] for class j of the bytes input[from..from + 64]: the per-block form of
+/// `classify`, for inputs and tails under a group.
+#[total]
+pub asm fn classify1(input: &[u8], from: usize, out: &mut [u64; 6], tables: &[u8; 320])
+    requires { (from + 64 ≤ length input.now) × (tables.now ≡ types.classify-TABLES) }
+    ensures { out.new ≡ specs.classify1 input.now from }
+    for "x86-64-v4+vbmi2+vnni+vpopcntdq" {
+        machine_code [
+            -- `input` is at rdi with its length in rsi, `from` is in rdx, `out` at rcx and `tables` at r8,
+            -- whose rows are those of `classify`.
+            mov rax (imm 0),
+            vmovdqu8 zmm16 (indexed r8 rax 1 0),
+            vmovdqu8 zmm17 (indexed r8 rax 1 64),
+            vmovdqu8 zmm18 (indexed r8 rax 1 128),
+            vmovdqu8 zmm19 (indexed r8 rax 1 192),
+            vmovdqu8 zmm24 (indexed r8 rax 1 256),
+          label turn,
+            vmovdqu8 zmm0 (indexed rdi rdx 1 0),
+            vpcmpeqb k1 zmm0 zmm16,
+            kmovq r10 k1,
+            mov (indexed rcx rax 8 0) r10,
+            vpcmpeqb k1 zmm0 zmm17,
+            kmovq r10 k1,
+            mov (indexed rcx rax 8 8) r10,
+            vpermb zmm1 zmm0 zmm19,
+            vpcmpeqb k1 zmm1 zmm0,
+            kmovq r10 k1,
+            mov (indexed rcx rax 8 16) r10,
+            vpermb zmm2 zmm0 zmm18,
+            vpcmpeqb k1 zmm2 zmm0,
+            kmovq r10 k1,
+            mov (indexed rcx rax 8 24) r10,
+            vpcmpltub k1 zmm0 zmm24,
+            kmovq r10 k1,
+            mov (indexed rcx rax 8 32) r10,
+            vpmovb2m k1 zmm0,
+            kmovq r10 k1,
+            mov (indexed rcx rax 8 40) r10,
+            vzeroupper,
+            ret
+        ]
+    }
+{
+    let mut i = 0;
+    'masks: while i < CLASSES {
+        let mut m: u64 = 0;
+        let mut k: usize = 0;
+        'bits: while k < 64 {
+            if in_class(i, input[from + k]) {
+                m += 1u64 << k;
+            }
+            k += 1;
+        }
+        out[i] = m;
+        i += 1;
+    }
+}
+
 /// Whether byte `b` is in UTF-8 class `j` (see `specs.utf8_class`).
 #[total]
 fn utf8_class(j: usize, b: u8) -> bool

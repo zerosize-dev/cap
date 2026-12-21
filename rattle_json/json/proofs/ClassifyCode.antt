@@ -3,7 +3,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod ClassifyCode {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.json.crate.assembly as assembly
 from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.json.specs use class_mask, classify, in_class, turn
+from Rattle.json.specs use class_mask, classify, classify1, in_class, turn
 from Rattle.json.types use classify-TABLES
 from RattleAssembly.Body use
     AreValid, Argument, Body, Implements, array, by_value, passed, shared, shared_slice, unique, unsigned
@@ -13,7 +13,7 @@ from RattleAssembly.Proofs.Filling use IsFilled, fills, get_or-tabulated, length
 from RattleAssembly.Proofs.Lanes use lane-first, lane-joined, lane-lt
 from RattleAssembly.Proofs.Masks use has_bit-with_bits, with_bits-lt
 from RattleAssembly.Proofs.Running use Contents, From, begin, job, run, stored, within
-from RattleAssembly.State use Registers, joined, lane, r9, rax, rcx, rdi, size64, size8
+from RattleAssembly.State use Registers, joined, lane, r9, rax, rcx, rdi, rdx, size64, size8
 from RattleAssembly.Vector use with_bits
 from RattleAssembly.Wide use before, has_bit, is_in_order, not_before, same
 from native.Bits use eq_of_test_bit-eq, test_bit, test_bit-bit_or, test_bit_def, test_bit_of_lt-two-pow
@@ -114,6 +114,9 @@ high_exact x h = beq-same _ _ (all_upto-holds 256 (λ y. beq (leb 128 y) (in_cla
 
 abbrev pub body : Body
 body = assembly.classify-classify-body {𝓁}
+
+abbrev pub body1 : Body
+body1 = assembly.classify-classify1-body {𝓁}
 
 -- All 64 bytes of a vector are n.
 abbrev Spread : (v n : ℕ) → Type 0
@@ -328,5 +331,116 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
               loaded are 192 op_table refl (λ k _. mod-lt _ omega));
           has_input = λ j h. mod-eq_of_lt (valid.0.1 j h);
           filled = started;
+        }))))));
+  }
+
+  -- ## `classify1`: one block, its six masks in order.
+
+  abbrev pub arguments1 : List Argument
+  arguments1 = [ shared_slice (unsigned size8) input, by_value (unsigned size64) from,
+      unique (array (unsigned size64) 6) out, shared (array (unsigned size8) 320) tables ]
+
+  abbrev pub target1 : ℕ → ℕ
+  target1 j = class_mask input from j
+
+  -- A mask stored at `j` is the target there.
+  closes1 : (j value : ℕ) → value ≡ class_mask input from j
+      → (k : ℕ) → k < 1 → lane size64 k value ≡ target1 (j + k)
+  closes1 j value is_it k is_first =
+      let small : value < 2 ^ 64 = rw is_it (with_bits-lt 64 _) in
+      let first : j + k ≡ j = omega in
+      lane-first size64 k value is_first ∙ mod-eq_of_lt small ∙ is_it ∙ rw first refl
+
+  -- The first j masks are in place.
+  abbrev Done1 : (j : ℕ) (elements : ℕ → ℕ) → Type 0
+  Done1 j elements = (i : ℕ) → i < 6 → i < j → elements i ≡ target1 i
+
+  put1 : {j value : ℕ} {elements : ℕ → ℕ} → Done1 j elements
+      → ((k : ℕ) → k < 1 → lane size64 k value ≡ target1 (j + k))
+      → (i : ℕ) → i < 6 → i < j + 1 → (e : Bool) → eqb i j ≡ e
+      → stored size64 j 1 value elements i ≡ target1 i
+  unfolding stored
+  put1 done lanes i h below true e = grind_qf (lanes 0 omega)
+  put1 {j} done lanes i h below false e =
+      grind_qf (done i h (elim (eq-zero-or-pos (j - i)) [
+        inl is_it ↦ absurd (grind (e, is_it, below))
+      | inr lower ↦ omega
+      ]))
+
+  writes1 : {j value : ℕ} {elements : ℕ → ℕ} → Done1 j elements
+      → ((k : ℕ) → k < 1 → lane size64 k value ≡ target1 (j + k))
+      → Done1 (j + 1) (stored size64 j 1 value elements)
+  writes1 {j} done lanes i h below = put1 done lanes i h below (eqb i j) refl
+
+  record Ready (entry : Entry) (s : Registers) (c : Contents) : Type 0 where
+    kept : saved s ≡ saved (registers_at entry)
+    registers :
+        (s.general rdi ≡ entry.general rdi)
+        × (s.general rdx ≡ from)
+        × (s.general rcx ≡ entry.general rcx)
+        × (s.general rax ≡ 0)
+    constants : Spread (s.vector 16) 92 × Spread (s.vector 17) 34 × Spread (s.vector 24) 32
+    luts : Table (s.vector 18) ws_table × Table (s.vector 19) op_table
+    has_input : (j : ℕ) → j < length input → c 0 j % 256 ≡ get_or input j 0
+
+  one_block : (entry : Entry)
+      → (from + 64 ≤ length input)
+        × entry.general rdi + length input < 2 ^ 64
+        × entry.general rcx + 8 * 6 < 2 ^ 64
+      → (s : Registers) (c : Contents) → Ready entry s c
+      → From (job body1.code (passed arguments1 (classify1 input from, tt)) none entry) turn s c
+  one_block entry bounds s c now =
+      let registers = now.registers in
+      let bytes : Bytes (joined size8 64 λ k. c 0 (from + k)) from =
+        λ k h. lane-joined size8 k 64 _ h ∙ now.has_input _ omega in
+      let (q16, q17, q24) = now.constants in
+      let (t18, t19) = now.luts in
+      let nothing : Done1 0 (c 1) = λ i h below. absurd omega in
+      let f0 = writes1 nothing (closes1 0 _ (class0 bytes q16)) in
+      let f1 = writes1 f0 (closes1 1 _ (class1 bytes q17)) in
+      let f2 = writes1 f1 (closes1 2 _ (looked bytes t19 2 op_exact)) in
+      let f3 = writes1 f2 (closes1 3 _ (looked bytes t18 3 ws_exact)) in
+      let f4 = writes1 f3 (closes1 4 _ (class4 bytes q24)) in
+      let f5 = writes1 f4 (closes1 5 _ (class5 bytes)) in
+      run (
+        within 0 from omega (
+          within 1 0 omega (
+            within 1 1 omega (
+              within 1 2 omega (
+                within 1 3 omega (
+                  within 1 4 omega (
+                    within 1 5 omega
+                      (now.kept, tt,
+                        (λ i h. f5 i h omega ∙ sym (get_or-tabulated 6 target1 i h), tt)))))))))
+
+  pub implements1 :
+      (from + 64 ≤ length input) × (tables ≡ classify-TABLES)
+      → AreValid arguments1
+      → Implements body1 arguments1 none λ _ left. left.0 ≡ classify1 input from
+  unfolding all_upto
+  implements1 inside valid = record {
+    result = tt;
+    left = (classify1 input from, tt);
+    is_valid =
+        (tt, ((length-tabulated _ _, λ i h. rw (get_or-tabulated 6 target1 i h) (with_bits-lt 64 _)), tt));
+    is_allowed = refl;
+    is_only = λ _ _ _ alike. (refl, λ i. (alike i, tt));
+    computes = begin omega λ entry known.
+        let passes = known.passes in
+        let size = inside.0 in
+        let are = inside.1 in
+        within 2 0 omega (
+          within 2 64 omega (
+            within 2 128 omega (
+              within 2 192 omega (
+                within 2 256 omega (
+        one_block entry omega _ _ (record {
+          kept = refl;
+          registers = omega;
+          constants = (loaded are 0 (λ _. 92) refl (λ _ _. omega), loaded are 64 (λ _. 34) refl (λ _ _. omega),
+              loaded are 256 (λ _. 32) refl (λ _ _. omega));
+          luts = (loaded are 128 ws_table refl (λ k _. mod-lt _ omega),
+              loaded are 192 op_table refl (λ k _. mod-lt _ omega));
+          has_input = λ j h. mod-eq_of_lt (valid.0.1 j h);
         }))))));
   }

@@ -28,6 +28,10 @@ class_mask input at j = with_bits 64 λ k. in_class j (get_or input (at + k) 0)
 abbrev pub classify : (input : List ℕ) (from : ℕ) → List ℕ
 classify input from = tabulated 96 λ i. class_mask input (from + 64 * (i % 16)) (i / 16)
 
+-- One block from `from`: its six masks.
+abbrev pub classify1 : (input : List ℕ) (from : ℕ) → List ℕ
+classify1 input from = tabulated 6 λ j. class_mask input from j
+
 -- UTF-8 classes. 0: a byte of 0xC0 or more. 1: 0xC2 or more. 2: 0xE0 or more. 3: 0xF0 or more.
 -- 4: 0xF5 or more. 5: a lead whose next byte has a narrower range, E0, ED, F0 or F4.
 abbrev pub utf8_class : ℕ → ℕ → Bool
