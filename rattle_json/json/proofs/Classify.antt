@@ -9,7 +9,9 @@ from Rattle.core.specs.Lemmas.Auto use auto, with_elements, with_lists, with_pow
 from Rattle.json.crate.needs use
     classify-classify-bits-init-goal, classify-classify-bits-preserved-goal,
     classify-classify-masks-preserved-goal, classify-classify-returns-goal, classify-classify1-bits-init-goal,
-    classify-classify1-bits-preserved-goal, classify-classify1-masks-preserved-goal, classify-classify1-returns-goal
+    classify-classify1-bits-preserved-goal, classify-classify1-masks-preserved-goal, classify-classify1-returns-goal,
+    classify-classify4-bits-init-goal, classify-classify4-bits-preserved-goal, classify-classify4-masks-preserved-goal,
+    classify-classify4-returns-goal
 from Rattle.json.specs use class_mask, classify, in_class
 from RattleAssembly.Proofs.Bits use with_bits-zero
 from RattleAssembly.Proofs.Filling use get_or-tabulated, is_tabulated, length-tabulated, tabulated
@@ -78,3 +80,32 @@ pub classify-classify1-returns {𝓁} : classify-classify1-returns-goal {𝓁}
 classify-classify1-returns known =
     let now = known.masks.invariant in
     known.end-out ∙ is_tabulated 6 _ known.masks.out now.1 (λ t h. now.3 t omega)
+
+-- The same for `classify4`, four blocks.
+pub classify-classify4-bits-init {𝓁} : classify-classify4-bits-init-goal {𝓁}
+unfolding with_bits
+classify-classify4-bits-init known = grind
+
+pub classify-classify4-bits-preserved {𝓁} : classify-classify4-bits-preserved-goal {𝓁}
+classify-classify4-bits-preserved known =
+    let k = known.bits.k in
+    let twice : 2 ^ (k + 1) ≡ 2 ^ k * 2 = pow-add 2 k 1 in
+    let byte : get_or known.args.input.now (known.at.result + k) 0 ≡ known.element-input.value =
+      grind (get_elem?-eq-get_or {A = ℕ} _ 0, known.element-input.is) in
+    let f = λ (t : ℕ). in_class known.j.result (get_or known.args.input.now (known.at.result + t) 0) in
+    let top = with_bits-top k f in
+    let small : 2 ^ k < 2 ^ 64 = two-pow-lt-two-pow k 64 known.bits-test.is in
+    let next = known.k.is in
+    elim known.if-in_class.branch [
+      inl way ↦ grind (top, twice, byte, known.in_class.ensures.value, way.if-in_class.is, way.m.is, way.m-is, small, next)
+    | inr way ↦ grind (top, twice, byte, known.in_class.ensures.value, way.if-in_class.is, way.m-is, small, next)
+    ]
+
+pub classify-classify4-masks-preserved {𝓁} : classify-classify4-masks-preserved-goal {𝓁}
+classify-classify4-masks-preserved known = grind (lengths, elements)
+
+pub classify-classify4-returns {𝓁} : classify-classify4-returns-goal {𝓁}
+classify-classify4-returns known =
+    let now = known.masks.invariant in
+    known.end-out ∙ is_tabulated 24 _ known.masks.out now.1 (λ t h. now.3 t omega)
+

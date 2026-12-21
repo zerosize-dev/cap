@@ -28,6 +28,10 @@ class_mask input at j = with_bits 64 λ k. in_class j (get_or input (at + k) 0)
 abbrev pub classify : (input : List ℕ) (from : ℕ) → List ℕ
 classify input from = tabulated 96 λ i. class_mask input (from + 64 * (i % 16)) (i / 16)
 
+-- Four blocks from `from`, six masks each, block by block.
+abbrev pub classify4 : (input : List ℕ) (from : ℕ) → List ℕ
+classify4 input from = tabulated 24 λ i. class_mask input (from + 64 * (i % 4)) (i / 4)
+
 -- One block from `from`: its six masks.
 abbrev pub classify1 : (input : List ℕ) (from : ℕ) → List ℕ
 classify1 input from = tabulated 6 λ j. class_mask input from j

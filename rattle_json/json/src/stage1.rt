@@ -179,9 +179,28 @@ pub fn block(src: &[u8], at: usize, c: &mut Carry) -> (u64, u64)
     masked(src, at, m[0], m[1], m[2], m[3], m[4], m[5], c)
 }
 
-/// The last block, src[at..at + rest]: bytes past it read as spaces, which are never structural. In place,
-/// by masks, when no byte of the block is 0x80 or more and no UTF-8 sequence runs into it; else from a copy
-/// that spaces fill.
+/// The last block, src[at..at + rest], from its masks: bytes past it read as spaces, which are never
+/// structural. In place, by masks, when no byte of the block is 0x80 or more and no UTF-8 sequence runs
+/// into it; else from a copy that spaces fill.
+#[inline(always)]
+#[total]
+fn tail(
+    src: &[u8], at: usize, rest: usize, backslash: u64, quote: u64, op: u64, ws: u64, ctrl: u64, high: u64,
+    c: &mut Carry,
+) -> (u64, u64)
+    requires inside { (at + 64 ≤ length src.now) × (0 < rest) × (rest < 64) }
+{
+    if (high | c.utf8_required) == 0 {
+        let keep = (1u64 << rest) - 1;
+        masked(src, at, backslash & keep, quote & keep, op & keep, ws | !keep, ctrl & keep, 0, c)
+    } else {
+        let mut copy = [0x20u8; 64];
+        copy.split_at_mut(rest).0.copy_from_slice(src.split_at(at).1.split_at(rest).0);
+        block(&copy, 0, c)
+    }
+}
+
+/// The last block, src[at..at + rest], classified by `classify1`.
 #[inline(always)]
 #[total]
 fn last(src: &[u8], at: usize, rest: usize, c: &mut Carry) -> (u64, u64)
@@ -189,14 +208,7 @@ fn last(src: &[u8], at: usize, rest: usize, c: &mut Carry) -> (u64, u64)
 {
     let mut m = [0u64; 6];
     crate::classify::classify1(src, at, &mut m, &crate::classify::TABLES);
-    if (m[5] | c.utf8_required) == 0 {
-        let keep = (1u64 << rest) - 1;
-        masked(src, at, m[0] & keep, m[1] & keep, m[2] & keep, m[3] | !keep, m[4] & keep, 0, c)
-    } else {
-        let mut tail = [0x20u8; 64];
-        tail.split_at_mut(rest).0.copy_from_slice(src.split_at(at).1.split_at(rest).0);
-        block(&tail, 0, c)
-    }
+    tail(src, at, rest, m[0], m[1], m[2], m[3], m[4], m[5], c)
 }
 
 /// Writes the positions of the set bits of `mask`, offset by `base`, at idx[count..]: eight at a time
@@ -349,13 +361,31 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
     // Four blocks at a time, their positions by the proved AVX-512 kernel, when the arrays have room.
     'fours: while pos < len && count + 256 <= idx.len() && pos + 256 < 0x1_0000_0000 {
         let mut four = [0u64; 4];
-        let mut b = 0;
-        'four: while b < 4 && pos + 64 * b < len {
-            let at = pos + 64 * b;
-            let (k, e) = if at + 64 <= len { block(input, at, &mut c) } else { last(input, at, len - at, &mut c) };
-            four[b] = k;
-            escapes[at / 64] = e;
-            b += 1;
+        if pos + 256 <= input.len() {
+            // The four blocks' masks by one call of the proved AVX-512 kernel: mask j of block b at m[4 j + b].
+            let mut m = [0u64; 24];
+            crate::classify::classify4(input, pos, &mut m, &crate::classify::TABLES);
+            let mut b = 0;
+            'classified: while b < 4 && pos + 64 * b < len {
+                let at = pos + 64 * b;
+                let (k, e) = if at + 64 <= len {
+                    masked(input, at, m[b], m[4 + b], m[8 + b], m[12 + b], m[16 + b], m[20 + b], &mut c)
+                } else {
+                    tail(input, at, len - at, m[b], m[4 + b], m[8 + b], m[12 + b], m[16 + b], m[20 + b], &mut c)
+                };
+                four[b] = k;
+                escapes[at / 64] = e;
+                b += 1;
+            }
+        } else {
+            let mut b = 0;
+            'four: while b < 4 && pos + 64 * b < len {
+                let at = pos + 64 * b;
+                let (k, e) = if at + 64 <= len { block(input, at, &mut c) } else { last(input, at, len - at, &mut c) };
+                four[b] = k;
+                escapes[at / 64] = e;
+                b += 1;
+            }
         }
         count = crate::positions::flatten4(&crate::positions::NUMBERS, &four, pos, idx, count);
         pos += 256;

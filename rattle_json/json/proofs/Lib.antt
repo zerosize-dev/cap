@@ -16,7 +16,8 @@ pub mod Utf8Code
 pub from Rattle.json.crate.proofs.Classify use
     classify-classify-bits-init, classify-classify-bits-preserved, classify-classify-masks-preserved,
     classify-classify-returns, classify-classify1-bits-init, classify-classify1-bits-preserved,
-    classify-classify1-masks-preserved, classify-classify1-returns
+    classify-classify1-masks-preserved, classify-classify1-returns, classify-classify4-bits-init,
+    classify-classify4-bits-preserved, classify-classify4-masks-preserved, classify-classify4-returns
 pub from Rattle.json.crate.proofs.ClassifyUtf8 use
     classify-classify_utf8-bits-init, classify-classify_utf8-bits-preserved,
     classify-classify_utf8-masks-preserved, classify-classify_utf8-returns
@@ -44,6 +45,10 @@ pub ruleset default_tactic = (auto, with_elements, with_lists, with_powers)
 pub classify-classify-asm-by_hand {𝓁} : assembly.classify-classify {𝓁}
 classify-classify-asm-by_hand _ input from out tables valid inside =
     ClassifyCode.implements {𝓁} input.now from out.old tables.now inside valid
+
+pub classify-classify4-asm-by_hand {𝓁} : assembly.classify-classify4 {𝓁}
+classify-classify4-asm-by_hand _ input from out tables valid inside =
+    ClassifyCode.implements_4 {𝓁} input.now from out.old tables.now inside valid
 
 pub classify-classify1-asm-by_hand {𝓁} : assembly.classify-classify1 {𝓁}
 classify-classify1-asm-by_hand _ input from out tables valid inside =

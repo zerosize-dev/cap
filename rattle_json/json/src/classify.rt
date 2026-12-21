@@ -123,6 +123,76 @@ pub asm fn classify(input: &[u8], from: usize, out: &mut [u64; 96], tables: &[u8
     }
 }
 
+/// The masks of the four blocks at input[from..from + 256]: mask j of block i is out[4 * j + i].
+#[total]
+pub asm fn classify4(input: &[u8], from: usize, out: &mut [u64; 24], tables: &[u8; 320])
+    requires { (from + 256 ≤ length input.now) × (tables.now ≡ types.classify-TABLES) }
+    ensures { out.new ≡ specs.classify4 input.now from }
+    for "x86-64-v4+vbmi2+vnni+vpopcntdq" {
+        machine_code [
+            -- `input` is at rdi with its length in rsi, `from` is in rdx, `out` at rcx and `tables` at r8.
+            -- zmm16, zmm17 and zmm24 hold `\`, `"` and space in every byte; zmm18 and zmm19 the tables by the
+            -- low six bits of a byte: the whitespace byte with those bits, else 0x09, and the operator with
+            -- those bits, else `,`. The ten bytes have distinct low six bits, so a byte is whitespace (or an
+            -- operator) exactly when its entry equals it.
+            mov rax (imm 0),
+            vmovdqu8 zmm16 (indexed r8 rax 1 0),
+            vmovdqu8 zmm17 (indexed r8 rax 1 64),
+            vmovdqu8 zmm18 (indexed r8 rax 1 128),
+            vmovdqu8 zmm19 (indexed r8 rax 1 192),
+            vmovdqu8 zmm24 (indexed r8 rax 1 256),
+            -- rax is the offset of the block, and r9 its index; its mask j goes to out[4 * j + r9].
+            add rdi rdx,
+            mov r9 (imm 0),
+
+          label turn,
+            vmovdqu8 zmm0 (indexed rdi rax 1 0),
+            vpcmpeqb k1 zmm0 zmm16,
+            kmovq r10 k1,
+            mov (indexed rcx r9 8 0) r10,
+            vpcmpeqb k1 zmm0 zmm17,
+            kmovq r10 k1,
+            mov (indexed rcx r9 8 32) r10,
+            vpermb zmm1 zmm0 zmm19,
+            vpcmpeqb k1 zmm1 zmm0,
+            kmovq r10 k1,
+            mov (indexed rcx r9 8 64) r10,
+            vpermb zmm2 zmm0 zmm18,
+            vpcmpeqb k1 zmm2 zmm0,
+            kmovq r10 k1,
+            mov (indexed rcx r9 8 96) r10,
+            vpcmpltub k1 zmm0 zmm24,
+            kmovq r10 k1,
+            mov (indexed rcx r9 8 128) r10,
+            vpmovb2m k1 zmm0,
+            kmovq r10 k1,
+            mov (indexed rcx r9 8 160) r10,
+            add rax (imm 64),
+            add r9 (imm 1),
+            cmp rax (imm 256),
+            jb turn,
+            vzeroupper,
+            ret
+        ]
+    }
+{
+    let mut i = 0;
+    'masks: while i < 24 {
+        let at = from + 64 * (i % 4);
+        let j = i / 4;
+        let mut m: u64 = 0;
+        let mut k: usize = 0;
+        'bits: while k < 64 {
+            if in_class(j, input[at + k]) {
+                m += 1u64 << k;
+            }
+            k += 1;
+        }
+        out[i] = m;
+        i += 1;
+    }
+}
+
 /// One block's six masks, out[j] for class j of the bytes input[from..from + 64]: the per-block form of
 /// `classify`, for inputs and tails under a group.
 #[total]

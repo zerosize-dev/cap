@@ -4,7 +4,7 @@ mod invariants ⦃this_target : ThisTarget⦄ where
 from Rattle.json.crate.given use
     stage1-flatten-given, stage1-index-given, number-mul_add-given, number-mul_pow5-given, number-cmp-given,
     number-shl-given, number-slow_path-given, number-parse-given, number-fold-given, number-float-given, unescape-given,
-    schema-scan_string-given, stage2-given, classify-classify-given, classify-classify1-given, classify-classify_utf8-given, classify-index8-given, classify-index8p-given, classify-utf8_8-given, schema-impl-Parser-parse_fields-given,
+    schema-scan_string-given, stage2-given, classify-classify-given, classify-classify1-given, classify-classify4-given, classify-classify_utf8-given, classify-index8-given, classify-index8p-given, classify-utf8_8-given, schema-impl-Parser-parse_fields-given,
     positions-flatten16-given, positions-flatten4-given
 from Prim.Native.Nat use suc, zero
 from RattleAssembly.Vector use with_bits
@@ -41,6 +41,11 @@ stage1-index = record {
       × (now.full ≤ now.len) × (now.full % 64 ≡ 0) × (now.len - now.full < 64)
       × (length now.idx.old ≡ length now.args.idx.old) × (length now.escapes.old ≡ length now.args.escapes.old);
   four-measure = λ now. 4 - now.b;
+  classified = λ now. (now.b ≤ 4) × (now.pos < now.len) × (now.pos + 256 ≤ length now.input.now) × (now.pos % 64 ≡ 0) × (now.count ≤ now.pos)
+      × (now.count + 256 ≤ length now.idx.old) × (now.pos + 256 < 2 ^ 32)
+      × (now.full ≤ now.len) × (now.full % 64 ≡ 0) × (now.len - now.full < 64)
+      × (length now.idx.old ≡ length now.args.idx.old) × (length now.escapes.old ≡ length now.args.escapes.old);
+  classified-measure = λ now. 4 - now.b;
   groups = λ now. (now.pos ≤ now.full) × (now.full ≤ now.len) × (now.pos % 64 ≡ 0) × (now.full % 64 ≡ 0)
       × (now.count ≤ now.pos)
       × (length now.idx.old ≡ length now.args.idx.old) × (length now.escapes.old ≡ length now.args.escapes.old);
@@ -163,6 +168,19 @@ classify-classify = record {
   bits = λ now. (now.i < 96) × (length now.out.old ≡ 96) × (now.from + 1024 ≤ length now.input.now)
       × ((t : ℕ) → t < now.i → get_or now.out.old t 0 ≡ class_mask now.input.now (now.from + 64 * (t % 16)) (t / 16))
       × (now.at ≡ now.from + 64 * (now.i % 16)) × (now.j ≡ now.i / 16) × (now.k ≤ 64)
+      × (now.m ≡ with_bits now.k (λ t. in_class now.j (get_or now.input.now (now.at + t) 0)))
+      × (now.m < 2 ^ now.k);
+  bits-measure = λ now. 64 - now.k;
+}
+
+abbrev pub classify-classify4 {𝓁} : classify-classify4-given {𝓁, _}
+classify-classify4 = record {
+  masks = λ now. (now.i ≤ 24) × (length now.out.old ≡ 24) × (now.from + 256 ≤ length now.input.now)
+      × ((t : ℕ) → t < now.i → get_or now.out.old t 0 ≡ class_mask now.input.now (now.from + 64 * (t % 4)) (t / 4));
+  masks-measure = λ now. 24 - now.i;
+  bits = λ now. (now.i < 24) × (length now.out.old ≡ 24) × (now.from + 256 ≤ length now.input.now)
+      × ((t : ℕ) → t < now.i → get_or now.out.old t 0 ≡ class_mask now.input.now (now.from + 64 * (t % 4)) (t / 4))
+      × (now.at ≡ now.from + 64 * (now.i % 4)) × (now.j ≡ now.i / 4) × (now.k ≤ 64)
       × (now.m ≡ with_bits now.k (λ t. in_class now.j (get_or now.input.now (now.at + t) 0)))
       × (now.m < 2 ^ now.k);
   bits-measure = λ now. 64 - now.k;

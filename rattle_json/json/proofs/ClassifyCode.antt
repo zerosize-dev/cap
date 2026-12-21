@@ -3,7 +3,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod ClassifyCode {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.json.crate.assembly as assembly
 from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.json.specs use class_mask, classify, classify1, in_class, turn
+from Rattle.json.specs use class_mask, classify, classify1, classify4, in_class, turn
 from Rattle.json.types use classify-TABLES
 from RattleAssembly.Body use
     AreValid, Argument, Body, Implements, array, by_value, passed, shared, shared_slice, unique, unsigned
@@ -114,6 +114,9 @@ high_exact x h = beq-same _ _ (all_upto-holds 256 (λ y. beq (leb 128 y) (in_cla
 
 abbrev pub body : Body
 body = assembly.classify-classify-body {𝓁}
+
+abbrev pub body_4 : Body
+body_4 = assembly.classify-classify4-body {𝓁}
 
 abbrev pub body1 : Body
 body1 = assembly.classify-classify1-body {𝓁}
@@ -442,5 +445,151 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
           luts = (loaded are 128 ws_table refl (λ k _. mod-lt _ omega),
               loaded are 192 op_table refl (λ k _. mod-lt _ omega));
           has_input = λ j h. mod-eq_of_lt (valid.0.1 j h);
+        }))))));
+  }
+
+  -- ## `classify4`: four blocks, block b's mask j at 4 j + b.
+
+  abbrev pub arguments_4 : List Argument
+  arguments_4 = [ shared_slice (unsigned size8) input, by_value (unsigned size64) from,
+      unique (array (unsigned size64) 24) out, shared (array (unsigned size8) 320) tables ]
+
+  abbrev pub target_4 : ℕ → ℕ
+  target_4 i = class_mask input (from + 64 * (i % 4)) (i / 4)
+
+
+  -- A mask stored at `index` is the target_4 there.
+  closes_4 : (b j index value : ℕ) → b < 4 → index ≡ 4 * j + b
+      → value ≡ class_mask input (from + 64 * b) j
+      → (k : ℕ) → k < 1 → lane size64 k value ≡ target_4 (index + k)
+  closes_4 b j index value is_block at is_it k is_first =
+      let over : (index + k) % 4 ≡ b = omega in
+      let which : (index + k) / 4 ≡ j = omega in
+      let small : value < 2 ^ 64 = rw is_it (with_bits-lt 64 _) in
+      lane-first size64 k value is_first ∙ mod-eq_of_lt small ∙ is_it ∙ rw (over, which) refl
+
+  -- The masks are stored by columns, block b's mask j at 4 j + b: those of the blocks before b are
+  -- in place, and the first j of block b.
+  abbrev Which_4 : (b j i : ℕ) → Type 0
+  Which_4 b j i = (i % 4 < b) ⊎ ((i % 4 ≡ b) × (i / 4 < j))
+
+  record Cols_4 (b j : ℕ) (elements : ℕ → ℕ) : Type 0 where
+    done : (i : ℕ) → i < 24 → Which_4 b j i → elements i ≡ target_4 i
+
+  narrow_4 : {b j i : ℕ} → Which_4 b (j + 1) i → (i ≡ 4 * j + b → ⊥) → Which_4 b j i
+  narrow_4 (inl l) _ = inl l
+  narrow_4 (inr (e, l)) ne = inr (e, omega)
+
+  put_4 : {b j index value : ℕ} {elements : ℕ → ℕ} → Cols_4 b j elements → index ≡ 4 * j + b
+      → ((k : ℕ) → k < 1 → lane size64 k value ≡ target_4 (index + k))
+      → (i : ℕ) → i < 24 → Which_4 b (j + 1) i → (e : Bool) → eqb i index ≡ e
+      → stored size64 index 1 value elements i ≡ target_4 i
+  unfolding stored
+  put_4 cols at lanes i h which true e = grind_qf (lanes 0 omega)
+  put_4 cols at lanes i h which false e = grind_qf (cols.done i h (narrow_4 which λ x. absurd (grind (x, at, e))))
+
+  writes_4 : {b j index value : ℕ} {elements : ℕ → ℕ} → Cols_4 b j elements → index ≡ 4 * j + b
+      → ((k : ℕ) → k < 1 → lane size64 k value ≡ target_4 (index + k))
+      → Cols_4 b (j + 1) (stored size64 index 1 value elements)
+  writes_4 {index = index} cols at lanes = record { done = λ i h which. put_4 cols at lanes i h which (eqb i index) refl }
+
+  wider_4 : {b i : ℕ} → i < 24 → Which_4 (b + 1) 0 i → Which_4 b 6 i
+  wider_4 {b} {i} h (inl l) = elim (eq-zero-or-pos (b - i % 4)) [ inl z ↦ inr (omega, omega) | inr p ↦ inl omega ]
+  wider_4 h (inr (_, l)) = absurd omega
+
+  turned_4 : {b : ℕ} {elements : ℕ → ℕ} → Cols_4 b 6 elements → Cols_4 (b + 1) 0 elements
+  turned_4 cols = record { done = λ i h which. cols.done i h (wider_4 h which) }
+
+  none_yet_4 : {i : ℕ} → Which_4 0 0 i → ⊥
+  none_yet_4 (inl l) = absurd omega
+  none_yet_4 (inr (_, l)) = absurd omega
+
+  started_4 : {elements : ℕ → ℕ} → Cols_4 0 0 elements
+  started_4 = record { done = λ i h which. absurd (none_yet_4 which) }
+
+  record Progress_4 (entry : Entry) (b : ℕ) (s : Registers) (c : Contents) : Type 0 where
+    kept : saved s ≡ saved (registers_at entry)
+    registers :
+        (s.general rdi ≡ entry.general rdi + from)
+        × (s.general rcx ≡ entry.general rcx)
+        × (s.general rax ≡ 64 * b)
+        × (s.general r9 ≡ b)
+    constants : Spread (s.vector 16) 92 × Spread (s.vector 17) 34 × Spread (s.vector 24) 32
+    luts : Table (s.vector 18) ws_table × Table (s.vector 19) op_table
+    has_input : (j : ℕ) → j < length input → c 0 j % 256 ≡ get_or input j 0
+    filled : Cols_4 b 0 (c 1)
+
+  by_blocks_4 : (entry : Entry)
+      → (from + 256 ≤ length input)
+        × entry.general rdi + length input < 2 ^ 64
+        × entry.general rcx + 8 * 24 < 2 ^ 64
+      → (left b : ℕ) (s : Registers) (c : Contents) → (b + left ≡ 4) × (b < 4)
+      → Progress_4 entry b s c
+      → From (job body_4.code (passed arguments_4 (classify4 input from, tt)) none entry) turn s c
+  by_blocks_4 entry bounds zero b s c count now = absurd omega
+  by_blocks_4 entry bounds (suc left) b s c count now =
+      let registers = now.registers in
+      let bytes : Bytes (joined size8 64 λ k. c 0 (from + 64 * b + k)) (from + 64 * b) =
+        λ k h. lane-joined size8 k 64 _ h ∙ now.has_input _ omega in
+      let (q16, q17, q24) = now.constants in
+      let (t18, t19) = now.luts in
+      let f0 = writes_4 now.filled omega (closes_4 b 0 b _ omega omega (class0 bytes q16)) in
+      let f1 = writes_4 f0 omega (closes_4 b 1 (4 + b) _ omega omega (class1 bytes q17)) in
+      let f2 = writes_4 f1 omega
+        (closes_4 b 2 (8 + b) _ omega omega (looked bytes t19 2 op_exact)) in
+      let f3 = writes_4 f2 omega
+        (closes_4 b 3 (12 + b) _ omega omega (looked bytes t18 3 ws_exact)) in
+      let f4 = writes_4 f3 omega (closes_4 b 4 (16 + b) _ omega omega (class4 bytes q24)) in
+      let f5 = writes_4 f4 omega (closes_4 b 5 (20 + b) _ omega omega (class5 bytes)) in
+      let filled = turned_4 f5 in
+      run (
+        within 0 (from + 64 * b) omega (
+          within 1 b omega (
+            within 1 (4 + b) omega (
+              within 1 (8 + b) omega (
+                within 1 (12 + b) omega (
+                  within 1 (16 + b) omega (
+                    within 1 (20 + b) omega
+                      (λ has_more. by_blocks_4 entry bounds left (b + 1) _ _ grind_qf (record {
+                        kept = now.kept;
+                        registers = omega;
+                        constants = now.constants;
+                        luts = now.luts;
+                        has_input = now.has_input;
+                        filled = filled;
+                      }),
+                        λ is_done. (now.kept, tt,
+                          (λ j h. filled.done j h (inl grind_qf) ∙ sym (get_or-tabulated 24 target_4 j h), tt))))))))))
+
+  pub implements_4 :
+      (from + 256 ≤ length input) × (tables ≡ classify-TABLES)
+      → AreValid arguments_4
+      → Implements body_4 arguments_4 none λ _ left. left.0 ≡ classify4 input from
+  unfolding all_upto
+  implements_4 inside valid = record {
+    result = tt;
+    left = (classify4 input from, tt);
+    is_valid =
+        (tt, ((length-tabulated _ _, λ i h. rw (get_or-tabulated 24 target_4 i h) (with_bits-lt 64 _)), tt));
+    is_allowed = refl;
+    is_only = λ _ _ _ alike. (refl, λ i. (alike i, tt));
+    computes = begin omega λ entry known.
+        let passes = known.passes in
+        let size = inside.0 in
+        let are = inside.1 in
+        within 2 0 omega (
+          within 2 64 omega (
+            within 2 128 omega (
+              within 2 192 omega (
+                within 2 256 omega (
+        by_blocks_4 entry omega 4 0 _ _ omega (record {
+          kept = refl;
+          registers = omega;
+          constants = (loaded are 0 (λ _. 92) refl (λ _ _. omega), loaded are 64 (λ _. 34) refl (λ _ _. omega),
+              loaded are 256 (λ _. 32) refl (λ _ _. omega));
+          luts = (loaded are 128 ws_table refl (λ k _. mod-lt _ omega),
+              loaded are 192 op_table refl (λ k _. mod-lt _ omega));
+          has_input = λ j h. mod-eq_of_lt (valid.0.1 j h);
+          filled = started_4;
         }))))));
   }
