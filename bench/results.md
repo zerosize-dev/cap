@@ -1,17 +1,17 @@
 | Dataset | Parser | GB/s | TSC cycles/byte | vs simd-json tape | vs simd-json DOM |
 |---|---|---:|---:|---:|---:|
-| twitter.json | simd-json DOM | 0.692 | 3.32 | -64.6% | +0.0% |
-| twitter.json | simd-json tape | 1.955 | 1.18 | +0.0% | +182.5% |
-| twitter.json | Rattle tape | 2.390 | 0.96 | +22.3% | +245.4% |
-| canada.json | simd-json DOM | 0.313 | 7.35 | -61.6% | +0.0% |
-| canada.json | simd-json tape | 0.816 | 2.82 | +0.0% | +160.7% |
-| canada.json | Rattle tape | 0.821 | 2.80 | +0.6% | +162.3% |
-| citm_catalog.json | simd-json DOM | 0.569 | 4.04 | -76.2% | +0.0% |
-| citm_catalog.json | simd-json tape | 2.393 | 0.96 | +0.0% | +320.6% |
-| citm_catalog.json | Rattle tape | 2.459 | 0.94 | +2.8% | +332.2% |
-| logs.ndjson (100 MB) | simd-json DOM | 0.449 | 5.12 | -46.3% | +0.0% |
-| logs.ndjson (100 MB) | simd-json tape | 0.836 | 2.75 | +0.0% | +86.2% |
-| logs.ndjson (100 MB) | Rattle tape | 0.898 | 2.56 | +7.4% | +100.0% |
-| logs.ndjson (100 MB) | Rattle tape + schema | 1.455 | 1.58 | +74.0% | +224.1% |
+| twitter.json | simd-json DOM | 0.682 | 3.37 | -48.5% | +0.0% |
+| twitter.json | simd-json tape | 1.325 | 1.74 | +0.0% | +94.3% |
+| twitter.json | Rattle tape | 1.397 | 1.65 | +5.4% | +104.8% |
+| canada.json | simd-json DOM | 0.298 | 7.72 | -58.0% | +0.0% |
+| canada.json | simd-json tape | 0.709 | 3.24 | +0.0% | +137.9% |
+| canada.json | Rattle tape | 0.814 | 2.83 | +14.8% | +173.2% |
+| citm_catalog.json | simd-json DOM | 0.626 | 3.67 | -68.6% | +0.0% |
+| citm_catalog.json | simd-json tape | 1.991 | 1.16 | +0.0% | +218.1% |
+| citm_catalog.json | Rattle tape | 2.257 | 1.02 | +13.4% | +260.5% |
+| logs.ndjson (100 MB) | simd-json DOM | 0.368 | 6.25 | -52.1% | +0.0% |
+| logs.ndjson (100 MB) | simd-json tape | 0.769 | 2.99 | +0.0% | +109.0% |
+| logs.ndjson (100 MB) | Rattle tape | 0.878 | 2.62 | +14.2% | +138.6% |
+| logs.ndjson (100 MB) | Rattle tape + schema | 1.621 | 1.42 | +110.8% | +340.5% |
 
-TSC rate: 2.299 GHz
+TSC rate: 2.300 GHz

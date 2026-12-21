@@ -5,50 +5,55 @@
 All Rattle numbers come from the **proved** build. Rattle runs `asm fn` machine code only when its proof
 checks, so the two AVX-512 kernels measured here (`classify` and `flatten16`) are the verified ones.
 
-Median of 11 rounds, simd-json tape and Rattle taking turns (`bench/interleave.py`; the schema row from
-9 rounds the same way). Cycles are TSC cycles (2.30 GHz) per input byte.
+Median of 15 rounds, simd-json tape and Rattle taking turns (`bench/interleave.py`; the schema row from
+9 rounds the same way). The last column also gives the change by each side's best round. Cycles are TSC
+cycles (2.30 GHz) per input byte, from the medians.
 
-| Dataset | simd-json tape | **Rattle tape** | cycles/byte (simd-json / Rattle) | Rattle vs simd-json tape |
+| Dataset | simd-json tape | **Rattle tape** | cycles/byte (simd-json / Rattle) | Rattle vs simd-json tape (median / best) |
 |---|---:|---:|---:|---:|
-| twitter.json (631 KB) | 2.267 GB/s | **2.466 GB/s** | 1.01 / 0.93 | **+8.8%** |
-| canada.json (2.25 MB) | 0.843 GB/s | 0.817 GB/s | 2.73 / 2.82 | −3.1% |
-| citm_catalog.json (1.73 MB) | 2.281 GB/s | **2.413 GB/s** | 1.01 / 0.95 | **+5.8%** |
-| logs.ndjson (100 MB), schema fast path | 0.892 GB/s | **1.524 GB/s** | 2.58 / 1.51 | **+70.9%** |
-| logs.ndjson (100 MB), general parser | 0.871 GB/s | 0.867 GB/s | 2.64 / 2.65 | −0.5% |
+| twitter.json (631 KB) | 1.762 GB/s | **1.897 GB/s** | 1.31 / 1.21 | **+7.7%** / +7.8% |
+| canada.json (2.25 MB) | 0.705 GB/s | **0.825 GB/s** | 3.26 / 2.79 | **+17.0%** / +15.5% |
+| citm_catalog.json (1.73 MB) | 2.010 GB/s | **2.301 GB/s** | 1.14 / 1.00 | **+14.5%** / +14.4% |
+| logs.ndjson (100 MB), general parser | 0.751 GB/s | **0.830 GB/s** | 3.06 / 2.77 | **+10.5%** / +13.9% |
+| logs.ndjson (100 MB), schema fast path | 0.746 GB/s | **1.565 GB/s** | 3.08 / 1.47 | **+109.8%** / +105.9% |
 
-Rattle is ahead of simd-json's tape API on 3 of the 4 datasets: twitter, citm_catalog, and NDJSON with
-the schema fast path. It is behind on canada.json, which is almost all floats. Rattle is ahead of
-simd-json's DOM API on all four (full table below).
+Rattle is ahead of simd-json's tape API on all four datasets, including NDJSON through the general
+parser, and canada.json, which is almost all floats. It is ahead of simd-json's DOM API on all four by
+2–4× (full table below).
 
 Notes on the table:
 
-- **The NDJSON win depends on the schema fast path.** The schema is specific to these logs. Through the
-  general parser, Rattle and simd-json are level on NDJSON.
+- **These figures come from a slower day than the earlier ones.** On this host both parsers ran
+  about 15% below the speeds in earlier versions of this file (simd-json canada 0.705 GB/s here, 0.843
+  then). Taking turns makes the ratio fair; compare ratios across days, not absolute speeds.
+- **The schema fast path is specific to these logs.** It doubles NDJSON speed. The general-parser row
+  shows the gain without it.
 - **The host is noisy.** The VM sometimes slows down for tens of seconds, which can cost a parser a
   third of its speed for a round. Taking turns spreads those spells over both parsers. A run of
   `bench/run_bench.py`, which runs each parser's rounds back to back, can put a whole spell on one side.
 
 ## Full table
 
-From `bench/run_bench.py --rounds 7` (`bench/results.md`, `bench/results.json`). This includes the DOM
-API. Each parser's rounds ran back to back, and a slow spell of the host fell on simd-json's twitter
-tape rounds (1.36–2.25 GB/s), so use the table above to compare the tape APIs.
+From `bench/run_bench.py --rounds 7` (`bench/results.md`, `bench/results.json`), on the same day as the
+table above. This includes the DOM API. Each parser's rounds ran back to back, and a slow spell of the
+host fell on both parsers' twitter rounds (Rattle 1.26–2.01 GB/s), so use the table above to compare the
+tape APIs.
 
 | Dataset | Parser | GB/s | TSC cycles/byte | vs simd-json tape | vs simd-json DOM |
 |---|---|---:|---:|---:|---:|
-| twitter.json | simd-json DOM | 0.692 | 3.32 | -64.6% | +0.0% |
-| twitter.json | simd-json tape | 1.955 | 1.18 | +0.0% | +182.5% |
-| twitter.json | Rattle tape | 2.390 | 0.96 | +22.3% | +245.4% |
-| canada.json | simd-json DOM | 0.313 | 7.35 | -61.6% | +0.0% |
-| canada.json | simd-json tape | 0.816 | 2.82 | +0.0% | +160.7% |
-| canada.json | Rattle tape | 0.821 | 2.80 | +0.6% | +162.3% |
-| citm_catalog.json | simd-json DOM | 0.569 | 4.04 | -76.2% | +0.0% |
-| citm_catalog.json | simd-json tape | 2.393 | 0.96 | +0.0% | +320.6% |
-| citm_catalog.json | Rattle tape | 2.459 | 0.94 | +2.8% | +332.2% |
-| logs.ndjson (100 MB) | simd-json DOM | 0.449 | 5.12 | -46.3% | +0.0% |
-| logs.ndjson (100 MB) | simd-json tape | 0.836 | 2.75 | +0.0% | +86.2% |
-| logs.ndjson (100 MB) | Rattle tape | 0.898 | 2.56 | +7.4% | +100.0% |
-| logs.ndjson (100 MB) | Rattle tape + schema | 1.455 | 1.58 | +74.0% | +224.1% |
+| twitter.json | simd-json DOM | 0.682 | 3.37 | -48.5% | +0.0% |
+| twitter.json | simd-json tape | 1.325 | 1.74 | +0.0% | +94.3% |
+| twitter.json | Rattle tape | 1.397 | 1.65 | +5.4% | +104.8% |
+| canada.json | simd-json DOM | 0.298 | 7.72 | -58.0% | +0.0% |
+| canada.json | simd-json tape | 0.709 | 3.24 | +0.0% | +137.9% |
+| canada.json | Rattle tape | 0.814 | 2.83 | +14.8% | +173.2% |
+| citm_catalog.json | simd-json DOM | 0.626 | 3.67 | -68.6% | +0.0% |
+| citm_catalog.json | simd-json tape | 1.991 | 1.16 | +0.0% | +218.1% |
+| citm_catalog.json | Rattle tape | 2.257 | 1.02 | +13.4% | +260.5% |
+| logs.ndjson (100 MB) | simd-json DOM | 0.368 | 6.25 | -52.1% | +0.0% |
+| logs.ndjson (100 MB) | simd-json tape | 0.769 | 2.99 | +0.0% | +109.0% |
+| logs.ndjson (100 MB) | Rattle tape | 0.878 | 2.62 | +14.2% | +138.6% |
+| logs.ndjson (100 MB) | Rattle tape + schema | 1.621 | 1.42 | +110.8% | +340.5% |
 
 ## Stage 1 alone
 
@@ -118,24 +123,31 @@ Full parse, GB/s, measured on the same machine as each change landed:
 | Unescape 64 bytes a step with a vector compare | 2.33 | 0.83 | 2.67 |
 | AVX-512 `flatten16` kernel, proved (A/B on a slower day: 2.36 / 0.79 / 2.34 before) | 2.47 | 0.82 | 2.37 |
 
-Two later steps landed on a throttled day, when absolute speeds were 20–45% below the figures above, so
-they are given as gains in interleaved same-day A/B runs (best of 21–25 rounds each side) instead:
+The later steps landed on slower days, when absolute speeds were 15–45% below the figures above. They
+are given as gains in interleaved same-day A/B runs against the build before each step (best of 21–25
+rounds each side):
 
 | Step | twitter | canada | citm |
 |---|---:|---:|---:|
 | Test the byte after an atom with a 128-bit mask (`ends_atom`) | +0.6 to +2.6% | +2.5% | +0.7 to +2.4% |
 | Number parser returns the tape tag and bits, not an enum | +1.0% | +2.4 to +8.6% | +2.5% |
+| Eisel-Lemire specialised for numbers without an exponent | +0.6% | +0.7% | +0.6% |
+| Container kind kept in the stack entry, not read from the tape | +1.0% | 0% | +1.3% |
+| First integer chunk sets w without a multiply | +1.3% | +0.5% | +0.6% |
+| Digit chunks XOR '0' once: 4-op digit test, no fill or mask | +0.6% | +7.8% | +2.4% |
+| No clamp to the input's end in each digit chunk (one repair after) | −1.2% | +6.3% | 0% |
 
-On that day an interleaved run with both steps (`interleave.py`, 15 rounds, best round of each side)
-put canada.json level with simd-json's tape API (+0.3%), up from −3.1% in the table at the top.
-That table has not been rerun with these two steps: the host was too throttled for a clean run.
+Together these took canada.json from −3.1% against simd-json's tape API to +17%, and citm from +6% to
++14.5% (the table at the top). The two digit-chunk steps cut instructions from every 8-byte chunk of
+digits; canada's floats have three chunks each.
 
-Also tried that day without gain: a branchless `leading_digits` (canada −9%: the `n == 8` branch
-predicts well, since canada's fractions are 14 or 15 digits) and a loop that reads an all-number array
-without a stack entry (canada −1%).
-
-The VM's timing varies by roughly ±5% between runs. The final table comes from one interleaved run of
-all parsers, 7 rounds each.
+Also tried without gain:
+- a branchless `leading_digits` (canada −9%: the `n == 8` branch predicts well, since canada's
+  fractions are 14 or 15 digits);
+- a loop that reads an all-number array without a stack entry (canada −1%);
+- moving the exponent and slow paths of the number parser into a separate function (it was inlined
+  back, with more stack traffic; canada −1%);
+- pushing a number's two tape words with one `extend_from_slice` (no change).
 
 ## Setup and fairness
 
@@ -145,7 +157,7 @@ all parsers, 7 rounds each.
   `.cargo/config.toml`), with `lto = "fat"` and `codegen-units = 1`, on rustc 1.97.0.
   - Tape: `fill_tape_padded` with reused `Buffers`.
   - DOM: `to_borrowed_value_with_buffers`.
-- **Rattle** at commit `3237c149`: `bazel build //cli:json_cli`, which is proved, O3 and whole-program,
+- **Rattle** at commit `a8669979`: `bazel build //cli:json_cli`, which is proved, O3 and whole-program,
   for `x86-64-v4+vbmi2+vnni+vpopcntdq`.
 - **Same work on both sides:**
   - The input is in memory.

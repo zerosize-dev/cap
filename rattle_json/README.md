@@ -102,6 +102,12 @@ python3 tests/run_suite.py rattle_json/bazel-bin/cli/json_cli --values --extra b
 FUZZ_PAD=3000 python3 tests/fuzz_vs_python.py rattle_json/bazel-bin/cli/json_cli 3000 1
 ```
 
+```bash
+python3 tests/pad_digits.py rattle_json/bazel-bin/cli/json_cli
+```
+
+The last checks numbers that end at the very end of the input, with digits in the padding after it.
+
 (from the repository root, after `git submodule update --init`).
 
 ## Benchmarks
