@@ -6,7 +6,8 @@ import json, os, statistics, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.join(HERE, "simdjson-baseline/target/release/simdjson-baseline")
 DATA = [("twitter.json", "data/twitter.json", False, 200), ("canada.json", "data/canada.json", False, 60),
-        ("citm_catalog.json", "data/citm_catalog.json", False, 80), ("logs.ndjson", "data/logs.ndjson", True, 2)]
+        ("citm_catalog.json", "data/citm_catalog.json", False, 80), ("logs.ndjson", "data/logs.ndjson", True, 2),
+        ("logs.ndjson, schema", "data/logs.ndjson", True, 2)]
 
 def run(cmd, core):
     out = subprocess.run(["taskset", "-c", core] + cmd, capture_output=True, text=True, check=True, cwd=HERE).stdout
@@ -23,7 +24,8 @@ def main():
         simd, ours = [], []
         for _ in range(rounds):
             simd.append(run([BASE, "tape", path, "--iters", str(iters)] + extra, core))
-            ours.append(run([rattle, "bench", path, str(iters)] + extra, core))
+            schema = ["--schema"] if name.endswith("schema") else []
+            ours.append(run([rattle, "bench", path, str(iters)] + extra + schema, core))
         a, b = statistics.median(simd), statistics.median(ours)
         x, y = max(simd), max(ours)
         # Each round's two runs are back to back: the median of their ratios resists slow and fast spells.
