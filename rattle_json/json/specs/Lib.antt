@@ -28,6 +28,23 @@ class_mask input at j = with_bits 64 λ k. in_class j (get_or input (at + k) 0)
 abbrev pub classify : (input : List ℕ) (from : ℕ) → List ℕ
 classify input from = tabulated 96 λ i. class_mask input (from + 64 * (i / 6)) (i % 6)
 
+-- UTF-8 classes. 0: a byte of 0xC0 or more. 1: 0xC2 or more. 2: 0xE0 or more. 3: 0xF0 or more.
+-- 4: 0xF5 or more. 5: a lead whose next byte has a narrower range, E0, ED, F0 or F4.
+abbrev pub utf8_class : ℕ → ℕ → Bool
+utf8_class zero b = not (ltb b 192)
+utf8_class (suc zero) b = not (ltb b 194)
+utf8_class (suc (suc zero)) b = not (ltb b 224)
+utf8_class (suc (suc (suc zero))) b = not (ltb b 240)
+utf8_class (suc (suc (suc (suc zero)))) b = not (ltb b 245)
+utf8_class _ b = (eqb b 224 || eqb b 237) || (eqb b 240 || eqb b 244)
+
+abbrev pub utf8_mask : (input : List ℕ) (at j : ℕ) → ℕ
+utf8_mask input at j = with_bits 64 λ k. utf8_class j (get_or input (at + k) 0)
+
+-- Sixteen blocks from `from`, six UTF-8 masks each, block by block.
+abbrev pub utf8_classify : (input : List ℕ) (from : ℕ) → List ℕ
+utf8_classify input from = tabulated 96 λ i. utf8_mask input (from + 64 * (i / 6)) (i % 6)
+
 -- The label of the kernel's loop.
 abbrev pub turn : ℕ
 turn = 0

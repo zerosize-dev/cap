@@ -1,0 +1,238 @@
+-- `classify_utf8`'s machine code computes `specs.utf8_classify`.
+from RattleGenerated.Prelude use ThisTarget
+mod Utf8Code {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.json.crate.assembly as assembly
+from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.json.specs use turn, utf8_class, utf8_classify, utf8_mask
+from RattleAssembly.Body use
+    AreValid, Argument, Body, Implements, array, by_value, passed, shared_slice, unique, unsigned
+from RattleAssembly.Calls use Entry, registers_at, saved
+from RattleAssembly.Proofs.Bits use with_bits-cong
+from RattleAssembly.Proofs.Filling use IsFilled, fills, get_or-tabulated, length-tabulated, unfilled
+from RattleAssembly.Proofs.Lanes use lane-first, lane-joined, lane-lt
+from RattleAssembly.Proofs.Masks use has_bit-with_bits, with_bits-lt
+from RattleAssembly.Proofs.Running use Contents, From, begin, job, run, within
+from RattleAssembly.State use Registers, joined, lane, r9, rax, rcx, rdi, size64, size8
+from RattleAssembly.Vector use with_bits
+from RattleAssembly.Wide use before, has_bit, is_in_order, not_before, same
+from native.Bits use eq_of_test_bit-eq, test_bit, test_bit-bit_or, test_bit_def, test_bit_of_lt-two-pow
+from native.Bool use eqb, leb, ltb
+from native.List use get_or, length
+from native.Nat use eq-zero-or-pos, mod-eq_of_lt
+from std.Bool use Bool, beq, cond, false, false≢true, not, true, ◌||◌
+from std.List use List, [], ◌∷◌
+from std.Logic use inl, inr
+from std.Option use none
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- Bit i of a mask of n bits.
+test_bit-with_bits-below :
+    (n : ℕ) (f : ℕ → Bool) (i : ℕ) → i < n → test_bit (with_bits n f) i ≡ f i
+test_bit-with_bits-below n f i is_in = test_bit_def _ _ ∙ has_bit-with_bits n f i is_in
+
+test_bit-with_bits-above :
+    (n : ℕ) (f : ℕ → Bool) (i : ℕ) → n ≤ i → test_bit (with_bits n f) i ≡ false
+test_bit-with_bits-above n f i is_past = test_bit_of_lt-two-pow n _ i (with_bits-lt n f) is_past
+
+-- `korq` of two masks is the mask of either.
+pub with_bits-bit_or : (n : ℕ) (f g : ℕ → Bool)
+    → bit_or (with_bits n f) (with_bits n g) ≡ with_bits n λ k. f k || g k
+with_bits-bit_or n f g = eq_of_test_bit-eq _ _ λ i.
+    test_bit-bit_or _ _ i ∙ elim (eq-zero-or-pos (n - i)) [
+      inl is_past ↦
+        rw (test_bit-with_bits-above n f i omega, test_bit-with_bits-above n g i omega,
+            test_bit-with_bits-above n (λ k. f k || g k) i omega) refl
+    | inr is_in ↦
+        rw (test_bit-with_bits-below n f i omega, test_bit-with_bits-below n g i omega,
+            test_bit-with_bits-below n (λ k. f k || g k) i omega) refl
+    ]
+
+-- A check of `p` at every number below `n`, by computation.
+unfoldable all_upto : (n : ℕ) (p : ℕ → Bool) → Bool
+all_upto zero _ = true
+all_upto (suc n) p = cond (p n) (all_upto n p) false
+
+all_upto-holds : (n : ℕ) (p : ℕ → Bool) → all_upto n p ≡ true → (x : ℕ) → x < n → p x ≡ true
+unfolding all_upto
+all_upto-holds zero p ok x below = absurd omega
+all_upto-holds (suc n) p ok x below = step (p n) refl (all_upto-holds n p)
+  where
+    step : (b : Bool) → p n ≡ b → (all_upto n p ≡ true → (y : ℕ) → y < n → p y ≡ true) → p x ≡ true
+    step true e earlier = elim (eq-zero-or-pos (n - x)) [
+        inl at_top ↦ ap p (let same_n : x ≡ n = omega in same_n) ∙ e
+      | inr lower ↦ earlier (rw e at ok) x omega
+      ]
+    step false e earlier = absurd (false≢true (rw e at ok))
+
+-- The table of special leads: E0, ED, F0 or F4 at their low six bits, else E0, built from E0 by three
+-- blends, as the code does.
+abbrev sp1 : ℕ → ℕ
+sp1 i = cond (has_bit 35184372088832 i) 237 224 % 256
+
+abbrev sp2 : ℕ → ℕ
+sp2 i = cond (has_bit 281474976710656 i) 240 (sp1 i) % 256
+
+abbrev sp_table : ℕ → ℕ
+sp_table i = cond (has_bit 4503599627370496 i) 244 (sp2 i) % 256
+
+beq-same : (a b : Bool) → beq a b ≡ true → a ≡ b
+beq-same true true _ = refl
+beq-same false false _ = refl
+beq-same true false h = absurd (false≢true h)
+beq-same false true h = absurd (false≢true h)
+
+-- A byte is a special lead exactly when its table entry equals it, checked at all 256 bytes.
+sp_exact : (x : ℕ) → x < 256 → eqb (sp_table (x % 64) % 256) x ≡ utf8_class 5 x
+unfolding all_upto
+sp_exact x h = beq-same _ _ (all_upto-holds 256 (λ y. beq (eqb (sp_table (y % 64) % 256) y) (utf8_class 5 y)) refl x h)
+
+abbrev pub body : Body
+body = assembly.classify-classify_utf8-body {𝓁}
+
+-- All 64 bytes of a vector are n.
+abbrev Spread : (v n : ℕ) → Type 0
+Spread v n = (k : ℕ) → k < 64 → lane size8 k v ≡ n
+
+mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) where
+  abbrev pub arguments : List Argument
+  arguments = [ shared_slice (unsigned size8) input, by_value (unsigned size64) from,
+      unique (array (unsigned size64) 96) out ]
+
+  abbrev pub target : ℕ → ℕ
+  target i = utf8_mask input (from + 64 * (i / 6)) (i % 6)
+
+
+  -- The vector holds the input's bytes from `at`.
+  abbrev Bytes : (V at : ℕ) → Type 0
+  Bytes V at = (k : ℕ) → k < 64 → lane size8 k V ≡ get_or input (at + k) 0
+
+  -- What `vpcmpeqb` leaves in a mask.
+  abbrev eq_mask : (V K : ℕ) → ℕ
+  eq_mask V K = with_bits 64 λ k. is_in_order same true size8 (lane size8 k V) (lane size8 k K)
+
+  tested : {V at : ℕ} → Bytes V at → (f : ℕ → Bool)
+      → with_bits 64 (λ k. f (lane size8 k V)) ≡ with_bits 64 λ k. f (get_or input (at + k) 0)
+  tested bytes f = with_bits-cong 64 _ _ λ k h. ap f (bytes k h)
+
+  -- What `vpermb` of table T by the bytes, then `vpcmpeqb` with the bytes, leaves in a mask.
+  abbrev Table : (V : ℕ) (f : ℕ → ℕ) → Type 0
+  Table V f = (k : ℕ) → k < 64 → lane size8 k V ≡ f k
+
+  looked : {V at T : ℕ} {f : ℕ → ℕ} → Bytes V at → Table T f → (j : ℕ)
+      → ((x : ℕ) → x < 256 → eqb (f (x % 64) % 256) x ≡ utf8_class j x)
+      → with_bits 64
+          (λ k. is_in_order same true size8 (lane size8 k (joined size8 64 λ i. lane size8 (lane size8 i V % 64) T))
+            (lane size8 k V))
+        ≡ utf8_mask input at j
+  looked {V} bytes table j exact =
+      with_bits-cong 64 _ _
+        (λ k h. rw (lane-joined size8 k 64 _ h, table (lane size8 k V % 64) omega)
+          (exact (lane size8 k V) (lane-lt size8 k V)))
+        ∙ tested bytes (utf8_class j)
+
+  -- `vpblendmb` by mask M of a table and a constant is a table again.
+  blended : {A B M : ℕ} (c : ℕ) (f : ℕ → ℕ) → Table A f → Spread B c
+      → Table (joined size8 64 λ i. cond (has_bit M i) (lane size8 i B) (lane size8 i A))
+          (λ i. cond (has_bit M i) c (f i) % 256)
+  blended c f table spread k h = rw (lane-joined size8 k 64 _ h, spread k h, table k h) refl
+
+  -- What `vpcmpnltub` against a spread constant leaves in a mask.
+  atleast : {V at K : ℕ} (c j : ℕ) → Bytes V at → Spread K c
+      → ((x : ℕ) → not (ltb x c) ≡ utf8_class j x)
+      → with_bits 64 (λ k. is_in_order not_before false size8 (lane size8 k V) (lane size8 k K))
+        ≡ utf8_mask input at j
+  atleast c j bytes q e = with_bits-cong 64 _ _ (λ k h. rw (q k h) (e _)) ∙ tested bytes (utf8_class j)
+
+  -- A mask stored at `index` is the target there.
+  closes : (b j index value : ℕ) → j < 6 → index ≡ 6 * b + j
+      → value ≡ utf8_mask input (from + 64 * b) j
+      → (k : ℕ) → k < 1 → lane size64 k value ≡ target (index + k)
+  closes b j index value is_class at is_it k is_first =
+      let over : (index + k) / 6 ≡ b = omega in
+      let which : (index + k) % 6 ≡ j = omega in
+      let small : value < 2 ^ 64 = rw is_it (with_bits-lt 64 _) in
+      lane-first size64 k value is_first ∙ mod-eq_of_lt small ∙ is_it ∙ rw (over, which) refl
+
+  recount : {n m : ℕ} {e : ℕ → ℕ} → n ≡ m
+      → IsFilled n (λ j. get_or out j 0) target e → IsFilled m (λ j. get_or out j 0) target e
+  recount moved filled = record {
+    below = λ i h. filled.below i omega;
+    above = λ i h. filled.above i omega;
+  }
+
+  record Progress (entry : Entry) (b : ℕ) (s : Registers) (c : Contents) : Type 0 where
+    kept : saved s ≡ saved (registers_at entry)
+    registers :
+        (s.general rdi ≡ entry.general rdi + from)
+        × (s.general rcx ≡ entry.general rcx)
+        × (s.general rax ≡ 64 * b)
+        × (s.general r9 ≡ 6 * b)
+    constants :
+        Spread (s.vector 16) 192 × Spread (s.vector 17) 194 × Spread (s.vector 18) 224
+        × Spread (s.vector 19) 240 × Spread (s.vector 20) 245
+    table : Table (s.vector 21) sp_table
+    has_input : (j : ℕ) → j < length input → c 0 j % 256 ≡ get_or input j 0
+    filled : IsFilled (6 * b) (λ j. get_or out j 0) target (c 1)
+
+  by_blocks : (entry : Entry)
+      → (from + 1024 ≤ length input)
+        × entry.general rdi + length input < 2 ^ 64
+        × entry.general rcx + 8 * 96 < 2 ^ 64
+      → (left b : ℕ) (s : Registers) (c : Contents) → (b + left ≡ 16) × (b < 16)
+      → Progress entry b s c
+      → From (job body.code (passed arguments (utf8_classify input from, tt)) none entry) turn s c
+  by_blocks entry bounds zero b s c count now = absurd omega
+  by_blocks entry bounds (suc left) b s c count now =
+      let registers = now.registers in
+      let bytes : Bytes (joined size8 64 λ k. c 0 (from + 64 * b + k)) (from + 64 * b) =
+        λ k h. lane-joined size8 k 64 _ h ∙ now.has_input _ omega in
+      let (q16, q17, q18, q19, q20) = now.constants in
+      let f0 = fills now.filled (closes b 0 (6 * b) _ omega omega (atleast 192 0 bytes q16 λ _. refl)) in
+      let f1 = fills (recount {m = 6 * b + 1} omega f0) (closes b 1 _ _ omega omega (atleast 194 1 bytes q17 λ _. refl)) in
+      let f2 = fills (recount {m = 6 * b + 2} omega f1) (closes b 2 _ _ omega omega (atleast 224 2 bytes q18 λ _. refl)) in
+      let f3 = fills (recount {m = 6 * b + 3} omega f2) (closes b 3 _ _ omega omega (atleast 240 3 bytes q19 λ _. refl)) in
+      let f4 = fills (recount {m = 6 * b + 4} omega f3) (closes b 4 _ _ omega omega (atleast 245 4 bytes q20 λ _. refl)) in
+      let f5 = fills (recount {m = 6 * b + 5} omega f4)
+        (closes b 5 _ _ omega omega (looked bytes now.table 5 sp_exact)) in
+      let filled = recount {m = 6 * (b + 1)} omega f5 in
+      run (
+        within 0 (from + 64 * b) omega (
+          within 1 (6 * b) omega (
+            within 1 (6 * b + 1) omega (
+              within 1 (6 * b + 2) omega (
+                within 1 (6 * b + 3) omega (
+                  within 1 (6 * b + 4) omega (
+                    within 1 (6 * b + 5) omega
+                      (λ has_more. by_blocks entry bounds left (b + 1) _ _ grind_qf (record {
+                        kept = now.kept;
+                        registers = omega;
+                        constants = now.constants;
+                        table = now.table;
+                        has_input = now.has_input;
+                        filled = filled;
+                      }),
+                        λ is_done. (now.kept, tt,
+                          (λ j h. filled.below j grind_qf ∙ sym (get_or-tabulated 96 target j h), tt))))))))))
+
+  pub implements :
+      from + 1024 ≤ length input
+      → AreValid arguments
+      → Implements body arguments none λ _ left. left.0 ≡ utf8_classify input from
+  implements inside valid = record {
+    result = tt;
+    left = (utf8_classify input from, tt);
+    is_valid =
+        (tt, ((length-tabulated _ _, λ i h. rw (get_or-tabulated 96 target i h) (with_bits-lt 64 _)), tt));
+    is_allowed = refl;
+    is_only = λ _ _ _ alike. (refl, λ i. (alike i, tt));
+    computes = begin omega λ entry known.
+        let passes = known.passes in
+        by_blocks entry omega 16 0 _ _ omega (record {
+          kept = refl;
+          registers = omega;
+          constants = ((λ k h. simp lane-joined omega), (λ k h. simp lane-joined omega), (λ k h. simp lane-joined omega), (λ k h. simp lane-joined omega), (λ k h. simp lane-joined omega));
+          table = blended 244 sp2 (blended 240 sp1 (blended 237 (λ _. 224) (λ k h. simp lane-joined omega) (λ k h. simp lane-joined omega)) (λ k h. simp lane-joined omega)) (λ k h. simp lane-joined omega);
+          has_input = λ j h. mod-eq_of_lt (valid.0.1 j h);
+          filled = unfilled;
+        });
+  }
