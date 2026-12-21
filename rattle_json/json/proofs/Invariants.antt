@@ -2,7 +2,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 
 from Rattle.json.crate.given use
-    stage1-flatten-given, stage1-index-given, number-mul_add-given, number-mul_pow5-given, number-cmp-given,
+    stage1-flatten-given, stage1-index-given, stage1-utf8_half-given, number-mul_add-given, number-mul_pow5-given, number-cmp-given,
     number-shl-given, number-slow_path-given, number-parse-given, number-fold-given, number-float-given, unescape-given,
     schema-scan_string-given, stage2-given, classify-classify-given, classify-classify1-given, classify-classify4-given, classify-classify_utf8-given, classify-index8-given, classify-index8p-given, classify-utf8_8-given, schema-impl-Parser-parse_fields-given,
     positions-flatten16-given, positions-flatten4-given
@@ -63,11 +63,12 @@ stage1-index = record {
       × (now.full ≤ now.len) × (now.pos % 64 ≡ 0) × (now.full % 64 ≡ 0) × (now.count ≤ now.start)
       × (length now.idx.old ≡ length now.args.idx.old) × (length now.escapes.old ≡ length now.args.escapes.old);
   utf8_halves-measure = λ now. 16 - now.u;
-  utf8 = λ now. (now.u ≤ now.k) × (now.k ≤ now.u + 8) × (now.u + 8 ≤ 16) × (now.pos ≡ now.start + 1024)
-      × (now.pos ≤ now.full)
-      × (now.full ≤ now.len) × (now.pos % 64 ≡ 0) × (now.full % 64 ≡ 0) × (now.count ≤ now.start)
-      × (length now.idx.old ≡ length now.args.idx.old) × (length now.escapes.old ≡ length now.args.escapes.old);
-  utf8-measure = λ now. now.u + 8 - now.k;
+}
+
+abbrev pub stage1-utf8_half {𝓁} : stage1-utf8_half-given {𝓁, _}
+stage1-utf8_half = record {
+  blocks = λ now. (now.k ≤ 8) × (now.u ≤ 8) × (now.at + 512 ≤ length now.input.now);
+  blocks-measure = λ now. 8 - now.k;
 }
 
 abbrev pub number-mul_add {𝓁} : number-mul_add-given {𝓁, _}
