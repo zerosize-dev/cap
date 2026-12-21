@@ -252,25 +252,38 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
         // Eight blocks at a time, one a lane; a block's carries come from the lane before, by bit masks.
         let mut h = 0;
         'halves: while h < 16 {
-            // The eight blocks' marks, carries and flags, by the proved AVX-512 kernel: bit 0 of r is the
-            // in-string carry out, bit 1 the scalar carry out, bits 8, 16 and 24 on the blocks with a
-            // backslash, a byte of 0x80 or more, or a control character in a string.
-            let r = crate::classify::index8(&masks, h, (c.prev_in_string & 1) | (c.prev_scalar << 1), &mut marks);
+            // The eight blocks' marks, carries and flags, by the proved AVX-512 kernel that takes no
+            // backslash to escape anything: bit 0 of r is the in-string carry out, bit 1 the scalar carry
+            // out, bits 8, 16 and 24 on the blocks with a backslash, a byte of 0x80 or more, or a control
+            // character in a string.
+            let r = crate::classify::index8p(&masks, h, (c.prev_in_string & 1) | (c.prev_scalar << 1), &mut marks);
             any_high |= (r >> 16) & 0xFF;
-            if (((r >> 8) & 0xFF) | c.next_is_escaped | c.escape_carry) != 0 {
-                // Escapes run on from block to block: one block at a time.
-                let mut k = h;
-                'block: while k < h + 8 {
-                    let (m, e) = scalar_block(&masks, k, &mut c);
-                    marks[k] = m;
-                    escapes[start / 64 + k] = e;
-                    k += 1;
-                }
-            } else {
+            if (((r >> 8) & 0xFF) | c.next_is_escaped | c.escape_carry) == 0 {
                 c.prev_in_string = 0u64.wrapping_sub(r & 1);
                 c.prev_scalar = (r >> 1) & 1;
                 u64x8::splat(0).copy_to_slice(escapes.split_at_mut(start / 64 + h).1);
                 c.error |= (r >> 24) & 0xFF;
+            } else {
+                // Backslashes: the kernel that follows escapes, with the escaped closes. Bits 0 to 2 of e are
+                // the carries out, bit 8 + k on block h + k when it ends in a backslash.
+                let e = crate::classify::index8(&masks, h,
+                    ((c.prev_in_string & 1) | (c.prev_scalar << 1)) | (c.escape_carry << 2), &mut marks,
+                    escapes.split_at_mut(start / 64).1);
+                if (((e >> 8) & 0xFF) | c.next_is_escaped) != 0 {
+                    // An escape runs on from block to block: one block at a time.
+                    let mut k = h;
+                    'block: while k < h + 8 {
+                        let (m, x) = scalar_block(&masks, k, &mut c);
+                        marks[k] = m;
+                        escapes[start / 64 + k] = x;
+                        k += 1;
+                    }
+                } else {
+                    c.prev_in_string = 0u64.wrapping_sub(e & 1);
+                    c.prev_scalar = (e >> 1) & 1;
+                    c.escape_carry = (e >> 2) & 1;
+                    c.error |= (e >> 24) & 0xFF;
+                }
             }
             h += 8;
         }

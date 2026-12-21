@@ -4,10 +4,11 @@ mod Index8Code {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.json.crate.assembly as assembly
 from Prim.Native.Nat use bit_and, bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.json.specs use
-    breaks_or_quotes, flips, follows, follows_in, in_string, index8_out, index8_word, mark, mask_of, parity,
-    prefix_xor64, prefix_xor8, scalar_ends, scalar_starts, tops8, xor_shift
+    backslash, breaks_or_quotes, carries, closes, escaped64, flips, follows, follows_in, in_string, index8_closes,
+    index8_out, index8_word, interior, mark, mask_of, nonzero8, odd_bits, overflows, parity, prefix_xor64,
+    prefix_xor8, quotes, saturated, scalar_ends, scalar_starts, spread8, summed, tops8, xor_shift
 from RattleAssembly.Body use
-    AreValid, Argument, Body, Implements, array, by_value, passed, shared, unique, unsigned
+    AreValid, Argument, Body, Implements, array, by_value, passed, shared, unique, unique_slice, unsigned
 from RattleAssembly.Calls use Entry, registers_at, saved, word
 from RattleAssembly.Proofs.Bits use with_bits-cong
 from RattleAssembly.Proofs.Filling use get_or-tabulated, length-tabulated, tabulated
@@ -15,7 +16,7 @@ from RattleAssembly.Proofs.Lanes use lane-joined, lane-lt
 from RattleAssembly.Proofs.Running use Contents, From, begin, job, run, stored, within
 from RattleAssembly.Operands use left, right, shifted
 from RattleAssembly.State use Registers, joined, lane, rax, rcx, rdi, rdx, rsi, size64
-from RattleAssembly.Vector use with_bits, any_bits, differing_bits, mask, on_integers, only_second_bits
+from RattleAssembly.Vector use with_bits, any_bits, both_bits, difference, sum, differing_bits, mask, on_integers, only_second_bits
 from RattleAssembly.Wide use has_bit
 from native.Bits use bit_and-two-pow-sub-one, bit_and_self, bit_and-le_left, bit_and-le_right, bit_or-lt-two-pow, bit_xor-lt-two-pow
 from native.Nat use mod-eq_of_lt, mod-lt, mod-mod
@@ -135,11 +136,14 @@ ends_m E = bit_xor E 255
 abbrev follows_m : ℕ → ℕ → ℕ
 follows_m E D = bit_and (bit_or (ends_m E * 2 ^ 1 % 2 ^ 64) (bit_and (D / 2 ^ 1) 1)) 255
 
-abbrev word_m : (P E D T6 T7 T1 : ℕ) → ℕ
-word_m P E D T6 T7 T1 =
-    bit_or (bit_or (bit_or (bit_or (bit_and (bit_xor (before_m P / 2 ^ 7) (negated D)) 1)
-      (bit_and (ends_m E / 2 ^ 7) 1 * 2 ^ 1 % 2 ^ 64)) (T6 * 2 ^ 24 % 2 ^ 64)) (T7 * 2 ^ 8 % 2 ^ 64))
-      (T1 * 2 ^ 16 % 2 ^ 64)
+abbrev carries_m : (G P D : ℕ) → ℕ
+carries_m G P D = bit_xor (bit_xor (((bit_or P G + G) % 2 ^ 64 + bit_and (D / 2 ^ 2) 1) % 2 ^ 64) (bit_or P G)) G
+
+abbrev word_m : (P E D C T6 T7 T1 : ℕ) → ℕ
+word_m P E D C T6 T7 T1 =
+    bit_or (bit_or (bit_or (bit_or (bit_or (bit_and (bit_xor (before_m P / 2 ^ 7) (negated D)) 1)
+      (bit_and (ends_m E / 2 ^ 7) 1 * 2 ^ 1 % 2 ^ 64)) (bit_and (C / 2 ^ 8) 1 * 2 ^ 2 % 2 ^ 64))
+      (T6 * 2 ^ 24 % 2 ^ 64)) (T7 * 2 ^ 8 % 2 ^ 64)) (T1 * 2 ^ 16 % 2 ^ 64)
 
 -- The vectors of the code.
 abbrev xorv : ℕ → ℕ → ℕ
@@ -148,8 +152,17 @@ xorv A B = joined size64 8 λ k. on_integers differing_bits size64 (lane size64 
 abbrev orv : ℕ → ℕ → ℕ
 orv A B = joined size64 8 λ k. on_integers any_bits size64 (lane size64 k A) (lane size64 k B)
 
+abbrev andv : ℕ → ℕ → ℕ
+andv A B = joined size64 8 λ k. on_integers both_bits size64 (lane size64 k A) (lane size64 k B)
+
 abbrev andnv : ℕ → ℕ → ℕ
 andnv A B = joined size64 8 λ k. on_integers only_second_bits size64 (lane size64 k A) (lane size64 k B)
+
+abbrev addv : ℕ → ℕ → ℕ
+addv A B = joined size64 8 λ k. on_integers sum size64 (lane size64 k A) (lane size64 k B)
+
+abbrev subv : ℕ → ℕ → ℕ
+subv A B = joined size64 8 λ k. on_integers difference size64 (lane size64 k A) (lane size64 k B)
 
 abbrev shlv : ℕ → ℕ → ℕ
 shlv A c = joined size64 8 λ k. shifted left size64 (lane size64 k A) c
@@ -160,6 +173,29 @@ topv A = joined size64 8 λ k. shifted right size64 (lane size64 k A) 63
 abbrev spread : ℕ → ℕ
 spread M = joined size64 8 λ k. mask size64 (has_bit M k)
 
+has_and : {A B : ℕ} {f g : ℕ → ℕ} → Has A f → Has B g → Has (andv A B) (λ k. bit_and (f k) (g k))
+has_and a b k hk = lane-joined size64 k 8 _ hk
+    ∙ rw (a k hk, b k hk) (mod-eq_of_lt (omega (bit_and-le_left _ _, fits a k hk)))
+
+has_add : {A B : ℕ} {f g : ℕ → ℕ} → Has A f → Has B g → Has (addv A B) (λ k. (f k + g k) % 2 ^ 64)
+has_add a b k hk = lane-joined size64 k 8 _ hk ∙ rw (a k hk, b k hk) refl
+
+has_sub : {A B : ℕ} {f g : ℕ → ℕ} → Has A f → Has B g
+    → Has (subv A B) (λ k. (f k + 2 ^ 64 - g k) % 2 ^ 64)
+has_sub a b k hk = lane-joined size64 k 8 _ hk ∙ rw (a k hk, b k hk) refl
+
+-- `vpbroadcastq` of a word.
+has_const : (X : ℕ) → X < 2 ^ 64 → Has (joined size64 8 λ _. X) (λ _. X)
+has_const X small k hk = lane-joined size64 k 8 _ hk ∙ mod-eq_of_lt small
+
+has_ones : Has (spread 255) (λ _. 2 ^ 64 - 1)
+has_ones = has_eq (has_spread 255) ones
+
+-- A mask of a test of two vectors' lanes.
+masks_cong : {A B : ℕ} {f g : ℕ → ℕ} (op : ℕ → ℕ → Bool) → Has A f → Has B g
+    → with_bits 8 (λ k. op (lane size64 k A) (lane size64 k B)) ≡ with_bits 8 λ k. op (f k) (g k)
+masks_cong op a b = with_bits-cong 8 _ _ λ k hk. rw (a k hk, b k hk) refl
+
 -- Six steps of shift and XOR are the prefix XOR.
 px_is : (x : ℕ) → step (step (step (step (step (step x 1) 2) 4) 8) 16) 32 ≡ prefix_xor64 x
 unfolding prefix_xor64 xor_shift
@@ -168,13 +204,18 @@ px_is x = refl
 abbrev pub body : Body
 body = assembly.classify-index8-body {𝓁}
 
-mod _ (masks : List ℕ) (h carry : ℕ) (out : List ℕ) where
+mod _ (masks : List ℕ) (h carry : ℕ) (out eout : List ℕ) where
   abbrev pub arguments : List Argument
   arguments = [ shared (array (unsigned size64) 96) masks, by_value (unsigned size64) h,
-      by_value (unsigned size64) carry, unique (array (unsigned size64) 16) out ]
+      by_value (unsigned size64) carry, unique (array (unsigned size64) 16) out,
+      unique_slice (unsigned size64) eout ]
 
-  abbrev pub Allows : ℕ → List ℕ × Unit {0} → Type 0
-  Allows result after = record { value : after.0 ≡ index8_out masks h carry out; word : result ≡ index8_word masks h carry }
+  abbrev pub Allows : ℕ → List ℕ × (List ℕ × Unit {0}) → Type 0
+  Allows result after = record {
+    value : after.0 ≡ index8_out masks h carry out;
+    closes : after.1.0 ≡ index8_closes masks h carry eout;
+    word : result ≡ index8_word masks h carry
+  }
 
   abbrev Bounded : Type 0
   Bounded = (n : ℕ) → n < 96 → get_or masks n 0 < 2 ^ 64
@@ -185,11 +226,21 @@ mod _ (masks : List ℕ) (h carry : ℕ) (out : List ℕ) where
   has_mask bound i j at is_mask inside k hk =
       lane-joined size64 k 8 _ hk ∙ mod-eq_of_lt (bound (i + k) omega) ∙ ap (λ n. get_or masks n 0) omega
 
-  abbrev Prefix : ℕ → Type 0
-  Prefix V = Has V λ k. prefix_xor64 (mask_of masks h 1 k)
-
   abbrev Quotes : ℕ → Type 0
-  Quotes V = Has V (mask_of masks h 1)
+  Quotes V = Has V (quotes masks h carry)
+
+  abbrev Prefix : ℕ → Type 0
+  Prefix V = Has V λ k. prefix_xor64 (quotes masks h carry k)
+
+  -- The quotes that no backslash escapes.
+  abbrev esc_v : (VB VO : ℕ) → ℕ
+  esc_v VB VO = xorv (xorv (subv (orv (shlv VB 1) VO) VB) VO) VB
+
+  quotes_has : {VB VQ VO : ℕ} → Has VB (mask_of masks h 0) → Has VQ (mask_of masks h 1)
+      → Has VO (λ _. odd_bits) → Quotes (andnv (esc_v VB VO) VQ)
+  unfolding escaped64
+  quotes_has b q o =
+      has_eq (has_andn (has_xor (has_xor (has_sub (has_or (has_shl 1 b) o) b) o) b) q) λ k hk. refl
 
   parity_is : {V : ℕ} → Prefix V → tops V ≡ parity masks h carry
   unfolding parity
@@ -200,8 +251,10 @@ mod _ (masks : List ℕ) (h carry : ℕ) (out : List ℕ) where
   flips_is D dc px = rw (parity_is px, dc) refl
 
   -- zmm3 after the flip: in string.
-  in_has : {V : ℕ} (D : ℕ) → D ≡ carry → Prefix V
-      → Has (xorv V (spread (flips_m (tops V) D))) (in_string masks h carry)
+  abbrev in_v : (V D : ℕ) → ℕ
+  in_v V D = xorv V (spread (flips_m (tops V) D))
+
+  in_has : {V : ℕ} (D : ℕ) → D ≡ carry → Prefix V → Has (in_v V D) (in_string masks h carry)
   unfolding in_string
   in_has D dc px = has_eq (has_xor px (has_spread _)) λ k hk. rw (flips_is D dc px) refl
 
@@ -223,7 +276,7 @@ mod _ (masks : List ℕ) (h carry : ℕ) (out : List ℕ) where
 
   abbrev mark_v : (V0 V1 V2 V3 D : ℕ) → ℕ
   mark_v V0 V1 V2 V3 D =
-      orv (andnv (xorv (xorv V3 (spread (flips_m (tops V3) D))) V0)
+      orv (andnv (xorv (in_v V3 D) V0)
         (orv (andnv (orv (orv (shlv (andnv (all_of V0 V1 V2) ones_v) 1)
           (topv (spread (follows_m (tops (all_of V0 V1 V2)) D)))) (orv V1 V2)) ones_v) V1)) V0
 
@@ -237,24 +290,63 @@ mod _ (masks : List ℕ) (h carry : ℕ) (out : List ℕ) where
       has_eq (has_or (has_andn (has_xor (in_has D dc px) q) starts) q)
         λ k hk. rw (follows_is D dc q o w) refl
 
-  word_is : {V0 V1 V2 V3 V11 V12 V13 : ℕ} (D : ℕ) → D ≡ carry → Quotes V0 → Has V1 (mask_of masks h 2)
-      → Has V2 (mask_of masks h 3) → Prefix V3 → Has V11 (mask_of masks h 4)
-      → Has V12 (mask_of masks h 0) → Has V13 (mask_of masks h 5)
-      → word_m (tops V3) (tops (all_of V0 V1 V2)) D
-          (tested V11 (xorv V3 (spread (flips_m (tops V3) D)))) (tested V12 V12) (tested V13 V13)
+  -- The escaped closes.
+  abbrev sum_v : (VB V0 VIN : ℕ) → ℕ
+  sum_v VB V0 VIN = addv (andnv V0 VIN) (andv VB (andnv V0 VIN))
+
+  int_has : {V0 VIN : ℕ} → Quotes V0 → Has VIN (in_string masks h carry)
+      → Has (andnv V0 VIN) (interior masks h carry)
+  unfolding interior
+  int_has q inn = has_andn q inn
+
+  sum_has : {VB V0 VIN : ℕ} → Has VB (mask_of masks h 0) → Quotes V0 → Has VIN (in_string masks h carry)
+      → Has (sum_v VB V0 VIN) (summed masks h carry)
+  unfolding summed
+  sum_has b q inn = has_add (int_has q inn) (has_and b (int_has q inn))
+
+  abbrev carries_v : (VB V0 VIN D : ℕ) → ℕ
+  carries_v VB V0 VIN D =
+      carries_m (with_bits 8 λ k. ltb (lane size64 k (sum_v VB V0 VIN)) (lane size64 k (andnv V0 VIN)))
+        (with_bits 8 λ k. eqb (lane size64 k (sum_v VB V0 VIN)) (lane size64 k ones_v)) D
+
+  carries_is : {VB V0 VIN : ℕ} (D : ℕ) → D ≡ carry → Has VB (mask_of masks h 0) → Quotes V0
+      → Has VIN (in_string masks h carry) → carries_v VB V0 VIN D ≡ carries masks h carry
+  unfolding carries overflows saturated
+  carries_is D dc b q inn =
+      rw (masks_cong ltb (sum_has b q inn) (int_has q inn), masks_cong eqb (sum_has b q inn) has_ones, dc) refl
+
+  abbrev closes_v : (VB V0 VIN D : ℕ) → ℕ
+  closes_v VB V0 VIN D =
+      andnv VIN (andv (addv (sum_v VB V0 VIN) (topv (spread (carries_v VB V0 VIN D)))) V0)
+
+  closes_has : {VB V0 VIN : ℕ} (D : ℕ) → D ≡ carry → Has VB (mask_of masks h 0) → Quotes V0
+      → Has VIN (in_string masks h carry) → Has (closes_v VB V0 VIN D) (closes masks h carry)
+  unfolding closes
+  closes_has D dc b q inn =
+      has_eq (has_andn inn (has_and (has_add (sum_has b q inn) (has_top (has_spread _))) q))
+        λ k hk. rw (carries_is D dc b q inn) refl
+
+  word_is : {VB V0 V1 V2 V3 V11 V13 : ℕ} (D : ℕ) → D ≡ carry → Has VB (mask_of masks h 0) → Quotes V0
+      → Has V1 (mask_of masks h 2) → Has V2 (mask_of masks h 3) → Prefix V3 → Has V11 (mask_of masks h 4)
+      → Has V13 (mask_of masks h 5)
+      → word_m (tops V3) (tops (all_of V0 V1 V2)) D (carries_v VB V0 (in_v V3 D) D)
+          (tested V11 (in_v V3 D)) (tops VB) (tested V13 V13)
         ≡ index8_word masks h carry
   unfolding index8_word prefix_xor8 xor_shift scalar_ends
-  word_is D dc q o w px e b hi =
-      rw (tested_are e (in_has D dc px), tested_self b, tested_self hi, parity_is px, ends_is q o w, dc) refl
+  word_is D dc b q o w px e hi =
+      rw (carries_is D dc b q (in_has D dc px), tested_are e (in_has D dc px), tops_are b, tested_self hi,
+        parity_is px, ends_is q o w, dc) refl
 
-  stores : {V : ℕ} → Has V (mark masks h carry) → (e : ℕ → ℕ) → ((i : ℕ) → e i ≡ get_or out i 0)
-      → (index : ℕ) → index < 16 → stored size64 h 8 V e index ≡ get_or (index8_out masks h carry out) index 0
+  stores : {V : ℕ} (n : ℕ) (g : ℕ → ℕ) (old : List ℕ) → Has V g → (e : ℕ → ℕ) → ((i : ℕ) → e i ≡ get_or old i 0)
+      → (index : ℕ) → index < n
+      → stored size64 h 8 V e index
+        ≡ get_or (tabulated n λ i. cond (leb h i && ltb i (h + 8)) (g (i - h)) (get_or old i 0)) index 0
   unfolding stored
-  stores {V} has e same index hi =
-      go (leb h index && ltb index (h + 8)) refl ∙ sym (get_or-tabulated 16 _ index hi)
+  stores {V} n g old has e same index hi =
+      go (leb h index && ltb index (h + 8)) refl ∙ sym (get_or-tabulated n _ index hi)
     where
       go : (b : Bool) → leb h index && ltb index (h + 8) ≡ b
-          → cond b (lane size64 (index - h) V) (e index) ≡ cond b (mark masks h carry (index - h)) (get_or out index 0)
+          → cond b (lane size64 (index - h) V) (e index) ≡ cond b (g (index - h)) (get_or old index 0)
       go true t = has (index - h) (grind t)
       go false _ = same index
 
@@ -267,37 +359,52 @@ mod _ (masks : List ℕ) (h carry : ℕ) (out : List ℕ) where
   word_lt : index8_word masks h carry < 2 ^ 64
   unfolding index8_word
   word_lt = bit_or-lt-two-pow 64 _ _ (bit_or-lt-two-pow 64 _ _ (bit_or-lt-two-pow 64 _ _
-      (bit_or-lt-two-pow 64 _ _ (and_one_lt _) (sh_lt _)) (sh_lt _)) (sh_lt _)) (sh_lt _)
+      (bit_or-lt-two-pow 64 _ _ (bit_or-lt-two-pow 64 _ _ (and_one_lt _) (sh_lt (bit_and (scalar_ends masks h carry / 2 ^ 7) 1 * 2 ^ 1)))
+        (sh_lt (bit_and (carries masks h carry / 2 ^ 8) 1 * 2 ^ 2)))
+        (sh_lt (nonzero8 (λ k. bit_and (mask_of masks h 4 k) (in_string masks h carry k)) * 2 ^ 24)))
+        (sh_lt (tops8 (backslash masks h carry) * 2 ^ 8)))
+      (sh_lt (nonzero8 (λ k. mask_of masks h 5 k) * 2 ^ 16))
+
+  -- An entry of a list built by `tabulated`, its new entries below 2 ^ 64.
+  table_lt : (n : ℕ) (g : ℕ → ℕ) (old : List ℕ) → ((k : ℕ) → k < 8 → g k < 2 ^ 64)
+      → ((i : ℕ) → i < n → get_or old i 0 < 2 ^ 64) → (i : ℕ) → i < n
+      → get_or (tabulated n λ i. cond (leb h i && ltb i (h + 8)) (g (i - h)) (get_or old i 0)) i 0 < 2 ^ 64
+  table_lt n g old small before i hi = rw (get_or-tabulated n _ i hi) (go (leb h i && ltb i (h + 8)) refl)
+    where
+      go : (b : Bool) → leb h i && ltb i (h + 8) ≡ b → cond b (g (i - h)) (get_or old i 0) < 2 ^ 64
+      go true t = small (i - h) (grind t)
+      go false _ = before i hi
 
   mark_lt : Bounded → h ≤ 8 → (k : ℕ) → k < 8 → mark masks h carry k < 2 ^ 64
   unfolding mark
-  mark_lt bound inside k hk = bit_or-lt-two-pow 64 _ _ (omega (bit_and-le_left (2 ^ 64 - 1 - bit_xor (in_string masks h carry k) (mask_of masks h 1 k)) (bit_or (scalar_starts masks h carry k) (mask_of masks h 2 k)))) (bound _ omega)
+  mark_lt bound inside k hk = bit_or-lt-two-pow 64 _ _
+      (omega (bit_and-le_left (2 ^ 64 - 1 - bit_xor (in_string masks h carry k) (quotes masks h carry k))
+        (bit_or (scalar_starts masks h carry k) (mask_of masks h 2 k))))
+      (omega (bit_and-le_right (2 ^ 64 - 1 - escaped64 (mask_of masks h 0 k)) (mask_of masks h 1 k), bound (16 * 1 + h + k) omega))
 
-  out_lt : Bounded → h ≤ 8 → ((i : ℕ) → i < 16 → get_or out i 0 < 2 ^ 64)
-      → (i : ℕ) → i < 16 → get_or (index8_out masks h carry out) i 0 < 2 ^ 64
-  out_lt bound inside old i hi = rw (get_or-tabulated 16 _ i hi) (go (leb h i && ltb i (h + 8)) refl)
-    where
-      go : (b : Bool) → leb h i && ltb i (h + 8) ≡ b
-          → cond b (mark masks h carry (i - h)) (get_or out i 0) < 2 ^ 64
-      go true t = mark_lt bound inside (i - h) (grind t)
-      go false _ = old i hi
+  closes_lt : (k : ℕ) → k < 8 → closes masks h carry k < 2 ^ 64
+  unfolding closes
+  closes_lt k hk = omega (bit_and-le_left (2 ^ 64 - 1 - in_string masks h carry k)
+      (bit_and ((summed masks h carry k + spread8 (carries masks h carry) k / 2 ^ 63) % 2 ^ 64) (quotes masks h carry k)))
 
-  pub implements : h ≤ 8 → AreValid arguments → Implements body arguments (some (unsigned size64)) Allows
-  implements inside valid = record {
+  pub implements : h ≤ 8 → h + 8 ≤ length eout → AreValid arguments → Implements body arguments (some (unsigned size64)) Allows
+  implements inside room valid = record {
     result = index8_word masks h carry;
-    left = (index8_out masks h carry out, tt);
-    is_valid = (word_lt, ((length-tabulated 16 _, out_lt valid.0.1 inside valid.1.1.1.0.1), tt));
-    is_allowed = record { value = refl; word = refl };
-    is_only = λ other others _ allowed. (allowed.word, λ i. (allowed.value i, tt));
+    left = (index8_out masks h carry out, (index8_closes masks h carry eout, tt));
+    is_valid = (word_lt, ((length-tabulated 16 _, table_lt 16 _ out (mark_lt valid.0.1 inside) valid.1.1.1.0.1),
+      ((length-tabulated _ _, table_lt (length eout) _ eout closes_lt valid.1.1.1.1.0.1), tt)));
+    is_allowed = record { value = refl; closes = refl; word = refl };
+    is_only = λ other others _ allowed. (allowed.word, λ i. (allowed.value i, (allowed.closes i, tt)));
     computes = begin omega λ entry known.
         let bound : Bounded = valid.0.1 in
         let D = entry.general rdx in
         let dc : D ≡ carry = known.passes.1.1.0 in
-        let q = has_mask bound (h + 16) 1 omega omega inside in
+        let b = has_mask bound h 0 omega omega inside in
+        let qr = has_mask bound (h + 16) 1 omega omega inside in
+        let q = quotes_has b qr (has_const odd_bits omega) in
         let o = has_mask bound (h + 32) 2 omega omega inside in
         let w = has_mask bound (h + 48) 3 omega omega inside in
         let e = has_mask bound (h + 64) 4 omega omega inside in
-        let b = has_mask bound h 0 omega omega inside in
         let hi = has_mask bound (h + 80) 5 omega omega inside in
         let p1 = has_xor q (has_shl 1 q) in
         let p2 = has_xor p1 (has_shl 2 p1) in
@@ -306,8 +413,11 @@ mod _ (masks : List ℕ) (h carry : ℕ) (out : List ℕ) where
         let p5 = has_xor p4 (has_shl 16 p4) in
         let p6 = has_xor p5 (has_shl 32 p5) in
         let px : Prefix _ = has_eq p6 λ k hk. px_is _ in
-        within 0 (h + 16) omega (within 0 (h + 32) omega (within 0 (h + 48) omega (within 1 h omega
-          (within 0 (h + 64) omega (within 0 h omega (within 0 (h + 80) omega
-            (refl, word_is D dc q o w px e b hi,
-              (λ index hi'. stores (mark_has D dc q o w px) _ (λ i. refl) index hi', tt))))))));
+        let inn = in_has D dc px in
+        within 0 h omega (within 0 (h + 16) omega (within 0 (h + 32) omega (within 0 (h + 48) omega
+          (within 1 h omega (within 2 h omega (within 0 (h + 64) omega (within 0 (h + 80) omega
+            (refl, word_is D dc b q o w px e hi,
+              ((λ index hi'. stores 16 (mark masks h carry) out (mark_has D dc q o w px) _ (λ i. refl) index hi'),
+                ((λ index hi'. stores (length eout) (closes masks h carry) eout (closes_has D dc b q inn) _ (λ i. refl) index hi'),
+                  tt))))))))));
   }

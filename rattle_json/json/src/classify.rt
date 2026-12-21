@@ -7,9 +7,9 @@ ghost { from Rattle.json.specs use utf8_classify };
 ghost {
   from RattleAssembly.Mnemonics use
     add, and, cmp, eax, imm, indexed, jb, k1, k2, k3, k4, k5, k6, k7, kmovq, label, machine_code, mov, neg,
-    or, r10, r11, r8, r9, rax, rcx, rdi, rdx, ret, rsi, shl, shr, vmovdqu64, vmovdqu8, vpandnq, vpblendmb,
+    or, r10, r11, r8, r9, rax, rcx, rdi, rdx, ret, rsi, shl, shr, vmovdqu64, vmovdqu8, vpaddq, vpandnq, vpandq, vpbroadcastq, vpcmpeqq, vpcmpltuq, vpsubq, vpblendmb,
     vpbroadcastb, vpcmpeqb, vpcmpltub, vpcmpnltub, vpermb, vpmovb2m, vpmovm2q, vpmovq2m, vporq, vpsllq,
-    vpsrlq, vptestmq, vpxorq, vzeroupper, xor, zmm0, zmm1, zmm10, zmm11, zmm12, zmm13, zmm16, zmm17, zmm18,
+    vpsrlq, vptestmq, vpxorq, vzeroupper, xor, zmm0, zmm1, zmm10, zmm11, zmm12, zmm13, zmm14, zmm15, zmm16, zmm17, zmm18,
     zmm19, zmm2, zmm20, zmm21, zmm22, zmm24, zmm3, zmm4, zmm5, zmm6, zmm7, zmm8, zmm9
 };
 
@@ -275,6 +275,16 @@ pub fn prefix_xor64(x: u64) -> u64
     x ^ (x << 32)
 }
 
+/// The bytes of a block escaped by a backslash, none escaped from before: `stage1::escaped`.
+#[inline(always)]
+#[total]
+pub fn escaped64(b: u64) -> u64
+    ensures { result ≡ specs.escaped64 b }
+{
+    let even = ((b << 1) | 0xAAAA_AAAA_AAAA_AAAAu64).wrapping_sub(b);
+    (even ^ 0xAAAA_AAAA_AAAA_AAAAu64) ^ b
+}
+
 /// The same three steps, for masks of eight bits.
 #[inline(always)]
 #[total]
@@ -286,16 +296,240 @@ fn prefix_xor8(x: u64) -> u64
     x ^ (x << 4)
 }
 
+
 /// Eight blocks of a group at once, block h + k in lane k, from their class masks (as `classify` lays them
 /// out): writes their structural positions at out[h..h + 8] (quotes, and operators and scalar starts outside
-/// strings) and returns the carries and flags of `specs.index8_word`. `carry` has bit 0 set if the bytes
+/// strings), their closing quotes whose string holds a backslash at eout[h..h + 8], and returns the
+/// carries and flags of `specs.index8_word`. `carry` has bit 0 set if the bytes before are in a string,
+/// bit 1 if the byte before is a scalar byte, and bit 2 if a backslash sum carries in. A backslash escapes
+/// within its block only: the caller takes another way when one ends a block, or one before escapes the
+/// first byte.
+#[total]
+pub asm fn index8(masks: &[u64; 96], h: usize, carry: u64, out: &mut [u64; 16], eout: &mut [u64]) -> u64
+    requires { h ≤ 8 }
+    requires room { h + 8 ≤ length eout.old }
+    ensures { out.new ≡ specs.index8_out masks.now h carry out.old }
+    ensures closes { eout.new ≡ specs.index8_closes masks.now h carry eout.old }
+    ensures word { result ≡ specs.index8_word masks.now h carry }
+    for "x86-64-v4+vbmi2+vnni+vpopcntdq" {
+        machine_code [
+            -- `masks` is at rdi, `h` in rsi, `carry` in rdx, `out` at rcx and `eout` at r8 (its length in r9). Lane k of a
+            -- vector is block h + k; mask j of the eight blocks is at rdi + 8 h + 128 j.
+            -- The escaped bytes (zmm4), then the quotes that are not (zmm0).
+            vmovdqu64 zmm12 (indexed rdi rsi 8 0),
+            vmovdqu64 zmm0 (indexed rdi rsi 8 128),
+            mov r11 (imm 12297829382473034410),
+            vpbroadcastq zmm14 r11,
+            vpsllq zmm4 zmm12 1,
+            vporq zmm4 zmm4 zmm14,
+            vpsubq zmm4 zmm4 zmm12,
+            vpxorq zmm4 zmm4 zmm14,
+            vpxorq zmm4 zmm4 zmm12,
+            vpandnq zmm0 zmm4 zmm0,
+            -- Their prefix XOR in each lane.
+            vpsllq zmm4 zmm0 1,
+            vpxorq zmm3 zmm0 zmm4,
+            vpsllq zmm4 zmm3 2,
+            vpxorq zmm3 zmm3 zmm4,
+            vpsllq zmm4 zmm3 4,
+            vpxorq zmm3 zmm3 zmm4,
+            vpsllq zmm4 zmm3 8,
+            vpxorq zmm3 zmm3 zmm4,
+            vpsllq zmm4 zmm3 16,
+            vpxorq zmm3 zmm3 zmm4,
+            vpsllq zmm4 zmm3 32,
+            vpxorq zmm3 zmm3 zmm4,
+            -- Each lane's parity, then the parity before each lane: the lanes to flip.
+            vpmovq2m k1 zmm3,
+            kmovq rax k1,
+            mov r11 rax,
+            shl r11 1,
+            xor rax r11,
+            mov r11 rax,
+            shl r11 2,
+            xor rax r11,
+            mov r11 rax,
+            shl r11 4,
+            xor rax r11,
+            mov r9 rdx,
+            and r9 (imm 1),
+            neg r9,
+            mov r10 rax,
+            shl r10 1,
+            xor r10 r9,
+            and r10 (imm 255),
+            kmovq k2 r10,
+            vpmovm2q zmm4 k2,
+            vpxorq zmm3 zmm3 zmm4,
+            -- zmm3 is in-string; rax bit 0 the carry out.
+            shr rax 7,
+            xor rax r9,
+            and rax (imm 1),
+            -- Operators and whitespace (zmm5), and quotes too (zmm6); the lanes that end in a scalar byte.
+            vmovdqu64 zmm1 (indexed rdi rsi 8 256),
+            vmovdqu64 zmm2 (indexed rdi rsi 8 384),
+            vporq zmm5 zmm1 zmm2,
+            vporq zmm6 zmm5 zmm0,
+            vpmovq2m k3 zmm6,
+            kmovq r11 k3,
+            xor r11 (imm 255),
+            mov r9 rdx,
+            shr r9 1,
+            and r9 (imm 1),
+            mov r10 r11,
+            shl r10 1,
+            or r10 r9,
+            and r10 (imm 255),
+            shr r11 7,
+            and r11 (imm 1),
+            shl r11 1,
+            or rax r11,
+            -- zmm7: 1 in the lanes whose first byte follows a scalar byte; zmm9: all ones.
+            kmovq k4 r10,
+            vpmovm2q zmm7 k4,
+            vpsrlq zmm7 zmm7 63,
+            mov r11 (imm 255),
+            kmovq k5 r11,
+            vpmovm2q zmm9 k5,
+            vpandnq zmm8 zmm6 zmm9,
+            vpsllq zmm8 zmm8 1,
+            vporq zmm8 zmm8 zmm7,
+            vporq zmm8 zmm8 zmm5,
+            vpandnq zmm8 zmm8 zmm9,
+            vporq zmm8 zmm8 zmm1,
+            vpxorq zmm10 zmm3 zmm0,
+            vpandnq zmm8 zmm10 zmm8,
+            vporq zmm8 zmm8 zmm0,
+            vmovdqu64 (indexed rcx rsi 8 0) zmm8,
+            -- The escaped closes: the string's inside plus its backslashes (zmm11), with the carries
+            -- between lanes from which lanes overflow (k6) and which are all ones (k7).
+            vpandnq zmm10 zmm0 zmm3,
+            vpandq zmm11 zmm12 zmm10,
+            vpaddq zmm11 zmm10 zmm11,
+            vpcmpltuq k6 zmm11 zmm10,
+            vpcmpeqq k7 zmm11 zmm9,
+            kmovq r9 k6,
+            kmovq r10 k7,
+            or r10 r9,
+            mov r11 r10,
+            add r11 r9,
+            shr rdx 2,
+            and rdx (imm 1),
+            add r11 rdx,
+            xor r11 r10,
+            xor r11 r9,
+            kmovq k1 r11,
+            vpmovm2q zmm13 k1,
+            vpsrlq zmm13 zmm13 63,
+            vpaddq zmm11 zmm11 zmm13,
+            vpandq zmm11 zmm11 zmm0,
+            vpandnq zmm11 zmm3 zmm11,
+            vmovdqu64 (indexed r8 rsi 8 0) zmm11,
+            shr r11 8,
+            and r11 (imm 1),
+            shl r11 2,
+            or rax r11,
+            -- The flags: control characters in strings, backslashes at a block's end, bytes of 0x80 or more.
+            vmovdqu64 zmm15 (indexed rdi rsi 8 512),
+            vptestmq k6 zmm15 zmm3,
+            kmovq r9 k6,
+            shl r9 24,
+            or rax r9,
+            vpmovq2m k7 zmm12,
+            kmovq r9 k7,
+            shl r9 8,
+            or rax r9,
+            vmovdqu64 zmm13 (indexed rdi rsi 8 640),
+            vptestmq k1 zmm13 zmm13,
+            kmovq r9 k1,
+            shl r9 16,
+            or rax r9,
+            vzeroupper,
+            ret
+        ]
+    }
+{
+    // The top bits of each lane's quote parity and of its breaks or quotes.
+    let mut parity: u64 = 0;
+    let mut ends: u64 = 0;
+    let mut k: usize = 0;
+    'tops: while k < 8 {
+        let quotes = !escaped64(masks[h + k]) & masks[16 + h + k];
+        if prefix_xor64(quotes) >= 1u64 << 63 {
+            parity += 1u64 << k;
+        }
+        if (masks[32 + h + k] | masks[48 + h + k]) | quotes >= 1u64 << 63 {
+            ends += 1u64 << k;
+        }
+        k += 1;
+    }
+    let before = prefix_xor8(parity);
+    let c0 = 0u64.wrapping_sub(carry & 1);
+    let flips = ((before << 1) ^ c0) & 255;
+    let scalar_ends = ends ^ 255;
+    let follows_in = ((scalar_ends << 1) | ((carry >> 1) & 1)) & 255;
+    let mut errors: u64 = 0;
+    let mut ends_escaping: u64 = 0;
+    let mut high: u64 = 0;
+    let mut overflows: u64 = 0;
+    let mut saturated: u64 = 0;
+    k = 0;
+    'lanes: while k < 8 {
+        let backslash = masks[h + k];
+        let quotes = !escaped64(backslash) & masks[16 + h + k];
+        let ops = masks[32 + h + k];
+        let breaks = ops | masks[48 + h + k];
+        let in_string = prefix_xor64(quotes) ^ (if (flips >> k) & 1 == 1 { u64::MAX } else { 0 });
+        let first = if (follows_in >> k) & 1 == 1 { 1 } else { 0 };
+        let follows = (!(breaks | quotes) << 1) | first;
+        let scalar_starts = !(follows | breaks);
+        out[h + k] = (!(in_string ^ quotes) & (scalar_starts | ops)) | quotes;
+        let interior = !quotes & in_string;
+        let summed = interior.wrapping_add(backslash & interior);
+        if summed < interior {
+            overflows += 1u64 << k;
+        }
+        if summed == u64::MAX {
+            saturated += 1u64 << k;
+        }
+        if masks[64 + h + k] & in_string != 0 {
+            errors += 1u64 << k;
+        }
+        if backslash >= 1u64 << 63 {
+            ends_escaping += 1u64 << k;
+        }
+        if masks[80 + h + k] != 0 {
+            high += 1u64 << k;
+        }
+        k += 1;
+    }
+    let either = saturated | overflows;
+    let carries = (either.wrapping_add(overflows).wrapping_add((carry >> 2) & 1) ^ either) ^ overflows;
+    k = 0;
+    'closes: while k < 8 {
+        let backslash = masks[h + k];
+        let quotes = !escaped64(backslash) & masks[16 + h + k];
+        let in_string = prefix_xor64(quotes) ^ (if (flips >> k) & 1 == 1 { u64::MAX } else { 0 });
+        let interior = !quotes & in_string;
+        let summed = interior.wrapping_add(backslash & interior);
+        let carried = if (carries >> k) & 1 == 1 { 1 } else { 0 };
+        eout[h + k] = !in_string & (summed.wrapping_add(carried) & quotes);
+        k += 1;
+    }
+    ((((((before >> 7) ^ c0) & 1) | (((scalar_ends >> 7) & 1) << 1)) | (((carries >> 8) & 1) << 2))
+        | (errors << 24)) | (ends_escaping << 8) | (high << 16)
+}
+
+/// Eight blocks of a group at once, block h + k in lane k, from their class masks (as `classify` lays them
+/// out): writes their structural positions at out[h..h + 8] (quotes, and operators and scalar starts outside
+/// strings) and returns the carries and flags of `specs.plain_index8_word`. `carry` has bit 0 set if the bytes
 /// before are in a string, and bit 1 if the byte before is a scalar byte. Backslashes are not looked at:
 /// the caller takes another way for blocks that have one.
 #[total]
-pub asm fn index8(masks: &[u64; 96], h: usize, carry: u64, out: &mut [u64; 16]) -> u64
+pub asm fn index8p(masks: &[u64; 96], h: usize, carry: u64, out: &mut [u64; 16]) -> u64
     requires { h ≤ 8 }
-    ensures { out.new ≡ specs.index8_out masks.now h carry out.old }
-    ensures word { result ≡ specs.index8_word masks.now h carry }
+    ensures { out.new ≡ specs.plain_index8_out masks.now h carry out.old }
+    ensures word { result ≡ specs.plain_index8_word masks.now h carry }
     for "x86-64-v4+vbmi2+vnni+vpopcntdq" {
         machine_code [
             -- `masks` is at rdi, `h` in rsi, `carry` in rdx and `out` at rcx. Lane k of a vector is block

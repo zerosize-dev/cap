@@ -116,6 +116,15 @@ xor_shift x c = bit_xor x (sh64 x c)
 unfoldable pub prefix_xor64 : ℕ → ℕ
 prefix_xor64 x = xor_shift (xor_shift (xor_shift (xor_shift (xor_shift (xor_shift x 1) 2) 4) 8) 16) 32
 
+-- Alternate bits, from bit 1.
+abbrev pub odd_bits : ℕ
+odd_bits = 12297829382473034410
+
+-- The bytes of a block escaped by a backslash, as `stage1::escaped` finds them with none escaped from
+-- before.
+unfoldable pub escaped64 : ℕ → ℕ
+escaped64 b = bit_xor (bit_xor ((bit_or (sh64 b 1) odd_bits + 2 ^ 64 - b) % 2 ^ 64) odd_bits) b
+
 -- The same over eight bits: bit k is the XOR of bits 0 to k of m (higher bits are not used).
 unfoldable pub prefix_xor8 : ℕ → ℕ
 prefix_xor8 m = xor_shift (xor_shift (xor_shift m 1) 2) 4
@@ -134,9 +143,13 @@ spread8 m k = cond (has_bit m k) (2 ^ 64 - 1) 0
 
 mod _ (masks : List ℕ) (h carry : ℕ) where
   -- Lane k holds block h + k: its backslashes, quotes, operators, whitespace, control characters and
-  -- bytes of 0x80 or more. No backslash is taken to escape anything.
+  -- bytes of 0x80 or more. A backslash escapes within its own block only: the caller takes another way
+  -- when one ends a block.
+  abbrev pub backslash : ℕ → ℕ
+  backslash k = mask_of masks h 0 k
+
   abbrev pub quotes : ℕ → ℕ
-  quotes k = mask_of masks h 1 k
+  quotes k = bit_and (not64 (escaped64 (backslash k))) (mask_of masks h 1 k)
 
   abbrev pub ops : ℕ → ℕ
   ops k = mask_of masks h 2 k
@@ -179,20 +192,123 @@ mod _ (masks : List ℕ) (h carry : ℕ) where
   unfoldable pub mark : ℕ → ℕ
   mark k = bit_or (bit_and (not64 (bit_xor (in_string k) (quotes k))) (bit_or (scalar_starts k) (ops k))) (quotes k)
 
+  -- The bytes inside strings, but not their quotes; and those plus their backslashes, in 64 bits.
+  unfoldable pub interior : ℕ → ℕ
+  interior k = bit_and (not64 (quotes k)) (in_string k)
+
+  unfoldable pub summed : ℕ → ℕ
+  summed k = (interior k + bit_and (backslash k) (interior k)) % 2 ^ 64
+
+  -- Bit k: lane k's sum overflows; it is all ones, so that a carry in runs through it.
+  unfoldable pub overflows : ℕ
+  overflows = with_bits 8 λ k. ltb (summed k) (interior k)
+
+  unfoldable pub saturated : ℕ
+  saturated = with_bits 8 λ k. eqb (summed k) (2 ^ 64 - 1)
+
+  -- Bit k: the carry into lane k, carry bit 2 into lane 0; bit 8 the carry out of lane 7.
+  unfoldable pub carries : ℕ
+  carries =
+      bit_xor
+        (bit_xor
+          (((bit_or saturated overflows + overflows) % 2 ^ 64 + bit_and (carry / 2 ^ 2) 1) % 2 ^ 64)
+          (bit_or saturated overflows))
+        overflows
+
+  -- The closing quotes of block h + k whose string holds a backslash: there the sum's carry has run
+  -- out of the string.
+  unfoldable pub closes : ℕ → ℕ
+  closes k =
+      bit_and (not64 (in_string k)) (bit_and ((summed k + spread8 carries k / 2 ^ 63) % 2 ^ 64) (quotes k))
+
   -- Bit 0: whether the bytes after the last lane are in a string. Bit 1: whether its last byte is a
-  -- scalar byte. Bits 8 to 15: the lanes with a backslash; 16 to 23: those with a byte of 0x80 or
-  -- more; 24 to 31: those with a control character in a string.
+  -- scalar byte. Bit 2: the carry out of the backslash sums. Bits 8 to 15: the lanes whose last byte is
+  -- a backslash; 16 to 23: those with a byte of 0x80 or more; 24 to 31: those with a control character
+  -- in a string.
   unfoldable pub index8_word : ℕ
   index8_word =
       bit_or
         (bit_or
           (bit_or
-            (bit_or (bit_and (bit_xor (prefix_xor8 parity / 2 ^ 7) (neg64 (bit_and carry 1))) 1)
-              (sh64 (bit_and (scalar_ends / 2 ^ 7) 1) 1))
+            (bit_or
+              (bit_or (bit_and (bit_xor (prefix_xor8 parity / 2 ^ 7) (neg64 (bit_and carry 1))) 1)
+                (sh64 (bit_and (scalar_ends / 2 ^ 7) 1) 1))
+              (sh64 (bit_and (carries / 2 ^ 8) 1) 2))
             (sh64 (nonzero8 λ k. bit_and (mask_of masks h 4 k) (in_string k)) 24))
-          (sh64 (nonzero8 λ k. mask_of masks h 0 k) 8))
+          (sh64 (tops8 backslash) 8))
         (sh64 (nonzero8 λ k. mask_of masks h 5 k) 16)
 
   -- `out` with the marks of the eight blocks at h to h + 7.
   abbrev pub index8_out : (out : List ℕ) → List ℕ
   index8_out out = tabulated 16 λ i. cond (leb h i && ltb i (h + 8)) (mark (i - h)) (get_or out i 0)
+
+  -- `eout` with the escaped closes of the eight blocks at h to h + 7.
+  abbrev pub index8_closes : (eout : List ℕ) → List ℕ
+  index8_closes eout =
+      tabulated (length eout) λ i. cond (leb h i && ltb i (h + 8)) (closes (i - h)) (get_or eout i 0)
+
+-- The same without backslashes: no quote is taken to be escaped (the fast path, for halves without one).
+mod _ (masks : List ℕ) (h carry : ℕ) where
+  -- Lane k holds block h + k: its backslashes, plain_quotes, operators, whitespace, control characters and
+  -- bytes of 0x80 or more. No backslash is taken to escape anything.
+  abbrev pub plain_quotes : ℕ → ℕ
+  plain_quotes k = mask_of masks h 1 k
+
+  abbrev pub plain_ops : ℕ → ℕ
+  plain_ops k = mask_of masks h 2 k
+
+  -- Operators or whitespace, and those or plain_quotes.
+  abbrev pub plain_breaks : ℕ → ℕ
+  plain_breaks k = bit_or (plain_ops k) (mask_of masks h 3 k)
+
+  abbrev pub plain_breaks_or_quotes : ℕ → ℕ
+  plain_breaks_or_quotes k = bit_or (plain_breaks k) (plain_quotes k)
+
+  -- In each lane, the plain_quotes so far by plain_parity; bit k of `plain_parity` is lane k's plain_parity at its end.
+  unfoldable pub plain_parity : ℕ
+  plain_parity = tops8 λ k. prefix_xor64 (plain_quotes k)
+
+  -- Bit k: the plain_parity of the plain_quotes of the lanes before lane k, with the carry's bit 0 from before.
+  unfoldable pub plain_flips : ℕ
+  plain_flips = bit_and (bit_xor (sh64 (prefix_xor8 plain_parity) 1) (neg64 (bit_and carry 1))) 255
+
+  -- The bytes inside strings, with their opening plain_quotes.
+  unfoldable pub plain_in_string : ℕ → ℕ
+  plain_in_string k = bit_xor (prefix_xor64 (plain_quotes k)) (spread8 plain_flips k)
+
+  -- Bit k: lane k's last byte is a scalar byte (not a quote, operator or whitespace).
+  unfoldable pub plain_scalar_ends : ℕ
+  plain_scalar_ends = bit_xor (tops8 plain_breaks_or_quotes) 255
+
+  -- Bit k: lane k's first byte plain_follows a scalar byte; carry bit 1 for lane 0.
+  unfoldable pub plain_follows_in : ℕ
+  plain_follows_in = bit_and (bit_or (sh64 plain_scalar_ends 1) (bit_and (carry / 2) 1)) 255
+
+  -- The bytes that follow a scalar byte, and the first bytes of scalars.
+  unfoldable pub plain_follows : ℕ → ℕ
+  plain_follows k = bit_or (sh64 (not64 (plain_breaks_or_quotes k)) 1) (spread8 plain_follows_in k / 2 ^ 63)
+
+  unfoldable pub plain_scalar_starts : ℕ → ℕ
+  plain_scalar_starts k = not64 (bit_or (plain_follows k) (plain_breaks k))
+
+  -- The structural positions of block h + k: plain_quotes, and operators and scalar starts outside strings.
+  unfoldable pub plain_mark : ℕ → ℕ
+  plain_mark k = bit_or (bit_and (not64 (bit_xor (plain_in_string k) (plain_quotes k))) (bit_or (plain_scalar_starts k) (plain_ops k))) (plain_quotes k)
+
+  -- Bit 0: whether the bytes after the last lane are in a string. Bit 1: whether its last byte is a
+  -- scalar byte. Bits 8 to 15: the lanes with a backslash; 16 to 23: those with a byte of 0x80 or
+  -- more; 24 to 31: those with a control character in a string.
+  unfoldable pub plain_index8_word : ℕ
+  plain_index8_word =
+      bit_or
+        (bit_or
+          (bit_or
+            (bit_or (bit_and (bit_xor (prefix_xor8 plain_parity / 2 ^ 7) (neg64 (bit_and carry 1))) 1)
+              (sh64 (bit_and (plain_scalar_ends / 2 ^ 7) 1) 1))
+            (sh64 (nonzero8 λ k. bit_and (mask_of masks h 4 k) (plain_in_string k)) 24))
+          (sh64 (nonzero8 λ k. mask_of masks h 0 k) 8))
+        (sh64 (nonzero8 λ k. mask_of masks h 5 k) 16)
+
+  -- `out` with the marks of the eight blocks at h to h + 7.
+  abbrev pub plain_index8_out : (out : List ℕ) → List ℕ
+  plain_index8_out out = tabulated 16 λ i. cond (leb h i && ltb i (h + 8)) (plain_mark (i - h)) (get_or out i 0)
