@@ -168,6 +168,12 @@ Tried in this round and dropped:
 - touching the input ahead of the parse;
 - `#[inline(never)]` on the short Eisel–Lemire path (canada −4%);
 - moving the scalar rest of stage 1 into its own function;
+- two ideas measured first as C models of the same instruction sequences, and not built because the gain
+  was too small:
+  - `classify` storing each mask straight from its mask register (`kmovq m64, k`) instead of through a
+    general register: no change, about 30 GB/s either way;
+  - `unescape` finding each next backslash in the mask of the current 64-byte window instead of with a
+    new load and compare: 8.2 → 6.1 µs per parse of twitter, about 1% of the whole parse;
 - padding to shift the alignment of `stage2`. The code's offset modulo 64 moves speed by 2–4%, and the
   unpadded build was the best of five offsets.
 
