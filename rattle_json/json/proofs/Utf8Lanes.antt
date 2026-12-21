@@ -1,0 +1,85 @@
+-- The reference body of `utf8_8` meets its contract.
+from RattleGenerated.Prelude use ThisTarget
+mod Utf8Lanes ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use bit_and, bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.json.crate.needs use
+    classify-utf8_8-lanes-init-goal, classify-utf8_8-lanes-preserved-goal, classify-utf8_8-returns-goal
+from Rattle.json.crate.proofs.Classify use with_bits-top
+from Rattle.json.specs use mask_of, utf8_8_word, utf8_errors, utf8_passed, utf8_received
+from RattleAssembly.Vector use with_bits
+from native.Bits use two-pow-lt-two-pow
+from native.Bool use eqb
+from native.List use get_elem?, get_elem?-eq-get_or, get_or, length
+from native.Nat use mod-eq_of_lt, pow-add
+from std.Bool use Bool, cond, false, not, true
+from std.List use List
+from std.Logic use inl, inr
+from std.Option use some
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- An element read from a list.
+element : (l : List ℕ) (n v : ℕ) → n < length l → get_elem? l n ≡ some v → get_or l n 0 ≡ v
+element l n v h e = grind (get_elem?-eq-get_or {A = ℕ} l 0 h, e)
+
+-- One more bit of a mask built a bit at a time.
+grow : (n m m' : ℕ) (f : ℕ → Bool) → m ≡ with_bits n f → m < 2 ^ n → n < 64
+    → m' ≡ cond (f n) (m + (1 * 2 ^ n) % 2 ^ 64) m
+    → (m' ≡ with_bits (n + 1) f) × (m' < 2 ^ (n + 1))
+grow n m m' f is small fits e =
+    let top = with_bits-top n f in
+    let twice : 2 ^ (n + 1) ≡ 2 ^ n * 2 = pow-add 2 n 1 in
+    let one : 1 * 2 ^ n ≡ 2 ^ n = omega in
+    let low : (1 * 2 ^ n) % 2 ^ 64 ≡ 2 ^ n = rw one (mod-eq_of_lt (two-pow-lt-two-pow n 64 fits)) in
+    (grind (top, low, is, e), grind (twice, low, small, e))
+
+pub classify-utf8_8-lanes-init {𝓁} : classify-utf8_8-lanes-init-goal {𝓁}
+unfolding with_bits utf8_received
+classify-utf8_8-lanes-init known = (omega, known.requires, refl, refl, omega, refl, omega)
+
+pub classify-utf8_8-lanes-preserved {𝓁} : classify-utf8_8-lanes-preserved-goal {𝓁}
+unfolding utf8_errors utf8_received utf8_passed
+classify-utf8_8-lanes-preserved known =
+    let now = known.lanes.invariant in
+    let k = known.lanes.k in
+    let umasks = known.args.umasks.now in
+    let masks = known.args.masks.now in
+    let h = known.args.h in
+    let carry = known.args.carry in
+    let usize = known.ranges.umasks-length in
+    let msize = known.ranges.masks-length in
+    let test = known.lanes-test.is in
+    let c0 = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks.is in
+    let e0 = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-2.is in
+    let f0 = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-3.is in
+    let hi = element masks _ _ (omega (msize, now.1, test)) known.element-masks.is in
+    let c2 = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-4.is in
+    let f5 = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-5.is in
+    let sp = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-6.is in
+    let wrong : known.wrong.result ≡ utf8_errors umasks masks h carry k =
+      grind (known.wrong.is, known.required.is, now.2, c0, e0, f0, hi, c2, f5) in
+    let errors_step : known.if-wrong-ne0.errors
+        ≡ cond (not (eqb (utf8_errors umasks masks h carry k) 0)) (known.lanes.errors + (1 * 2 ^ k) % 2 ^ 64)
+            known.lanes.errors =
+      elim known.if-wrong-ne0.branch [
+        inl way ↦ grind (way.errors-is, way.errors.is, way.if-wrong-ne0.is, wrong)
+      | inr way ↦ grind (way.errors-is, way.if-wrong-ne0.is, wrong)
+      ] in
+    let special_step : known.if-umasks-ne0.special
+        ≡ cond (not (eqb (mask_of umasks h 5 k) 0)) (known.lanes.special + (1 * 2 ^ k) % 2 ^ 64)
+            known.lanes.special =
+      elim known.if-umasks-ne0.branch [
+        inl way ↦ grind (way.special-is, way.special.is, way.if-umasks-ne0.is, sp)
+      | inr way ↦ grind (way.special-is, way.if-umasks-ne0.is, sp)
+      ] in
+    let e = grow k _ _ _ now.3 now.4 (omega test) errors_step in
+    let s = grow k _ _ _ now.5 now.6 (omega test) special_step in
+    let next = known.k.is in
+    (omega (next, test), now.1, grind (known.received.is, next, c0, e0, f0),
+      rw next e.0, rw next e.1, rw next s.0, rw next s.1)
+
+pub classify-utf8_8-returns {𝓁} : classify-utf8_8-returns-goal {𝓁}
+unfolding utf8_8_word utf8_received
+classify-utf8_8-returns known =
+    let now = known.lanes.invariant in
+    let eight : known.lanes.k ≡ 8 = omega (now.0, known.lanes-test.is) in
+    rw (now.2, now.3, now.5, eight) refl

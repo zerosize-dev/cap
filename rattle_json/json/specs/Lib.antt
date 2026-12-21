@@ -312,3 +312,35 @@ mod _ (masks : List ℕ) (h carry : ℕ) where
   -- `out` with the marks of the eight blocks at h to h + 7.
   abbrev pub plain_index8_out : (out : List ℕ) → List ℕ
   plain_index8_out out = tabulated 16 λ i. cond (leb h i && ltb i (h + 8)) (plain_mark (i - h)) (get_or out i 0)
+
+-- ## UTF-8, eight blocks a call
+
+-- Lane k is block h + k: its range masks as `classify_utf8` lays them out (0xC0, 0xC2, 0xE0, 0xF0 and
+-- 0xF5 or more, and the leads 0xE0, 0xED, 0xF0, 0xF4), and its bytes of 0x80 or more from `classify`.
+mod _ (umasks masks : List ℕ) (h carry : ℕ) where
+  -- What lane k passes on: bit 0 if its last byte is 0xC0 or more, bit 1 if the byte before is 0xE0 or
+  -- more, bit 2 if the byte before that is 0xF0 or more.
+  unfoldable pub utf8_passed : ℕ → ℕ
+  utf8_passed k =
+      bit_or (bit_or (mask_of umasks h 0 k / 2 ^ 63) (mask_of umasks h 2 k / 2 ^ 62)) (mask_of umasks h 3 k / 2 ^ 61)
+
+  -- What lane k receives: `carry` for lane 0.
+  unfoldable pub utf8_received : ℕ → ℕ
+  utf8_received k = cond (eqb k 0) carry (utf8_passed (k - 1))
+
+  -- The wrong bytes of lane k: continuation bytes where no lead wants one, other bytes where one is
+  -- wanted, and bytes never in UTF-8 (0xC0, 0xC1 and 0xF5 or more).
+  unfoldable pub utf8_errors : ℕ → ℕ
+  utf8_errors k =
+      bit_or
+        (bit_xor
+          (bit_or (bit_or (bit_or (sh64 (mask_of umasks h 0 k) 1) (sh64 (mask_of umasks h 2 k) 2))
+            (sh64 (mask_of umasks h 3 k) 3)) (utf8_received k))
+          (bit_and (not64 (mask_of umasks h 0 k)) (mask_of masks h 5 k)))
+        (bit_or (bit_and (not64 (mask_of umasks h 1 k)) (mask_of umasks h 0 k)) (mask_of umasks h 4 k))
+
+  -- Bits 0 to 2: what the last lane passes on. Bits 8 to 15: the lanes with a wrong byte; 16 to 23: those
+  -- with a lead that limits the byte after it (0xE0, 0xED, 0xF0 or 0xF4), which this does not check.
+  unfoldable pub utf8_8_word : ℕ
+  utf8_8_word =
+      bit_or (bit_or (utf8_passed 7) (sh64 (nonzero8 utf8_errors) 8)) (sh64 (nonzero8 λ k. mask_of umasks h 5 k) 16)

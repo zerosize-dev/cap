@@ -4,14 +4,14 @@ mod invariants ⦃this_target : ThisTarget⦄ where
 from Rattle.json.crate.given use
     stage1-flatten-given, stage1-index-given, number-mul_add-given, number-mul_pow5-given, number-cmp-given,
     number-shl-given, number-slow_path-given, number-parse-given, number-fold-given, number-float-given, unescape-given,
-    schema-scan_string-given, stage2-given, classify-classify-given, classify-classify_utf8-given, classify-index8-given, classify-index8p-given, schema-impl-Parser-parse_fields-given,
+    schema-scan_string-given, stage2-given, classify-classify-given, classify-classify_utf8-given, classify-index8-given, classify-index8p-given, classify-utf8_8-given, schema-impl-Parser-parse_fields-given,
     positions-flatten16-given
 from Prim.Native.Nat use suc, zero
 from RattleAssembly.Vector use with_bits
 from Rattle.json.specs use
     backslash, breaks_or_quotes, carries, closes, flips, follows_in, in_string, interior, mark, mask_of, neg64,
     nonzero8, parity, prefix_xor64, prefix_xor8, quotes, summed, tops8,
-    scalar_ends, plain_breaks_or_quotes, plain_flips, plain_follows_in, plain_in_string, plain_mark, plain_parity,
+    scalar_ends, utf8_errors, utf8_received, plain_breaks_or_quotes, plain_flips, plain_follows_in, plain_in_string, plain_mark, plain_parity,
     plain_scalar_ends, class_mask, entries, in_class, laid, picked, set_bits, utf8_class, utf8_mask, width
 from native.List use get_or
 from RattleGenerated.Prelude use
@@ -45,10 +45,15 @@ stage1-index = record {
       × (now.full ≤ now.len) × (now.start % 64 ≡ 0) × (now.full % 64 ≡ 0) × (now.count ≤ now.start)
       × (length now.idx.old ≡ length now.args.idx.old) × (length now.escapes.old ≡ length now.args.escapes.old);
   block-measure = λ now. now.h + 8 - now.k;
-  utf8 = λ now. (now.k ≤ 16) × (now.pos ≡ now.start + 1024) × (now.pos ≤ now.full)
+  utf8_halves = λ now. (now.u ≤ 16) × (now.u % 8 ≡ 0) × (now.pos ≡ now.start + 1024) × (now.pos ≤ now.full)
       × (now.full ≤ now.len) × (now.pos % 64 ≡ 0) × (now.full % 64 ≡ 0) × (now.count ≤ now.start)
       × (length now.idx.old ≡ length now.args.idx.old) × (length now.escapes.old ≡ length now.args.escapes.old);
-  utf8-measure = λ now. 16 - now.k;
+  utf8_halves-measure = λ now. 16 - now.u;
+  utf8 = λ now. (now.u ≤ now.k) × (now.k ≤ now.u + 8) × (now.u + 8 ≤ 16) × (now.pos ≡ now.start + 1024)
+      × (now.pos ≤ now.full)
+      × (now.full ≤ now.len) × (now.pos % 64 ≡ 0) × (now.full % 64 ≡ 0) × (now.count ≤ now.start)
+      × (length now.idx.old ≡ length now.args.idx.old) × (length now.escapes.old ≡ length now.args.escapes.old);
+  utf8-measure = λ now. now.u + 8 - now.k;
 }
 
 abbrev pub number-mul_add {𝓁} : number-mul_add-given {𝓁, _}
@@ -272,5 +277,16 @@ classify-index8p = record {
       × (now.backslashes < 2 ^ now.k)
       × (now.high ≡ with_bits now.k (λ t. not (eqb (mask_of now.masks.now now.h 5 t) 0)))
       × (now.high < 2 ^ now.k);
+  lanes-measure = λ now. 8 - now.k;
+}
+
+abbrev pub classify-utf8_8 {𝓁} : classify-utf8_8-given {𝓁, _}
+classify-utf8_8 = record {
+  lanes = λ now. (now.k ≤ 8) × (now.h ≤ 8)
+      × (now.received ≡ utf8_received now.umasks.now now.masks.now now.h now.carry now.k)
+      × (now.errors ≡ with_bits now.k (λ t. not (eqb (utf8_errors now.umasks.now now.masks.now now.h now.carry t) 0)))
+      × (now.errors < 2 ^ now.k)
+      × (now.special ≡ with_bits now.k (λ t. not (eqb (mask_of now.umasks.now now.h 5 t) 0)))
+      × (now.special < 2 ^ now.k);
   lanes-measure = λ now. 8 - now.k;
 }

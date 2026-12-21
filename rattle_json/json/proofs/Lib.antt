@@ -9,6 +9,8 @@ pub mod Index8
 pub mod Index8Code
 pub mod Index8P
 pub mod Index8PCode
+pub mod Utf8Lanes
+pub mod Utf8LanesCode
 pub mod FlattenCode
 pub mod Utf8Code
 pub from Rattle.json.crate.proofs.Classify use
@@ -26,6 +28,8 @@ pub from Rattle.json.crate.proofs.Index8 use
 pub from Rattle.json.crate.proofs.Index8P use
     classify-index8p-lanes-init, classify-index8p-lanes-preserved, classify-index8p-returns,
     classify-index8p-returns-clause-word, classify-index8p-tops-init, classify-index8p-tops-preserved
+pub from Rattle.json.crate.proofs.Utf8Lanes use
+    classify-utf8_8-lanes-init, classify-utf8_8-lanes-preserved, classify-utf8_8-returns
 pub from Rattle.json.crate.proofs.Flatten use
     positions-flatten16-blocks-init, positions-flatten16-blocks-preserved, positions-flatten16-bits-init,
     positions-flatten16-bits-preserved, positions-flatten16-clear-preserved, positions-flatten16-returns
@@ -53,3 +57,7 @@ classify-index8-asm-by_hand _ masks h carry out eout valid inside =
 pub classify-index8p-asm-by_hand {𝓁} : assembly.classify-index8p {𝓁}
 classify-index8p-asm-by_hand _ masks h carry out valid inside =
     Index8PCode.implements {𝓁} masks.now h carry out.old inside valid
+
+pub classify-utf8_8-asm-by_hand {𝓁} : assembly.classify-utf8_8 {𝓁}
+classify-utf8_8-asm-by_hand _ umasks masks h carry valid inside =
+    Utf8LanesCode.implements {𝓁} umasks.now masks.now h carry inside valid

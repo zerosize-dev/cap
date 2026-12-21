@@ -1,0 +1,186 @@
+-- `utf8_8`'s machine code computes `specs.utf8_8_word`.
+from RattleGenerated.Prelude use ThisTarget
+mod Utf8LanesCode {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.json.crate.assembly as assembly
+from Prim.Native.Nat use bit_and, bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.json.specs use mask_of, utf8_8_word, utf8_errors, utf8_passed, utf8_received
+from RattleAssembly.Body use AreValid, Argument, Body, Implements, array, by_value, shared, unsigned
+from RattleAssembly.Proofs.Bits use with_bits-cong
+from RattleAssembly.Proofs.Lanes use lane-joined, lane-lt
+from RattleAssembly.Proofs.Running use begin, within
+from RattleAssembly.Operands use left, right, shifted
+from RattleAssembly.State use joined, lane, rcx, size64
+from RattleAssembly.Vector use with_bits, any_bits, differing_bits, on_integers, only_second_bits
+from RattleAssembly.Wide use lane_of_two
+from native.Bits use bit_and_self, bit_and-le_right, bit_or-lt-two-pow, bit_xor-lt-two-pow
+from native.Nat use mod-eq_of_lt, mod-lt, mod-mod
+from native.Bool use eqb, ltb
+from std.Bool use Bool, cond, false, not, true
+from native.List use get_or, length
+from std.List use List, [], ◌∷◌
+from std.Option use some
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- ## Lanes of 64 bits, eight to a vector
+
+abbrev Has : (v : ℕ) (f : ℕ → ℕ) → Type 0
+Has v f = (k : ℕ) → k < 8 → lane size64 k v ≡ f k
+
+fits : {v : ℕ} {f : ℕ → ℕ} → Has v f → (k : ℕ) → k < 8 → f k < 2 ^ 64
+fits {v} has k hk = rw (← has k hk) (lane-lt size64 k v)
+
+has_eq : {v : ℕ} {f g : ℕ → ℕ} → Has v f → ((k : ℕ) → k < 8 → f k ≡ g k) → Has v g
+has_eq has same k hk = has k hk ∙ same k hk
+
+has_xor : {A B : ℕ} {f g : ℕ → ℕ} → Has A f → Has B g
+    → Has (joined size64 8 λ k. on_integers differing_bits size64 (lane size64 k A) (lane size64 k B))
+        (λ k. bit_xor (f k) (g k))
+has_xor a b k hk = lane-joined size64 k 8 _ hk
+    ∙ rw (a k hk, b k hk) (mod-eq_of_lt (bit_xor-lt-two-pow 64 _ _ (fits a k hk) (fits b k hk)))
+
+has_or : {A B : ℕ} {f g : ℕ → ℕ} → Has A f → Has B g
+    → Has (joined size64 8 λ k. on_integers any_bits size64 (lane size64 k A) (lane size64 k B))
+        (λ k. bit_or (f k) (g k))
+has_or a b k hk = lane-joined size64 k 8 _ hk
+    ∙ rw (a k hk, b k hk) (mod-eq_of_lt (bit_or-lt-two-pow 64 _ _ (fits a k hk) (fits b k hk)))
+
+has_andn : {A B : ℕ} {f g : ℕ → ℕ} → Has A f → Has B g
+    → Has (joined size64 8 λ k. on_integers only_second_bits size64 (lane size64 k A) (lane size64 k B))
+        (λ k. bit_and (2 ^ 64 - 1 - f k) (g k))
+has_andn a b k hk = lane-joined size64 k 8 _ hk
+    ∙ rw (a k hk, b k hk) (mod-eq_of_lt (omega (bit_and-le_right (2 ^ 64 - 1 - _) _, fits b k hk)))
+
+has_shl : {A : ℕ} {f : ℕ → ℕ} (c : ℕ) → Has A f
+    → Has (joined size64 8 λ k. shifted left size64 (lane size64 k A) c) (λ k. f k * 2 ^ c % 2 ^ 64)
+has_shl c a k hk = lane-joined size64 k 8 _ hk ∙ rw (a k hk) (mod-mod _ _)
+
+has_shr : {A : ℕ} {f : ℕ → ℕ} (c : ℕ) → Has A f
+    → Has (joined size64 8 λ k. shifted right size64 (lane size64 k A) c) (λ k. f k / 2 ^ c)
+has_shr c a k hk = lane-joined size64 k 8 _ hk ∙ rw (a k hk) (mod-eq_of_lt (omega (fits a k hk)))
+
+has_const : (X : ℕ) → X < 2 ^ 64 → Has (joined size64 8 λ _. X) (λ _. X)
+has_const X small k hk = lane-joined size64 k 8 _ hk ∙ mod-eq_of_lt small
+
+-- `valignq … 7`: lane 0 of the second source's last lane, then the first source's lanes moved up one.
+has_align : {X C : ℕ} {f : ℕ → ℕ} (c : ℕ) → Has X f → Has C (λ _. c)
+    → Has (joined size64 8 λ k. lane_of_two size64 (7 + k) C X) (λ k. cond (eqb k 0) c (f (k - 1)))
+has_align {X} {C} {f} c x cc k hk = lane-joined size64 k 8 _ hk ∙ go k hk
+  where
+    go : (k : ℕ) → k < 8 → lane_of_two size64 (7 + k) C X % 2 ^ 64 ≡ cond (eqb k 0) c (f (k - 1))
+    go zero _ = mod-eq_of_lt (lane-lt size64 7 C) ∙ cc 7 omega
+    go (suc j) hj =
+      let past : ltb (7 + suc j) 8 ≡ false = grind in
+      let at : 7 + suc j - 8 ≡ j = omega in
+      let nz : eqb (suc j) 0 ≡ false = grind in
+      let back : suc j - 1 ≡ j = omega in
+      rw (past, at, nz, back) (mod-eq_of_lt (lane-lt size64 j X) ∙ x j omega)
+
+-- The masks of the vector instructions.
+abbrev tested : ℕ → ℕ → ℕ
+tested A B = with_bits 8 λ k. not (eqb (bit_and (lane size64 k A) (lane size64 k B)) 0)
+
+tested_self : {A : ℕ} {f : ℕ → ℕ} → Has A f → tested A A ≡ with_bits 8 λ k. not (eqb (f k) 0)
+tested_self a = with_bits-cong 8 _ _ λ k hk. rw (a k hk, bit_and_self (f_of a k)) refl
+  where
+    f_of : {A : ℕ} {f : ℕ → ℕ} → Has A f → ℕ → ℕ
+    f_of {f = f} _ k = f k
+
+-- The vectors of the code.
+abbrev xorv : ℕ → ℕ → ℕ
+xorv A B = joined size64 8 λ k. on_integers differing_bits size64 (lane size64 k A) (lane size64 k B)
+
+abbrev orv : ℕ → ℕ → ℕ
+orv A B = joined size64 8 λ k. on_integers any_bits size64 (lane size64 k A) (lane size64 k B)
+
+abbrev andnv : ℕ → ℕ → ℕ
+andnv A B = joined size64 8 λ k. on_integers only_second_bits size64 (lane size64 k A) (lane size64 k B)
+
+abbrev shlv : ℕ → ℕ → ℕ
+shlv A c = joined size64 8 λ k. shifted left size64 (lane size64 k A) c
+
+abbrev shrv : ℕ → ℕ → ℕ
+shrv A c = joined size64 8 λ k. shifted right size64 (lane size64 k A) c
+
+abbrev alignv : ℕ → ℕ → ℕ
+alignv X C = joined size64 8 λ k. lane_of_two size64 (7 + k) C X
+
+abbrev pub body : Body
+body = assembly.classify-utf8_8-body {𝓁}
+
+mod _ (umasks masks : List ℕ) (h carry : ℕ) where
+  abbrev pub arguments : List Argument
+  arguments = [ shared (array (unsigned size64) 96) umasks, shared (array (unsigned size64) 96) masks,
+      by_value (unsigned size64) h, by_value (unsigned size64) carry ]
+
+  abbrev pub Allows : ℕ → Unit {0} → Type 0
+  Allows result after = result ≡ utf8_8_word umasks masks h carry
+
+  abbrev Bounded : List ℕ → Type 0
+  Bounded l = (n : ℕ) → n < 96 → get_or l n 0 < 2 ^ 64
+
+  -- Mask j of the eight blocks, loaded from index i.
+  has_mask : (l : List ℕ) → Bounded l → (i j : ℕ) → i ≡ 16 * j + h → j < 6 → h ≤ 8
+      → Has (joined size64 8 λ k. get_or l (i + k) 0) (mask_of l h j)
+  has_mask l bound i j at is_mask inside k hk =
+      lane-joined size64 k 8 _ hk ∙ mod-eq_of_lt (bound (i + k) omega) ∙ ap (λ n. get_or l n 0) omega
+
+  sh_lt : (n : ℕ) → n % 2 ^ 64 < 2 ^ 64
+  sh_lt n = mod-lt n omega
+
+  word_lt : Bounded umasks → h ≤ 8 → utf8_8_word umasks masks h carry < 2 ^ 64
+  unfolding utf8_8_word utf8_passed
+  word_lt bound inside = bit_or-lt-two-pow 64 _ _ (bit_or-lt-two-pow 64 _ _
+      (bit_or-lt-two-pow 64 _ _ (bit_or-lt-two-pow 64 _ _ (omega (bound (h + 7) omega)) (omega (bound (32 + h + 7) omega)))
+        (omega (bound (48 + h + 7) omega))) (sh_lt _)) (sh_lt _)
+
+  -- The received carries, from the lanes before and from rcx.
+  abbrev passed_v : (V0 V2 V3 : ℕ) → ℕ
+  passed_v V0 V2 V3 = orv (orv (shrv V0 63) (shrv V2 62)) (shrv V3 61)
+
+  errors_has : {V0 V1 V2 V3 V4 V5 C : ℕ} → carry < 2 ^ 64 → C ≡ carry → Has V0 (mask_of umasks h 0) → Has V1 (mask_of umasks h 1)
+      → Has V2 (mask_of umasks h 2) → Has V3 (mask_of umasks h 3) → Has V4 (mask_of umasks h 4)
+      → Has V5 (mask_of masks h 5)
+      → Has (orv (xorv (orv (orv (orv (shlv V0 1) (shlv V2 2)) (shlv V3 3))
+            (alignv (passed_v V0 V2 V3) (joined size64 8 λ _. C))) (andnv V0 V5)) (orv (andnv V1 V0) V4))
+          (utf8_errors umasks masks h carry)
+  unfolding utf8_errors utf8_received utf8_passed
+  errors_has {C = C} small cc c0 c2 e0 f0 f5 hi =
+      let passed = has_or (has_or (has_shr 63 c0) (has_shr 62 e0)) (has_shr 61 f0) in
+      let received = has_align carry passed (has_eq (has_const C (rw cc small)) λ k hk. cc) in
+      has_or (has_xor (has_or (has_or (has_or (has_shl 1 c0) (has_shl 2 e0)) (has_shl 3 f0)) received)
+        (has_andn c0 hi)) (has_or (has_andn c2 c0) f5)
+
+  word_is : {V9 V11 : ℕ} → Has V9 (utf8_errors umasks masks h carry) → Has V11 (mask_of umasks h 5)
+      → bit_or (bit_or (bit_or (bit_or (get_or umasks (h + 7) 0 / 2 ^ 63) (get_or umasks (h + 39) 0 / 2 ^ 62))
+          (get_or umasks (h + 55) 0 / 2 ^ 61)) (tested V9 V9 * 2 ^ 8 % 2 ^ 64)) (tested V11 V11 * 2 ^ 16 % 2 ^ 64)
+        ≡ utf8_8_word umasks masks h carry
+  unfolding utf8_8_word utf8_passed
+  word_is e s =
+      let a : get_or umasks (h + 7) 0 ≡ mask_of umasks h 0 7 = ap (λ n. get_or umasks n 0) omega in
+      let b : get_or umasks (h + 39) 0 ≡ mask_of umasks h 2 7 = ap (λ n. get_or umasks n 0) omega in
+      let c : get_or umasks (h + 55) 0 ≡ mask_of umasks h 3 7 = ap (λ n. get_or umasks n 0) omega in
+      rw (tested_self e, tested_self s, a, b, c) refl
+
+  pub implements : h ≤ 8 → AreValid arguments → Implements body arguments (some (unsigned size64)) Allows
+  implements inside valid = record {
+    result = utf8_8_word umasks masks h carry;
+    left = tt;
+    is_valid = (word_lt valid.0.1 inside, tt);
+    is_allowed = refl;
+    is_only = λ other others _ allowed. (allowed, refl);
+    computes = begin omega λ entry known.
+        let ub : Bounded umasks = valid.0.1 in
+        let mb : Bounded masks = valid.1.0.1 in
+        let C = entry.general rcx in
+        let cc : C ≡ carry = known.passes.1.1.1.0 in
+        let c0 = has_mask umasks ub h 0 omega omega inside in
+        let c2 = has_mask umasks ub (h + 16) 1 omega omega inside in
+        let e0 = has_mask umasks ub (h + 32) 2 omega omega inside in
+        let f0 = has_mask umasks ub (h + 48) 3 omega omega inside in
+        let f5 = has_mask umasks ub (h + 64) 4 omega omega inside in
+        let hi = has_mask masks mb (h + 80) 5 omega omega inside in
+        let sp = has_mask umasks ub (h + 80) 5 omega omega inside in
+        within 0 h omega (within 0 (h + 16) omega (within 0 (h + 32) omega (within 0 (h + 48) omega
+          (within 0 (h + 64) omega (within 1 (h + 80) omega (within 0 (h + 80) omega
+            (within 0 (h + 7) omega (within 0 (h + 39) omega (within 0 (h + 55) omega (refl, word_is (errors_has valid.1.1.1.0 cc c0 c2 e0 f0 f5 hi) sp, tt))))))))));
+  }
