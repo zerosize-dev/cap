@@ -22,18 +22,18 @@ Rattle is faster:
 
 | Dataset | vs simd-json (Rust) | vs simdjson DOM (C++) | vs simdjson On-Demand (C++) | vs yyjson (C) |
 |---|---:|---:|---:|---:|
-| twitter.json | +103.1% | −10.9% | +40.8% | +51.8% |
-| canada.json | +48.9% | −3.9% | +29.5% | +13.1% |
-| citm_catalog.json | +99.3% | +0.5% | +35.0% | +56.1% |
-| 100 MB NDJSON, line by line | +77.6% | −8.2% | +36.3% | +8.4% |
-| 100 MB NDJSON, batched | +96.0% | −0.1% | +50.9% | +16.2% |
+| twitter.json | +117.0% | −8.5% | +44.3% | +60.6% |
+| canada.json | +57.2% | +2.8% | +38.9% | +18.8% |
+| citm_catalog.json | +94.4% | −2.0% | +30.1% | +57.3% |
+| 100 MB NDJSON, line by line | +78.4% | −5.9% | +37.2% | +8.6% |
+| 100 MB NDJSON, batched | +88.9% | −3.2% | +41.5% | +8.6% |
 
 Rattle is ahead of simd-json, simdjson On-Demand and yyjson (also in situ) on every dataset. Against
-simdjson DOM it is ahead on citm_catalog, level on batched NDJSON, close on canada, and behind on
-twitter and line-by-line NDJSON. On twitter
+simdjson DOM it is ahead on canada, close on citm_catalog and batched NDJSON, and behind on twitter and
+line-by-line NDJSON. On twitter
 most of the difference is in stage 1. Batched NDJSON runs stage 1 over 64 KiB of lines at a time; it is
-+12.8% over simdjson's own batched `parse_many`. The NDJSON schema fast path (1.41 GB/s) is level with
-simdjson DOM (1.39 GB/s) on these logs.
++9.9% over simdjson's own batched `parse_many`. The NDJSON schema fast path (1.38 GB/s) is close to
+simdjson DOM (1.44 GB/s) on these logs.
 
 Method, absolute speeds, stage 1 alone and the profile: [BENCHMARKS.md](BENCHMARKS.md).
 
