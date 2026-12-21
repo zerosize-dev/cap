@@ -212,14 +212,58 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
         crate::classify::classify(input, pos, &mut masks);
         let start = pos;
         let mut b = 0;
+        // The carries live in locals here, so that they stay in registers.
+        let mut next_is_escaped = c.next_is_escaped;
+        let mut prev_in_string = c.prev_in_string;
+        let mut prev_scalar = c.prev_scalar;
+        let mut escape_carry = c.escape_carry;
+        let mut error = c.error;
+        let mut any_high = 0u64;
         'group: while b < 96 {
-            let (m, e) = masked(
-                input, pos, masks[b], masks[b + 1], masks[b + 2], masks[b + 3], masks[b + 4], masks[b + 5], &mut c,
-            );
-            marks[b / 6] = m;
-            escapes[pos / 64] = e;
+            let backslash = masks[b];
+            let (esc, next) = escaped(backslash, next_is_escaped);
+            next_is_escaped = next;
+            let quotes = masks[b + 1] & !esc;
+            let in_string = prefix_xor(quotes) ^ prev_in_string;
+            prev_in_string = 0u64.wrapping_sub(in_string >> 63);
+            let op = masks[b + 2];
+            let scalar = !(op | masks[b + 3]);
+            let nonquote_scalar = scalar & !quotes;
+            let follows = (nonquote_scalar << 1) | prev_scalar;
+            prev_scalar = nonquote_scalar >> 63;
+            let scalar_start = scalar & !follows;
+            let string_tail = in_string ^ quotes;
+            let interior = in_string & !quotes;
+            let (sum, c1) = interior.overflowing_add(backslash & interior);
+            let (sum, c2) = sum.overflowing_add(escape_carry);
+            escape_carry = if c1 || c2 { 1 } else { 0 };
+            error |= masks[b + 4] & in_string;
+            any_high |= masks[b + 5];
+            marks[b / 6] = ((op | scalar_start) & !string_tail) | quotes;
+            escapes[pos / 64] = sum & quotes & !in_string;
             pos += 64;
             b += 6;
+        }
+        c.next_is_escaped = next_is_escaped;
+        c.prev_in_string = prev_in_string;
+        c.prev_scalar = prev_scalar;
+        c.escape_carry = escape_carry;
+        c.error = error;
+        // UTF-8, in a second pass over the group's blocks, only when one of them has a byte of 0x80 or more
+        // or a sequence runs on from the last group.
+        if (any_high | c.utf8_required) != 0 {
+            let mut k = 0;
+            'utf8: while k < 16 {
+                let high = masks[6 * k + 5];
+                let at = start + 64 * k;
+                if (high | c.utf8_required) != 0 {
+                    let v = u8x64::from_slice(input.split_at(at).1.split_at(64).0);
+                    c.error |= utf8_block(v, high, &mut c);
+                } else {
+                    c.utf8_special = 0;
+                }
+                k += 1;
+            }
         }
         // Then their positions, by the proved AVX-512 kernel.
         count = crate::positions::flatten16(&crate::positions::NUMBERS, &marks, start, idx, count);

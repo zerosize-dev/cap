@@ -9,17 +9,17 @@ from RattleAssembly.Body use
 from RattleAssembly.Calls use Entry, registers_at, saved
 from RattleAssembly.Proofs.Bits use with_bits-cong
 from RattleAssembly.Proofs.Filling use IsFilled, fills, get_or-tabulated, length-tabulated, unfilled
-from RattleAssembly.Proofs.Lanes use lane-first, lane-joined
+from RattleAssembly.Proofs.Lanes use lane-first, lane-joined, lane-lt
 from RattleAssembly.Proofs.Masks use has_bit-with_bits, with_bits-lt
 from RattleAssembly.Proofs.Running use Contents, From, begin, job, run, within
 from RattleAssembly.State use Registers, joined, lane, r9, rax, rcx, rdi, size64, size8
 from RattleAssembly.Vector use with_bits
-from RattleAssembly.Wide use before, is_in_order, not_before, same
+from RattleAssembly.Wide use before, has_bit, is_in_order, not_before, same
 from native.Bits use eq_of_test_bit-eq, test_bit, test_bit-bit_or, test_bit_def, test_bit_of_lt-two-pow
-from native.Bool use eqb, ltb
+from native.Bool use eqb, leb, ltb
 from native.List use get_or, length
 from native.Nat use eq-zero-or-pos, mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bool use Bool, beq, cond, false, false≢true, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none
@@ -46,6 +46,70 @@ with_bits-bit_or n f g = eq_of_test_bit-eq _ _ λ i.
         rw (test_bit-with_bits-below n f i omega, test_bit-with_bits-below n g i omega,
             test_bit-with_bits-below n (λ k. f k || g k) i omega) refl
     ]
+
+-- A check of `p` at every number below `n`, by computation.
+unfoldable all_upto : (n : ℕ) (p : ℕ → Bool) → Bool
+all_upto zero _ = true
+all_upto (suc n) p = cond (p n) (all_upto n p) false
+
+all_upto-holds : (n : ℕ) (p : ℕ → Bool) → all_upto n p ≡ true → (x : ℕ) → x < n → p x ≡ true
+unfolding all_upto
+all_upto-holds zero p ok x below = absurd omega
+all_upto-holds (suc n) p ok x below = step (p n) refl (all_upto-holds n p)
+  where
+    step : (b : Bool) → p n ≡ b → (all_upto n p ≡ true → (y : ℕ) → y < n → p y ≡ true) → p x ≡ true
+    step true e earlier = elim (eq-zero-or-pos (n - x)) [
+        inl at_top ↦ ap p (let same_n : x ≡ n = omega in same_n) ∙ e
+      | inr lower ↦ earlier (rw e at ok) x omega
+      ]
+    step false e earlier = absurd (false≢true (rw e at ok))
+
+-- The whitespace table: the whitespace byte with these low six bits, else 0x09. The code builds it from
+-- 0x09 in every lane by three blends, and the layers below follow them.
+abbrev ws1 : ℕ → ℕ
+ws1 i = cond (has_bit 1024 i) 10 9 % 256
+
+abbrev ws2 : ℕ → ℕ
+ws2 i = cond (has_bit 8192 i) 13 (ws1 i) % 256
+
+abbrev ws_table : ℕ → ℕ
+ws_table i = cond (has_bit 4294967296 i) 32 (ws2 i) % 256
+
+-- The operator table: the operator with these low six bits, else `,`, built from `,` by five blends.
+abbrev op1 : ℕ → ℕ
+op1 i = cond (has_bit 134217728 i) 91 44 % 256
+
+abbrev op2 : ℕ → ℕ
+op2 i = cond (has_bit 536870912 i) 93 (op1 i) % 256
+
+abbrev op3 : ℕ → ℕ
+op3 i = cond (has_bit 288230376151711744 i) 58 (op2 i) % 256
+
+abbrev op4 : ℕ → ℕ
+op4 i = cond (has_bit 576460752303423488 i) 123 (op3 i) % 256
+
+abbrev op_table : ℕ → ℕ
+op_table i = cond (has_bit 2305843009213693952 i) 125 (op4 i) % 256
+
+beq-same : (a b : Bool) → beq a b ≡ true → a ≡ b
+beq-same true true _ = refl
+beq-same false false _ = refl
+beq-same true false h = absurd (false≢true h)
+beq-same false true h = absurd (false≢true h)
+
+-- A byte is whitespace (an operator) exactly when its table entry equals it; a byte is negative exactly
+-- when it is 0x80 or more. Each is checked at all 256 bytes.
+ws_exact : (x : ℕ) → x < 256 → eqb (ws_table (x % 64) % 256) x ≡ in_class 3 x
+unfolding all_upto
+ws_exact x h = beq-same _ _ (all_upto-holds 256 (λ y. beq (eqb (ws_table (y % 64) % 256) y) (in_class 3 y)) refl x h)
+
+op_exact : (x : ℕ) → x < 256 → eqb (op_table (x % 64) % 256) x ≡ in_class 2 x
+unfolding all_upto
+op_exact x h = beq-same _ _ (all_upto-holds 256 (λ y. beq (eqb (op_table (y % 64) % 256) y) (in_class 2 y)) refl x h)
+
+high_exact : (x : ℕ) → x < 256 → leb 128 x ≡ in_class 5 x
+unfolding all_upto
+high_exact x h = beq-same _ _ (all_upto-holds 256 (λ y. beq (leb 128 y) (in_class 5 y)) refl x h)
 
 abbrev pub body : Body
 body = assembly.classify-classify-body {𝓁}
@@ -84,33 +148,37 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) where
   class1 : {V at K : ℕ} → Bytes V at → Spread K 34 → eq_mask V K ≡ class_mask input at 1
   class1 bytes q = equal q ∙ tested bytes λ x. eqb x 34
 
-  class2 : {V at K0 K1 K2 K3 K4 K5 : ℕ} → Bytes V at
-      → Spread K0 123 → Spread K1 125 → Spread K2 91 → Spread K3 93 → Spread K4 58 → Spread K5 44
-      → bit_or (bit_or (bit_or (eq_mask V K0) (eq_mask V K1)) (bit_or (eq_mask V K2) (eq_mask V K3)))
-          (bit_or (eq_mask V K4) (eq_mask V K5))
-        ≡ class_mask input at 2
-  class2 bytes q0 q1 q2 q3 q4 q5 =
-      rw (equal q0, equal q1, equal q2, equal q3, equal q4, equal q5, with_bits-bit_or, with_bits-bit_or,
-          with_bits-bit_or, with_bits-bit_or, with_bits-bit_or)
-        (tested bytes (in_class 2))
+  -- What `vpermb` of table T by the bytes, then `vpcmpeqb` with the bytes, leaves in a mask.
+  abbrev Table : (V : ℕ) (f : ℕ → ℕ) → Type 0
+  Table V f = (k : ℕ) → k < 64 → lane size8 k V ≡ f k
 
-  class3 : {V at K0 K1 K2 K3 : ℕ} → Bytes V at
-      → Spread K0 32 → Spread K1 9 → Spread K2 10 → Spread K3 13
-      → bit_or (bit_or (eq_mask V K0) (eq_mask V K1)) (bit_or (eq_mask V K2) (eq_mask V K3))
-        ≡ class_mask input at 3
-  class3 bytes q0 q1 q2 q3 =
-      rw (equal q0, equal q1, equal q2, equal q3, with_bits-bit_or, with_bits-bit_or, with_bits-bit_or)
-        (tested bytes (in_class 3))
+  looked : {V at T : ℕ} {f : ℕ → ℕ} → Bytes V at → Table T f → (j : ℕ)
+      → ((x : ℕ) → x < 256 → eqb (f (x % 64) % 256) x ≡ in_class j x)
+      → with_bits 64
+          (λ k. is_in_order same true size8 (lane size8 k (joined size8 64 λ i. lane size8 (lane size8 i V % 64) T))
+            (lane size8 k V))
+        ≡ class_mask input at j
+  looked {V} bytes table j exact =
+      with_bits-cong 64 _ _
+        (λ k h. rw (lane-joined size8 k 64 _ h, table (lane size8 k V % 64) omega)
+          (exact (lane size8 k V) (lane-lt size8 k V)))
+        ∙ tested bytes (in_class j)
+
+  -- `vpblendmb` by mask M of a table and a constant is a table again.
+  blended : {A B M : ℕ} (c : ℕ) (f : ℕ → ℕ) → Table A f → Spread B c
+      → Table (joined size8 64 λ i. cond (has_bit M i) (lane size8 i B) (lane size8 i A))
+          (λ i. cond (has_bit M i) c (f i) % 256)
+  blended c f table spread k h = rw (lane-joined size8 k 64 _ h, spread k h, table k h) refl
 
   class4 : {V at K : ℕ} → Bytes V at → Spread K 32
       → with_bits 64 (λ k. is_in_order before false size8 (lane size8 k V) (lane size8 k K))
         ≡ class_mask input at 4
   class4 bytes q = with_bits-cong 64 _ _ (λ k h. rw (q k h) refl) ∙ tested bytes λ x. ltb x 32
 
-  class5 : {V at K : ℕ} → Bytes V at → Spread K 128
-      → with_bits 64 (λ k. is_in_order not_before false size8 (lane size8 k V) (lane size8 k K))
-        ≡ class_mask input at 5
-  class5 bytes q = with_bits-cong 64 _ _ (λ k h. rw (q k h) refl) ∙ tested bytes λ x. not (ltb x 128)
+  class5 : {V at : ℕ} → Bytes V at
+      → with_bits 64 (λ k. leb 128 (lane size8 k V)) ≡ class_mask input at 5
+  class5 {V} bytes = with_bits-cong 64 _ _ (λ k h. high_exact (lane size8 k V) (lane-lt size8 k V))
+      ∙ tested bytes (in_class 5)
 
   -- A mask stored at `index` is the target there.
   closes : (b j index value : ℕ) → j < 6 → index ≡ 6 * b + j
@@ -136,13 +204,8 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) where
         × (s.general rcx ≡ entry.general rcx)
         × (s.general rax ≡ 64 * b)
         × (s.general r9 ≡ 6 * b)
-    quotes :
-        Spread (s.vector 16) 92 × Spread (s.vector 17) 34 × Spread (s.vector 18) 123
-        × Spread (s.vector 19) 125 × Spread (s.vector 20) 91 × Spread (s.vector 21) 93
-        × Spread (s.vector 22) 58
-    spaces :
-        Spread (s.vector 23) 44 × Spread (s.vector 24) 32 × Spread (s.vector 25) 9
-        × Spread (s.vector 26) 10 × Spread (s.vector 27) 13 × Spread (s.vector 28) 128
+    constants : Spread (s.vector 16) 92 × Spread (s.vector 17) 34 × Spread (s.vector 24) 32
+    tables : Table (s.vector 18) ws_table × Table (s.vector 19) op_table
     has_input : (j : ℕ) → j < length input → c 0 j % 256 ≡ get_or input j 0
     filled : IsFilled (6 * b) (λ j. get_or out j 0) target (c 1)
 
@@ -158,16 +221,16 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) where
       let registers = now.registers in
       let bytes : Bytes (joined size8 64 λ k. c 0 (from + 64 * b + k)) (from + 64 * b) =
         λ k h. lane-joined size8 k 64 _ h ∙ now.has_input _ omega in
-      let (q16, q17, q18, q19, q20, q21, q22) = now.quotes in
-      let (q23, q24, q25, q26, q27, q28) = now.spaces in
+      let (q16, q17, q24) = now.constants in
+      let (t18, t19) = now.tables in
       let f0 = fills now.filled (closes b 0 (6 * b) _ omega omega (class0 bytes q16)) in
       let f1 = fills (recount {m = 6 * b + 1} omega f0) (closes b 1 _ _ omega omega (class1 bytes q17)) in
       let f2 = fills (recount {m = 6 * b + 2} omega f1)
-        (closes b 2 _ _ omega omega (class2 bytes q18 q19 q20 q21 q22 q23)) in
+        (closes b 2 _ _ omega omega (looked bytes t19 2 op_exact)) in
       let f3 = fills (recount {m = 6 * b + 3} omega f2)
-        (closes b 3 _ _ omega omega (class3 bytes q24 q25 q26 q27)) in
+        (closes b 3 _ _ omega omega (looked bytes t18 3 ws_exact)) in
       let f4 = fills (recount {m = 6 * b + 4} omega f3) (closes b 4 _ _ omega omega (class4 bytes q24)) in
-      let f5 = fills (recount {m = 6 * b + 5} omega f4) (closes b 5 _ _ omega omega (class5 bytes q28)) in
+      let f5 = fills (recount {m = 6 * b + 5} omega f4) (closes b 5 _ _ omega omega (class5 bytes)) in
       let filled = recount {m = 6 * (b + 1)} omega f5 in
       run (
         within 0 (from + 64 * b) omega (
@@ -180,8 +243,8 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) where
                       (λ has_more. by_blocks entry bounds left (b + 1) _ _ grind_qf (record {
                         kept = now.kept;
                         registers = omega;
-                        quotes = now.quotes;
-                        spaces = now.spaces;
+                        constants = now.constants;
+                        tables = now.tables;
                         has_input = now.has_input;
                         filled = filled;
                       }),
@@ -204,13 +267,22 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) where
         by_blocks entry omega 16 0 _ _ omega (record {
           kept = refl;
           registers = omega;
-          quotes =
-              (λ k h. simp lane-joined omega, λ k h. simp lane-joined omega, λ k h. simp lane-joined omega,
-                λ k h. simp lane-joined omega, λ k h. simp lane-joined omega, λ k h. simp lane-joined omega,
-                λ k h. simp lane-joined omega);
-          spaces =
-              (λ k h. simp lane-joined omega, λ k h. simp lane-joined omega, λ k h. simp lane-joined omega,
-                λ k h. simp lane-joined omega, λ k h. simp lane-joined omega, λ k h. simp lane-joined omega);
+          constants =
+              (λ k h. simp lane-joined omega, λ k h. simp lane-joined omega, λ k h. simp lane-joined omega);
+          tables =
+              (blended 32 ws2
+                (blended 13 ws1 (blended 10 (λ _. 9) (λ k h. simp lane-joined omega) (λ k h. simp lane-joined omega))
+                  (λ k h. simp lane-joined omega))
+                (λ k h. simp lane-joined omega),
+                blended 125 op4
+                  (blended 123 op3
+                    (blended 58 op2
+                      (blended 93 op1
+                        (blended 91 (λ _. 44) (λ k h. simp lane-joined omega) (λ k h. simp lane-joined omega))
+                        (λ k h. simp lane-joined omega))
+                      (λ k h. simp lane-joined omega))
+                    (λ k h. simp lane-joined omega))
+                  (λ k h. simp lane-joined omega));
           has_input = λ j h. mod-eq_of_lt (valid.0.1 j h);
           filled = unfilled;
         });
