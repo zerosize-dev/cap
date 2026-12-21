@@ -41,15 +41,14 @@ classify1 input from = tabulated 6 λ j. class_mask input from j
 abbrev pub utf8_class : ℕ → ℕ → Bool
 utf8_class zero b = not (ltb b 192)
 utf8_class (suc zero) b = not (ltb b 224)
-utf8_class (suc (suc zero)) b = not (ltb b 240)
-utf8_class _ b = ((eqb b 224 || eqb b 237) || (eqb b 240 || eqb b 244)) || ((eqb b 192 || eqb b 193) || not (ltb b 245))
+utf8_class _ b = ((eqb b 224 || eqb b 237) || (eqb b 192 || eqb b 193)) || not (ltb b 240)
 
 abbrev pub utf8_mask : (input : List ℕ) (at j : ℕ) → ℕ
 utf8_mask input at j = with_bits 64 λ k. utf8_class j (get_or input (at + k) 0)
 
 -- Sixteen blocks from `from`, six UTF-8 masks each, block by block.
 abbrev pub utf8_classify : (input : List ℕ) (from : ℕ) → List ℕ
-utf8_classify input from = tabulated 64 λ i. utf8_mask input (from + 64 * (i % 16)) (i / 16)
+utf8_classify input from = tabulated 48 λ i. utf8_mask input (from + 64 * (i % 16)) (i / 16)
 
 -- The label of the kernel's loop.
 abbrev pub turn : ℕ
@@ -325,15 +324,14 @@ mod _ (masks : List ℕ) (h carry : ℕ) where
 
 -- ## UTF-8, eight blocks a call
 
--- Lane k is block h + k: its range masks as `classify_utf8` lays them out (0xC0, 0xE0 and 0xF0 or more, and
--- the bytes to check another way: the leads 0xE0, 0xED, 0xF0, 0xF4 and the bytes 0xC0, 0xC1 and 0xF5 or
--- more), and its bytes of 0x80 or more from `classify`.
+-- Lane k is block h + k: its range masks as `classify_utf8` lays them out (0xC0 and 0xE0 or more, and the
+-- bytes to check another way: 0xC0, 0xC1, 0xE0, 0xED and 0xF0 or more), and its bytes of 0x80 or more from
+-- `classify`.
 mod _ (umasks masks : List ℕ) (h carry : ℕ) where
   -- What lane k passes on: bit 0 if its last byte is 0xC0 or more, bit 1 if the byte before is 0xE0 or
-  -- more, bit 2 if the byte before that is 0xF0 or more.
+  -- more.
   unfoldable pub utf8_passed : ℕ → ℕ
-  utf8_passed k =
-      bit_or (bit_or (mask_of umasks h 0 k / 2 ^ 63) (mask_of umasks h 1 k / 2 ^ 62)) (mask_of umasks h 2 k / 2 ^ 61)
+  utf8_passed k = bit_or (mask_of umasks h 0 k / 2 ^ 63) (mask_of umasks h 1 k / 2 ^ 62)
 
   -- What lane k receives: `carry` for lane 0.
   unfoldable pub utf8_received : ℕ → ℕ
@@ -344,12 +342,12 @@ mod _ (umasks masks : List ℕ) (h carry : ℕ) where
   unfoldable pub utf8_errors : ℕ → ℕ
   utf8_errors k =
       bit_xor
-        (bit_or (bit_or (bit_or (sh64 (mask_of umasks h 0 k) 1) (sh64 (mask_of umasks h 1 k) 2))
-          (sh64 (mask_of umasks h 2 k) 3)) (utf8_received k))
+        (bit_or (bit_or (sh64 (mask_of umasks h 0 k) 1) (sh64 (mask_of umasks h 1 k) 2)) (utf8_received k))
         (bit_and (not64 (mask_of umasks h 0 k)) (mask_of masks h 5 k))
 
   -- Bits 0 to 2: what the last lane passes on. Bits 8 to 15: the lanes with a wrong byte; 16 to 23: those
-  -- with a byte that this does not check (a lead that limits the byte after it, or a byte never in UTF-8).
+  -- with a byte that this does not check (a lead of four bytes, a lead that limits the byte after it, or a
+  -- byte never in UTF-8).
   unfoldable pub utf8_8_word : ℕ
   utf8_8_word =
-      bit_or (bit_or (utf8_passed 7) (sh64 (nonzero8 utf8_errors) 8)) (sh64 (nonzero8 λ k. mask_of umasks h 3 k) 16)
+      bit_or (bit_or (utf8_passed 7) (sh64 (nonzero8 utf8_errors) 8)) (sh64 (nonzero8 λ k. mask_of umasks h 2 k) 16)

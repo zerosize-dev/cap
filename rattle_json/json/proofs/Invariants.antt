@@ -201,10 +201,10 @@ classify-classify1 = record {
 
 abbrev pub classify-classify_utf8 {𝓁} : classify-classify_utf8-given {𝓁, _}
 classify-classify_utf8 = record {
-  masks = λ now. (now.i ≤ 64) × (length now.out.old ≡ 64) × (now.from + 1024 ≤ length now.input.now)
+  masks = λ now. (now.i ≤ 48) × (length now.out.old ≡ 48) × (now.from + 1024 ≤ length now.input.now)
       × ((t : ℕ) → t < now.i → get_or now.out.old t 0 ≡ utf8_mask now.input.now (now.from + 64 * (t % 16)) (t / 16));
-  masks-measure = λ now. 64 - now.i;
-  bits = λ now. (now.i < 64) × (length now.out.old ≡ 64) × (now.from + 1024 ≤ length now.input.now)
+  masks-measure = λ now. 48 - now.i;
+  bits = λ now. (now.i < 48) × (length now.out.old ≡ 48) × (now.from + 1024 ≤ length now.input.now)
       × ((t : ℕ) → t < now.i → get_or now.out.old t 0 ≡ utf8_mask now.input.now (now.from + 64 * (t % 16)) (t / 16))
       × (now.at ≡ now.from + 64 * (now.i % 16)) × (now.j ≡ now.i / 16) × (now.k ≤ 64)
       × (now.m ≡ with_bits now.k (λ t. utf8_class now.j (get_or now.input.now (now.at + t) 0)))
@@ -358,7 +358,7 @@ classify-utf8_8 = record {
       × (now.received ≡ utf8_received now.umasks.now now.masks.now now.h now.carry now.k)
       × (now.errors ≡ with_bits now.k (λ t. not (eqb (utf8_errors now.umasks.now now.masks.now now.h now.carry t) 0)))
       × (now.errors < 2 ^ now.k)
-      × (now.special ≡ with_bits now.k (λ t. not (eqb (mask_of now.umasks.now now.h 3 t) 0)))
+      × (now.special ≡ with_bits now.k (λ t. not (eqb (mask_of now.umasks.now now.h 2 t) 0)))
       × (now.special < 2 ^ now.k);
   lanes-measure = λ now. 8 - now.k;
 }

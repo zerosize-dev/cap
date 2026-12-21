@@ -270,7 +270,7 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
     if full >= 1024 {
         let mut masks = [0u64; 96];
         let mut marks = [0u64; 16];
-        let mut umasks = [0u64; 64];
+        let mut umasks = [0u64; 48];
         let tables = &crate::classify::TABLES;
         let utf8_tables = &crate::classify::UTF8_TABLES;
         'groups: while full - pos >= 1024 {
@@ -319,12 +319,12 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
             // UTF-8, in a second pass over the group's blocks, only when one of them has a byte of 0x80 or more
             // or a sequence runs on from the last group.
             if (any_high | c.utf8_required) != 0 {
-                // Three range masks and one of the bytes to check another way per block, by the proved
-                // AVX-512 kernel.
+                // Two range masks and one of the bytes to check another way per block, by the proved AVX-512
+                // kernel.
                 crate::classify::classify_utf8(input, start, &mut umasks, utf8_tables);
-                // Eight blocks at a time by the proved AVX-512 kernel; a half with a lead that limits the byte
-                // after it (0xE0, 0xED, 0xF0, 0xF4) or a byte that is never right (C0, C1, F5 to FF), or after
-                // a limiting lead, one block at a time from its bytes.
+                // Eight blocks at a time by the proved AVX-512 kernel; a half with a lead of four bytes (F0 to
+                // F4), a lead that limits the byte after it (E0, ED) or a byte never in UTF-8 (C0, C1, F5 to
+                // FF), or after a limiting lead, one block at a time from its bytes.
                 let mut u = 0;
                 'utf8_halves: while u < 16 {
                     let r = crate::classify::utf8_8(&umasks, &masks, u, c.utf8_required);

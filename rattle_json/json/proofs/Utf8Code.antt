@@ -65,12 +65,9 @@ all_upto-holds (suc n) p ok x below = step (p n) refl (all_upto-holds n p)
       ]
     step false e earlier = absurd (false≢true (rw e at ok))
 
--- The table of the bytes to check another way: C0, C1, E0, ED, F0, F4 or F5 to FF at their low six bits, else
--- E0.
+-- The table of the bytes to check another way: C0, C1, E0, ED or F0 to FF at their low six bits, else E0.
 abbrev sp_table : ℕ → ℕ
-sp_table i =
-    cond (eqb i 0) 192 (cond (eqb i 1) 193 (cond (eqb i 32) 224 (cond (eqb i 45) 237 (cond (eqb i 48) 240
-      (cond (eqb i 52) 244 (cond (ltb i 53) 224 (i + 192)))))))
+sp_table i = cond (eqb i 0) 192 (cond (eqb i 1) 193 (cond (eqb i 32) 224 (cond (eqb i 45) 237 (cond (ltb i 48) 224 (i + 192)))))
 
 beq-same : (a b : Bool) → beq a b ≡ true → a ≡ b
 beq-same true true _ = refl
@@ -79,9 +76,9 @@ beq-same true false h = absurd (false≢true h)
 beq-same false true h = absurd (false≢true h)
 
 -- A byte is one to check another way exactly when its table entry equals it, checked at all 256 bytes.
-sp_exact : (x : ℕ) → x < 256 → eqb (sp_table (x % 64) % 256) x ≡ utf8_class 3 x
+sp_exact : (x : ℕ) → x < 256 → eqb (sp_table (x % 64) % 256) x ≡ utf8_class 2 x
 unfolding all_upto
-sp_exact x h = beq-same _ _ (all_upto-holds 256 (λ y. beq (eqb (sp_table (y % 64) % 256) y) (utf8_class 3 y)) refl x h)
+sp_exact x h = beq-same _ _ (all_upto-holds 256 (λ y. beq (eqb (sp_table (y % 64) % 256) y) (utf8_class 2 y)) refl x h)
 
 abbrev pub body : Body
 body = assembly.classify-classify_utf8-body {𝓁}
@@ -93,7 +90,7 @@ Spread v n = (k : ℕ) → k < 64 → lane size8 k v ≡ n
 mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
   abbrev pub arguments : List Argument
   arguments = [ shared_slice (unsigned size8) input, by_value (unsigned size64) from,
-      unique (array (unsigned size64) 64) out , shared (array (unsigned size8) 256) tables ]
+      unique (array (unsigned size64) 48) out , shared (array (unsigned size8) 192) tables ]
 
   abbrev pub target : ℕ → ℕ
   target i = utf8_mask input (from + 64 * (i % 16)) (i / 16)
@@ -156,7 +153,7 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
   Which b j i = (i % 16 < b) ⊎ ((i % 16 ≡ b) × (i / 16 < j))
 
   record Cols (b j : ℕ) (elements : ℕ → ℕ) : Type 0 where
-    done : (i : ℕ) → i < 64 → Which b j i → elements i ≡ target i
+    done : (i : ℕ) → i < 48 → Which b j i → elements i ≡ target i
 
   narrow : {b j i : ℕ} → Which b (j + 1) i → (i ≡ 16 * j + b → ⊥) → Which b j i
   narrow (inl l) _ = inl l
@@ -164,7 +161,7 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
 
   put : {b j index value : ℕ} {elements : ℕ → ℕ} → Cols b j elements → index ≡ 16 * j + b
       → ((k : ℕ) → k < 1 → lane size64 k value ≡ target (index + k))
-      → (i : ℕ) → i < 64 → Which b (j + 1) i → (e : Bool) → eqb i index ≡ e
+      → (i : ℕ) → i < 48 → Which b (j + 1) i → (e : Bool) → eqb i index ≡ e
       → stored size64 index 1 value elements i ≡ target i
   unfolding stored
   put cols at lanes i h which true e = grind_qf (lanes 0 omega)
@@ -175,11 +172,11 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
       → Cols b (j + 1) (stored size64 index 1 value elements)
   writes {index = index} cols at lanes = record { done = λ i h which. put cols at lanes i h which (eqb i index) refl }
 
-  wider : {b i : ℕ} → i < 64 → Which (b + 1) 0 i → Which b 4 i
+  wider : {b i : ℕ} → i < 48 → Which (b + 1) 0 i → Which b 3 i
   wider {b} {i} h (inl l) = elim (eq-zero-or-pos (b - i % 16)) [ inl z ↦ inr (omega, omega) | inr p ↦ inl omega ]
   wider h (inr (_, l)) = absurd omega
 
-  turned : {b : ℕ} {elements : ℕ → ℕ} → Cols b 4 elements → Cols (b + 1) 0 elements
+  turned : {b : ℕ} {elements : ℕ → ℕ} → Cols b 3 elements → Cols (b + 1) 0 elements
   turned cols = record { done = λ i h which. cols.done i h (wider h which) }
 
   none_yet : {i : ℕ} → Which 0 0 i → ⊥
@@ -197,7 +194,7 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
         × (s.general rax ≡ 64 * b)
         × (s.general r9 ≡ b)
     constants :
-        Spread (s.vector 16) 192 × Spread (s.vector 17) 224 × Spread (s.vector 18) 240
+        Spread (s.vector 16) 192 × Spread (s.vector 17) 224
     special : Table (s.vector 21) sp_table
     has_input : (j : ℕ) → j < length input → c 0 j % 256 ≡ get_or input j 0
     filled : Cols b 0 (c 1)
@@ -205,7 +202,7 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
   by_blocks : (entry : Entry)
       → (from + 1024 ≤ length input)
         × entry.general rdi + length input < 2 ^ 64
-        × entry.general rcx + 8 * 64 < 2 ^ 64
+        × entry.general rcx + 8 * 48 < 2 ^ 64
       → (left b : ℕ) (s : Registers) (c : Contents) → (b + left ≡ 16) × (b < 16)
       → Progress entry b s c
       → From (job body.code (passed arguments (utf8_classify input from, tt)) none entry) turn s c
@@ -214,19 +211,17 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
       let registers = now.registers in
       let bytes : Bytes (joined size8 64 λ k. c 0 (from + 64 * b + k)) (from + 64 * b) =
         λ k h. lane-joined size8 k 64 _ h ∙ now.has_input _ omega in
-      let (q16, q17, q18) = now.constants in
+      let (q16, q17) = now.constants in
       let f0 = writes now.filled omega (closes b 0 b _ omega omega (atleast 192 0 bytes q16 λ _. refl)) in
       let f1 = writes f0 omega (closes b 1 (16 + b) _ omega omega (atleast 224 1 bytes q17 λ _. refl)) in
-      let f2 = writes f1 omega (closes b 2 (32 + b) _ omega omega (atleast 240 2 bytes q18 λ _. refl)) in
-      let f3 = writes f2 omega
-        (closes b 3 (48 + b) _ omega omega (looked bytes now.special 3 sp_exact)) in
-      let filled = turned f3 in
+      let f2 = writes f1 omega
+        (closes b 2 (32 + b) _ omega omega (looked bytes now.special 2 sp_exact)) in
+      let filled = turned f2 in
       run (
         within 0 (from + 64 * b) omega (
           within 1 b omega (
             within 1 (16 + b) omega (
-              within 1 (32 + b) omega (
-                within 1 (48 + b) omega
+              within 1 (32 + b) omega
                       (λ has_more. by_blocks entry bounds left (b + 1) _ _ grind_qf (record {
                         kept = now.kept;
                         registers = omega;
@@ -236,7 +231,7 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
                         filled = filled;
                       }),
                         λ is_done. (now.kept, tt,
-                          (λ j h. filled.done j h (inl grind_qf) ∙ sym (get_or-tabulated 64 target j h), tt))))))))
+                          (λ j h. filled.done j h (inl grind_qf) ∙ sym (get_or-tabulated 48 target j h), tt)))))))
 
   -- A row of 64 bytes of the constants, checked by computation.
   row : tables ≡ classify-UTF8_TABLES → (off : ℕ) (f : ℕ → ℕ)
@@ -261,7 +256,7 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
     result = tt;
     left = (utf8_classify input from, tt);
     is_valid =
-        (tt, ((length-tabulated _ _, λ i h. rw (get_or-tabulated 64 target i h) (with_bits-lt 64 _)), tt));
+        (tt, ((length-tabulated _ _, λ i h. rw (get_or-tabulated 48 target i h) (with_bits-lt 64 _)), tt));
     is_allowed = refl;
     is_only = λ _ _ _ alike. (refl, λ i. (alike i, tt));
     computes = begin omega λ entry known.
@@ -271,14 +266,12 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
         within 2 0 omega (
           within 2 64 omega (
             within 2 128 omega (
-              within 2 192 omega (
         by_blocks entry omega 16 0 _ _ omega (record {
           kept = refl;
           registers = omega;
-          constants = (loaded are 0 (λ _. 192) refl (λ _ _. omega), loaded are 64 (λ _. 224) refl (λ _ _. omega),
-              loaded are 128 (λ _. 240) refl (λ _ _. omega));
-          special = loaded are 192 sp_table refl (λ k h. grind);
+          constants = (loaded are 0 (λ _. 192) refl (λ _ _. omega), loaded are 64 (λ _. 224) refl (λ _ _. omega));
+          special = loaded are 128 sp_table refl (λ k h. grind);
           has_input = λ j h. mod-eq_of_lt (valid.0.1 j h);
           filled = started;
-        })))));
+        }))));
   }

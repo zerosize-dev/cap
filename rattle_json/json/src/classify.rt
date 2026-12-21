@@ -17,7 +17,7 @@ ghost {
 pub const BLOCKS: usize = 16;
 pub const CLASSES: usize = 6;
 pub const MASKS: usize = 96;
-pub const UMASKS: usize = 64;
+pub const UMASKS: usize = 48;
 
 /// Whether byte `b` is in class `j` (see `specs.in_class`).
 #[total]
@@ -261,44 +261,40 @@ fn utf8_class(j: usize, b: u8) -> bool
         b >= 0xC0
     } else if j == 1 {
         b >= 0xE0
-    } else if j == 2 {
-        b >= 0xF0
     } else {
-        ((b == 0xE0 || b == 0xED) || (b == 0xF0 || b == 0xF4)) || ((b == 0xC0 || b == 0xC1) || b >= 0xF5)
+        ((b == 0xE0 || b == 0xED) || (b == 0xC0 || b == 0xC1)) || b >= 0xF0
     }
 }
 
-/// `classify_utf8`'s constants, a row of 64 bytes each: 0xC0, 0xE0 and 0xF0 in every byte, and the table of
-/// special leads and bytes that are never leads by the low six bits of a byte: C0, C1, E0, ED, F0, F4 or F5 to
-/// FF with those bits, else E0.
-pub const UTF8_TABLES: [u8; 256] = [
+/// `classify_utf8`'s constants, a row of 64 bytes each: 0xC0 and 0xE0 in every byte, and the table of the
+/// bytes to check another way by the low six bits of a byte: C0, C1, E0, ED or F0 to FF with those bits, else
+/// E0. These are the bytes never in UTF-8, the leads that limit the byte after them, and the rare leads of
+/// four bytes.
+pub const UTF8_TABLES: [u8; 192] = [
     192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192,
     192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192,
     224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224,
     224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224,
-    240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240,
-    240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240,
     192, 193, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224,
-    224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 237, 224, 224, 240, 224, 224, 224, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255,
+    224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 237, 224, 224, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255,
 ];
 
 /// The UTF-8 masks of the sixteen blocks at input[from..from + 1024]: mask j of block i is out[16 * j + i].
 /// Stage 1 calls it only for groups with a byte of 0x80 or more.
 #[total]
-pub asm fn classify_utf8(input: &[u8], from: usize, out: &mut [u64; 64], tables: &[u8; 256])
+pub asm fn classify_utf8(input: &[u8], from: usize, out: &mut [u64; 48], tables: &[u8; 192])
     requires { (from + 1024 ≤ length input.now) × (tables.now ≡ types.classify-UTF8_TABLES) }
     ensures { out.new ≡ specs.utf8_classify input.now from }
     for "x86-64-v4+vbmi2+vnni+vpopcntdq" {
         machine_code [
             -- `input` is at rdi with its length in rsi, `from` is in rdx, `out` at rcx and `tables` at r8.
-            -- zmm16 to zmm18 hold 0xC0, 0xE0 and 0xF0 in every byte, and zmm21 the table by the low six bits
-            -- of a byte: C0, C1, E0, ED, F0, F4 or F5 to FF with those bits, else E0. These bytes have
-            -- distinct low six bits, so a byte is one of them exactly when its entry equals it.
+            -- zmm16 and zmm17 hold 0xC0 and 0xE0 in every byte, and zmm21 the table by the low six bits of a
+            -- byte: C0, C1, E0, ED or F0 to FF with those bits, else E0. These bytes have distinct low six
+            -- bits, so a byte is one of them exactly when its entry equals it.
             mov rax (imm 0),
             vmovdqu8 zmm16 (indexed r8 rax 1 0),
             vmovdqu8 zmm17 (indexed r8 rax 1 64),
-            vmovdqu8 zmm18 (indexed r8 rax 1 128),
-            vmovdqu8 zmm21 (indexed r8 rax 1 192),
+            vmovdqu8 zmm21 (indexed r8 rax 1 128),
             add rdi rdx,
             mov rax (imm 0),
             mov r9 (imm 0),
@@ -311,13 +307,10 @@ pub asm fn classify_utf8(input: &[u8], from: usize, out: &mut [u64; 64], tables:
             vpcmpnltub k1 zmm0 zmm17,
             kmovq r10 k1,
             mov (indexed rcx r9 8 128) r10,
-            vpcmpnltub k1 zmm0 zmm18,
-            kmovq r10 k1,
-            mov (indexed rcx r9 8 256) r10,
             vpermb zmm1 zmm0 zmm21,
             vpcmpeqb k1 zmm1 zmm0,
             kmovq r10 k1,
-            mov (indexed rcx r9 8 384) r10,
+            mov (indexed rcx r9 8 256) r10,
             add rax (imm 64),
             add r9 (imm 1),
             cmp rax (imm 1024),
@@ -763,10 +756,11 @@ pub asm fn index8p(masks: &[u64; 96], h: usize, carry: u64, out: &mut [u64; 16])
 /// UTF-8 for eight blocks of a group at once, block h + k in lane k, from their range masks (as
 /// `classify_utf8` lays them out) and their bytes of 0x80 or more (from `classify`): returns
 /// `specs.utf8_8_word`, with the lanes that have a wrong byte. `carry` is what the block before passes on.
-/// The leads 0xE0, 0xED, 0xF0 and 0xF4 also limit the byte after them, and the bytes C0, C1 and F5 to FF are
-/// never right: the caller checks blocks with one of them another way.
+/// It counts every lead as one of two or three bytes. The lanes with a byte this does not check (a lead of
+/// four bytes, a lead that limits the byte after it, or a byte never in UTF-8) are flagged, and the caller
+/// checks their half another way.
 #[total]
-pub asm fn utf8_8(umasks: &[u64; 64], masks: &[u64; 96], h: usize, carry: u64) -> u64
+pub asm fn utf8_8(umasks: &[u64; 48], masks: &[u64; 96], h: usize, carry: u64) -> u64
     requires { h ≤ 8 }
     ensures { result ≡ specs.utf8_8_word umasks.now masks.now h carry }
     for "x86-64-v4+vbmi2+vnni+vpopcntdq" {
@@ -775,13 +769,10 @@ pub asm fn utf8_8(umasks: &[u64; 64], masks: &[u64; 96], h: usize, carry: u64) -
             -- block h + k; range mask j of the eight blocks is at rdi + 8 h + 128 j.
             vmovdqu64 zmm0 (indexed rdi rdx 8 0),
             vmovdqu64 zmm2 (indexed rdi rdx 8 128),
-            vmovdqu64 zmm3 (indexed rdi rdx 8 256),
             vmovdqu64 zmm5 (indexed rsi rdx 8 640),
             -- zmm6: what each lane passes on; zmm8: what it receives.
             vpsrlq zmm6 zmm0 63,
             vpsrlq zmm7 zmm2 62,
-            vporq zmm6 zmm6 zmm7,
-            vpsrlq zmm7 zmm3 61,
             vporq zmm6 zmm6 zmm7,
             vpbroadcastq zmm8 rcx,
             valignq zmm8 zmm6 zmm8 7,
@@ -789,22 +780,17 @@ pub asm fn utf8_8(umasks: &[u64; 64], masks: &[u64; 96], h: usize, carry: u64) -
             vpsllq zmm9 zmm0 1,
             vpsllq zmm10 zmm2 2,
             vporq zmm9 zmm9 zmm10,
-            vpsllq zmm10 zmm3 3,
-            vporq zmm9 zmm9 zmm10,
             vporq zmm9 zmm9 zmm8,
             vpandnq zmm10 zmm0 zmm5,
             vpxorq zmm9 zmm9 zmm10,
             vptestmq k1 zmm9 zmm9,
-            vmovdqu64 zmm11 (indexed rdi rdx 8 384),
+            vmovdqu64 zmm11 (indexed rdi rdx 8 256),
             vptestmq k2 zmm11 zmm11,
             -- What the last lane passes on, then the lanes with a wrong byte and those with a byte to check.
             mov rax (indexed rdi rdx 8 56),
             shr rax 63,
             mov r10 (indexed rdi rdx 8 184),
             shr r10 62,
-            or rax r10,
-            mov r10 (indexed rdi rdx 8 312),
-            shr r10 61,
             or rax r10,
             kmovq r8 k1,
             shl r8 8,
@@ -824,16 +810,15 @@ pub asm fn utf8_8(umasks: &[u64; 64], masks: &[u64; 96], h: usize, carry: u64) -
     'lanes: while k < 8 {
         let gec0 = umasks[h + k];
         let gee0 = umasks[16 + h + k];
-        let gef0 = umasks[32 + h + k];
-        let required = (((gec0 << 1) | (gee0 << 2)) | (gef0 << 3)) | received;
+        let required = ((gec0 << 1) | (gee0 << 2)) | received;
         let wrong = required ^ (!gec0 & masks[80 + h + k]);
         if wrong != 0 {
             errors += 1u64 << k;
         }
-        if umasks[48 + h + k] != 0 {
+        if umasks[32 + h + k] != 0 {
             special += 1u64 << k;
         }
-        received = ((gec0 >> 63) | (gee0 >> 62)) | (gef0 >> 61);
+        received = (gec0 >> 63) | (gee0 >> 62);
         k += 1;
     }
     (received | (errors << 8)) | (special << 16)

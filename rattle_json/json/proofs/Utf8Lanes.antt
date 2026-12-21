@@ -50,11 +50,10 @@ classify-utf8_8-lanes-preserved known =
     let test = known.lanes-test.is in
     let c0 = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks.is in
     let e0 = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-2.is in
-    let f0 = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-3.is in
     let hi = element masks _ _ (omega (msize, now.1, test)) known.element-masks.is in
-    let sp = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-4.is in
+    let sp = element umasks _ _ (omega (usize, now.1, test)) known.element-umasks-3.is in
     let wrong : known.wrong.result ≡ utf8_errors umasks masks h carry k =
-      grind (known.wrong.is, known.required.is, now.2, c0, e0, f0, hi) in
+      grind (known.wrong.is, known.required.is, now.2, c0, e0, hi) in
     let errors_step : known.if-wrong-ne0.errors
         ≡ cond (not (eqb (utf8_errors umasks masks h carry k) 0)) (known.lanes.errors + (1 * 2 ^ k) % 2 ^ 64)
             known.lanes.errors =
@@ -63,7 +62,7 @@ classify-utf8_8-lanes-preserved known =
       | inr way ↦ grind (way.errors-is, way.if-wrong-ne0.is, wrong)
       ] in
     let special_step : known.if-umasks-ne0.special
-        ≡ cond (not (eqb (mask_of umasks h 3 k) 0)) (known.lanes.special + (1 * 2 ^ k) % 2 ^ 64)
+        ≡ cond (not (eqb (mask_of umasks h 2 k) 0)) (known.lanes.special + (1 * 2 ^ k) % 2 ^ 64)
             known.lanes.special =
       elim known.if-umasks-ne0.branch [
         inl way ↦ grind (way.special-is, way.special.is, way.if-umasks-ne0.is, sp)
@@ -72,7 +71,7 @@ classify-utf8_8-lanes-preserved known =
     let e = grow k _ _ _ now.3 now.4 (omega test) errors_step in
     let s = grow k _ _ _ now.5 now.6 (omega test) special_step in
     let next = known.k.is in
-    (omega (next, test), now.1, grind (known.received.is, next, c0, e0, f0),
+    (omega (next, test), now.1, grind (known.received.is, next, c0, e0),
       rw next e.0, rw next e.1, rw next s.0, rw next s.1)
 
 pub classify-utf8_8-returns {𝓁} : classify-utf8_8-returns-goal {𝓁}
