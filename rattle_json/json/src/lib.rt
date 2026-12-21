@@ -44,7 +44,7 @@ pub struct Parser {
     /// Unescaped strings, at strings[..strings_len]; the rest is scratch space.
     pub strings: Vec<u8>,
     pub strings_len: usize,
-    stack: Vec<u32>,
+    stack: Vec<u64>,
     scratch: Vec<u8>,
 }
 
@@ -256,7 +256,7 @@ impl Parser {
 /// Builds the tape from the structural positions idx[..n] of s[..len].
 #[total]
 fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &mut Vec<u64>, strings: &mut [u8],
-          strings_len: &mut usize, stack: &mut Vec<u32>, scratch: &mut Vec<u8>) -> bool
+          strings_len: &mut usize, stack: &mut Vec<u64>, scratch: &mut Vec<u8>) -> bool
     requires padded { len + types.PADDING ≤ length s.now }
     requires counted { n ≤ length idx.now }
     requires marks { len / 64 + 1 ≤ length escapes.now }
@@ -265,15 +265,13 @@ fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &m
     let mut state = VALUE;
     'tokens: loop {
         if state == AFTER {
-            let Some(&top32) = stack.last() else { return i == n };
+            let Some(&entry) = stack.last() else { return i == n };
             if i >= n {
                 return false;
             }
-            let top = top32 as usize;
-            if top >= tape.len() {
-                return false;
-            }
-            let is_obj = (tape[top] >> 56) == T_OBJ;
+            // A stack entry is the container's tape index, with bit 32 set for an object.
+            let top = (entry & 0xFFFF_FFFF) as usize;
+            let is_obj = entry >> 32 == 1;
             let p = idx[i] as usize;
             if p >= len {
                 return false;
@@ -283,6 +281,9 @@ fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &m
             if c == b',' {
                 state = if is_obj { KEY } else { VALUE };
             } else if (is_obj && c == b'}') || (!is_obj && c == b']') {
+                if top >= tape.len() {
+                    return false;
+                }
                 stack.pop();
                 let here = tape.len() as u64;
                 tape.push(((c as u64) << 56) | top as u64);
@@ -359,7 +360,7 @@ fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &m
                 tape.push(((close as u64) << 56) | here as u64);
                 tape[here] |= end + 1;
             } else {
-                stack.push(here as u32);
+                stack.push(here as u64 | if c == b'{' { 1u64 << 32 } else { 0 });
                 state = if c == b'{' { KEY } else { VALUE };
                 continue;
             }
