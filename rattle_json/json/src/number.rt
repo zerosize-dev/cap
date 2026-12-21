@@ -103,11 +103,9 @@ pub fn eisel_lemire(q: i64, w: u64) -> (u64, bool) {
     let (mut lo, mut hi) = w.carrying_mul(hi5, 0);
     let mask: u64 = 0x1FF;
     if hi & mask == mask {
-        let (_, second_hi) = w.carrying_mul(lo5, 0);
-        lo = lo.wrapping_add(second_hi);
-        if second_hi > lo {
-            hi = hi.wrapping_add(1);
-        }
+        let (l, h) = refine(w, lo5, lo, hi);
+        lo = l;
+        hi = h;
     }
     let decided = !(lo == 0xFFFF_FFFF_FFFF_FFFF && (q < -27 || q > 55));
     let upperbit = (hi >> 63) as i64;
@@ -166,6 +164,17 @@ const POW5_SHORT: [u64; 60] = [
     0xec1e4a7db69561a5, 0x2b31e9e3d06c32e6, 1022,
 ];
 
+/// The product's second half, for the rare product whose low bits leave the rounding open: kept out of
+/// line, so that the common path computes no second product.
+#[inline(never)]
+#[total]
+fn refine(w: u64, lo5: u64, lo: u64, hi: u64) -> (u64, u64) {
+    let (_, second_hi) = w.carrying_mul(lo5, 0);
+    let l = lo.wrapping_add(second_hi);
+    let h = if second_hi > l { hi.wrapping_add(1) } else { hi };
+    (l, h)
+}
+
 /// Eisel-Lemire for w × 10^-k with w ≠ 0 and k ≤ 19: the bits of the nearest double. With q = -k inside
 /// [-27, 55], the 128-bit product always decides the rounding, and the value is a normal double.
 #[total]
@@ -180,11 +189,9 @@ fn eisel_lemire_short(k: u64, w: u64) -> u64
     let (mut lo, mut hi) = w.carrying_mul(hi5, 0);
     let mask: u64 = 0x1FF;
     if hi & mask == mask {
-        let (_, second_hi) = w.carrying_mul(lo5, 0);
-        lo = lo.wrapping_add(second_hi);
-        if second_hi > lo {
-            hi = hi.wrapping_add(1);
-        }
+        let (l, h) = refine(w, lo5, lo, hi);
+        lo = l;
+        hi = h;
     }
     let upperbit = (hi >> 63) as i64;
     let mut mantissa = hi >> ((upperbit + 9) as u32);

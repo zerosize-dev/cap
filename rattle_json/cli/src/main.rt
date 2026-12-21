@@ -163,6 +163,10 @@ fn parse_batched(p: &mut Parser, buf: &[u8], lines: &[(usize, usize)], window: u
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.len() < 3 {
+        eprintln!("usage: json check|check-ndjson|bench|stage1 FILE [ITERS] [--ndjson] [--batch] [--schema]");
+        std::process::exit(2);
+    }
     let input = std::fs::read(&args[2]).expect("read");
     let mut p = Parser::new();
     if args[1] == "check" {
