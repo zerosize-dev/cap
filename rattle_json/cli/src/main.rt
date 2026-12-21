@@ -18,7 +18,7 @@ fn hex_byte(out: &mut Vec<u8>, b: u8) {
 }
 
 fn dump(p: &Parser, s: &[u8], out: &mut Vec<u8>) {
-    let t = &p.tape;
+    let t = &p.tape[..p.tape_len];
     let mut ctx: Vec<(bool, usize)> = Vec::new();
     let mut i = 0;
     while i < t.len() {
@@ -144,7 +144,7 @@ fn main() {
             if !(schema && p.parse_fields(&json::schema_logs::LOGS, &buf[a..], b - a)) {
                 assert!(p.parse(&buf[a..], b - a), "parse failed");
             }
-            words += p.tape.len();
+            words += p.tape_len;
         }
         times.push(t.elapsed().as_secs_f64());
     }

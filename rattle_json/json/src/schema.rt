@@ -140,6 +140,7 @@ impl Parser {
         let end = self.tape.len() as u64;
         self.tape.push(T_OBJ_END << 56);
         self.tape[0] |= end + 1;
+        self.tape_len = self.tape.len();
         true
     }
 }

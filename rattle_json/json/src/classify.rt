@@ -36,7 +36,7 @@ fn in_class(j: usize, b: u8) -> bool
     }
 }
 
-/// The masks of the sixteen blocks at input[from..from + 1024]: mask j of block i is out[6 * i + j].
+/// The masks of the sixteen blocks at input[from..from + 1024]: mask j of block i is out[16 * j + i].
 #[total]
 pub asm fn classify(input: &[u8], from: usize, out: &mut [u64; 96])
     requires { from + 1024 ≤ length input.now }
@@ -96,7 +96,7 @@ pub asm fn classify(input: &[u8], from: usize, out: &mut [u64; 96])
             mov rax (imm 0x2000000000000000),
             kmovq k1 rax,
             vpblendmb zmm19 k1 zmm19 zmm20,
-            -- rax is the offset of the block, and r9 the index of its first mask.
+            -- rax is the offset of the block, and r9 its index; its mask j goes to out[16 * j + r9].
             add rdi rdx,
             mov rax (imm 0),
             mov r9 (imm 0),
@@ -108,23 +108,23 @@ pub asm fn classify(input: &[u8], from: usize, out: &mut [u64; 96])
             mov (indexed rcx r9 8 0) r10,
             vpcmpeqb k1 zmm0 zmm17,
             kmovq r10 k1,
-            mov (indexed rcx r9 8 8) r10,
+            mov (indexed rcx r9 8 128) r10,
             vpermb zmm1 zmm0 zmm19,
             vpcmpeqb k1 zmm1 zmm0,
             kmovq r10 k1,
-            mov (indexed rcx r9 8 16) r10,
+            mov (indexed rcx r9 8 256) r10,
             vpermb zmm2 zmm0 zmm18,
             vpcmpeqb k1 zmm2 zmm0,
             kmovq r10 k1,
-            mov (indexed rcx r9 8 24) r10,
+            mov (indexed rcx r9 8 384) r10,
             vpcmpltub k1 zmm0 zmm24,
             kmovq r10 k1,
-            mov (indexed rcx r9 8 32) r10,
+            mov (indexed rcx r9 8 512) r10,
             vpmovb2m k1 zmm0,
             kmovq r10 k1,
-            mov (indexed rcx r9 8 40) r10,
+            mov (indexed rcx r9 8 640) r10,
             add rax (imm 64),
-            add r9 (imm 6),
+            add r9 (imm 1),
             cmp rax (imm 1024),
             jb turn,
             vzeroupper,
@@ -134,8 +134,8 @@ pub asm fn classify(input: &[u8], from: usize, out: &mut [u64; 96])
 {
     let mut i = 0;
     'masks: while i < MASKS {
-        let at = from + 64 * (i / CLASSES);
-        let j = i % CLASSES;
+        let at = from + 64 * (i % BLOCKS);
+        let j = i / BLOCKS;
         let mut m: u64 = 0;
         let mut k: usize = 0;
         'bits: while k < 64 {
@@ -169,7 +169,7 @@ fn utf8_class(j: usize, b: u8) -> bool
     }
 }
 
-/// The UTF-8 masks of the sixteen blocks at input[from..from + 1024]: mask j of block i is out[6 * i + j].
+/// The UTF-8 masks of the sixteen blocks at input[from..from + 1024]: mask j of block i is out[16 * j + i].
 /// Stage 1 calls it only for groups with a byte of 0x80 or more.
 #[total]
 pub asm fn classify_utf8(input: &[u8], from: usize, out: &mut [u64; 96])
@@ -219,22 +219,22 @@ pub asm fn classify_utf8(input: &[u8], from: usize, out: &mut [u64; 96])
             mov (indexed rcx r9 8 0) r10,
             vpcmpnltub k1 zmm0 zmm17,
             kmovq r10 k1,
-            mov (indexed rcx r9 8 8) r10,
+            mov (indexed rcx r9 8 128) r10,
             vpcmpnltub k1 zmm0 zmm18,
             kmovq r10 k1,
-            mov (indexed rcx r9 8 16) r10,
+            mov (indexed rcx r9 8 256) r10,
             vpcmpnltub k1 zmm0 zmm19,
             kmovq r10 k1,
-            mov (indexed rcx r9 8 24) r10,
+            mov (indexed rcx r9 8 384) r10,
             vpcmpnltub k1 zmm0 zmm20,
             kmovq r10 k1,
-            mov (indexed rcx r9 8 32) r10,
+            mov (indexed rcx r9 8 512) r10,
             vpermb zmm1 zmm0 zmm21,
             vpcmpeqb k1 zmm1 zmm0,
             kmovq r10 k1,
-            mov (indexed rcx r9 8 40) r10,
+            mov (indexed rcx r9 8 640) r10,
             add rax (imm 64),
-            add r9 (imm 6),
+            add r9 (imm 1),
             cmp rax (imm 1024),
             jb turn,
             vzeroupper,
@@ -244,8 +244,8 @@ pub asm fn classify_utf8(input: &[u8], from: usize, out: &mut [u64; 96])
 {
     let mut i = 0;
     'masks: while i < MASKS {
-        let at = from + 64 * (i / CLASSES);
-        let j = i % CLASSES;
+        let at = from + 64 * (i % BLOCKS);
+        let j = i / BLOCKS;
         let mut m: u64 = 0;
         let mut k: usize = 0;
         'bits: while k < 64 {

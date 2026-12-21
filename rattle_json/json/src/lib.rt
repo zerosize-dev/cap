@@ -40,7 +40,9 @@ pub const STRING_SLACK: usize = 64;
 pub struct Parser {
     pub idx: Vec<u32>,
     pub escapes: Vec<u64>,
+    /// The tape is tape[..tape_len]; the rest is scratch space.
     pub tape: Vec<u64>,
+    pub tape_len: usize,
     /// Unescaped strings, at strings[..strings_len]; the rest is scratch space.
     pub strings: Vec<u8>,
     pub strings_len: usize,
@@ -202,7 +204,7 @@ const AFTER: u8 = 2;
 
 impl Parser {
     pub fn new() -> Parser {
-        Parser { idx: Vec::new(), escapes: Vec::new(), tape: Vec::new(), strings: Vec::new(), strings_len: 0, stack: Vec::new(), scratch: Vec::new() }
+        Parser { idx: Vec::new(), escapes: Vec::new(), tape: Vec::new(), tape_len: 0, strings: Vec::new(), strings_len: 0, stack: Vec::new(), scratch: Vec::new() }
     }
 
     /// Parses `s[..len]`; `s` must hold PADDING more bytes (any values), or the result is false. True if
@@ -213,11 +215,23 @@ impl Parser {
             return false;
         }
         let Some(n) = stage1::index(s, len, &mut self.idx, &mut self.escapes) else { return false };
-        self.tape.clear();
-        self.stack.clear();
+        // Each structural position adds at most two entries to the tape.
+        let need = 2 * n + 2;
+        if self.tape.len() < need {
+            self.tape.resize(need, 0);
+        }
+        if self.stack.len() < MAX_DEPTH {
+            self.stack.resize(MAX_DEPTH, 0);
+        }
+        if self.tape.len() < need || self.stack.len() < MAX_DEPTH {
+            return false;
+        }
         self.strings_len = 0;
-        stage2(s, len, &self.idx, &self.escapes, n, &mut self.tape, &mut self.strings, &mut self.strings_len,
-            &mut self.stack, &mut self.scratch)
+        self.tape_len = 0;
+        let Some(t) = stage2(s, len, &self.idx, &self.escapes, n, &mut self.tape, &mut self.strings,
+            &mut self.strings_len, &mut self.stack, &mut self.scratch) else { return false };
+        self.tape_len = t;
+        true
     }
 
     /// Stage 1 alone, for timing: the number of structural positions, or None if the text is refused.
@@ -253,101 +267,110 @@ impl Parser {
     }
 }
 
-/// Builds the tape from the structural positions idx[..n] of s[..len].
+/// Builds the tape from the structural positions idx[..n] of s[..len] into tape[..t], and returns t.
+#[inline(never)]
 #[total]
-fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &mut Vec<u64>, strings: &mut [u8],
-          strings_len: &mut usize, stack: &mut Vec<u64>, scratch: &mut Vec<u8>) -> bool
+fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &mut [u64], strings: &mut [u8],
+          strings_len: &mut usize, stack: &mut [u64], scratch: &mut Vec<u8>) -> Option<usize>
     requires padded { len + types.PADDING ≤ length s.now }
     requires counted { n ≤ length idx.now }
     requires marks { len / 64 + 1 ≤ length escapes.now }
+    requires room { 2 * n + 2 ≤ length tape.old }
+    requires deep { types.MAX_DEPTH ≤ length stack.old }
 {
     let mut i = 0;
+    // The tape's length; at most two entries per position, so t ≤ 2 i.
+    let mut t = 0;
+    let mut depth = 0;
     let mut state = VALUE;
     'tokens: loop {
         if state == AFTER {
-            let Some(&entry) = stack.last() else { return i == n };
+            if depth == 0 {
+                return if i == n { Some(t) } else { None };
+            }
             if i >= n {
-                return false;
+                return None;
             }
             // A stack entry is the container's tape index, with bit 32 set for an object.
+            let entry = stack[depth - 1];
             let top = (entry & 0xFFFF_FFFF) as usize;
             let is_obj = entry >> 32 == 1;
             let p = idx[i] as usize;
             if p >= len {
-                return false;
+                return None;
             }
             let c = s[p];
             i += 1;
             if c == b',' {
                 state = if is_obj { KEY } else { VALUE };
             } else if (is_obj && c == b'}') || (!is_obj && c == b']') {
-                if top >= tape.len() {
-                    return false;
+                if top >= t {
+                    return None;
                 }
-                stack.pop();
-                let here = tape.len() as u64;
-                tape.push(((c as u64) << 56) | top as u64);
-                tape[top] |= here + 1;
+                depth -= 1;
+                tape[t] = ((c as u64) << 56) | top as u64;
+                tape[top] |= t as u64 + 1;
+                t += 1;
             } else {
-                return false;
+                return None;
             }
             continue;
         }
         if i >= n {
-            return false;
+            return None;
         }
         let p = idx[i] as usize;
         if p >= len {
-            return false;
+            return None;
         }
         let c = s[p];
         if state == KEY && c != b'"' {
-            return false;
+            return None;
         }
         if c == b'"' {
             if i + 1 >= n {
-                return false;
+                return None;
             }
             let q = idx[i + 1] as usize;
             if q >= len || q <= p {
-                return false;
+                return None;
             }
             i += 2;
             if (escapes[q / 64] >> (q % 64)) & 1 == 0 {
-                tape.push((T_STR << 56) | (p as u64 + 1));
-                tape.push((q - p - 1) as u64);
+                tape[t] = (T_STR << 56) | (p as u64 + 1);
+                tape[t + 1] = (q - p - 1) as u64;
             } else {
                 let off = *strings_len;
                 if off > strings.len() || strings.len() - off < (q - p - 1) + STRING_SLACK {
-                    return false;
+                    return None;
                 }
-                let Some(end) = unescape(s, p + 1, q, strings, off) else { return false };
+                let Some(end) = unescape(s, p + 1, q, strings, off) else { return None };
                 *strings_len = end;
-                tape.push((T_ESC << 56) | off as u64);
-                tape.push((end - off) as u64);
+                tape[t] = (T_ESC << 56) | off as u64;
+                tape[t + 1] = (end - off) as u64;
             }
+            t += 2;
             if state == KEY {
                 if i >= n {
-                    return false;
+                    return None;
                 }
                 let colon = idx[i] as usize;
                 if colon >= len || s[colon] != b':' {
-                    return false;
+                    return None;
                 }
                 i += 1;
                 state = VALUE;
                 continue;
             }
         } else if c == b'{' || c == b'[' {
-            if stack.len() >= MAX_DEPTH {
-                return false;
+            if depth >= MAX_DEPTH {
+                return None;
             }
             i += 1;
-            let here = tape.len();
+            let here = t;
             if here >= 0xFFFF_FFFF {
-                return false;
+                return None;
             }
-            tape.push((c as u64) << 56);
             let close = c + 2;
             let mut empty = false;
             if i < n {
@@ -356,11 +379,14 @@ fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &m
             }
             if empty {
                 i += 1;
-                let end = tape.len() as u64;
-                tape.push(((close as u64) << 56) | here as u64);
-                tape[here] |= end + 1;
+                tape[t] = ((c as u64) << 56) | (t as u64 + 2);
+                tape[t + 1] = ((close as u64) << 56) | here as u64;
+                t += 2;
             } else {
-                stack.push(here as u64 | if c == b'{' { 1u64 << 32 } else { 0 });
+                tape[t] = (c as u64) << 56;
+                t += 1;
+                stack[depth] = here as u64 | if c == b'{' { 1u64 << 32 } else { 0 };
+                depth += 1;
                 state = if c == b'{' { KEY } else { VALUE };
                 continue;
             }
@@ -374,20 +400,22 @@ fn stage2(s: &[u8], len: usize, idx: &[u32], escapes: &[u64], n: usize, tape: &m
                 p + 4 <= len && s[p + 1] == b'u' && s[p + 2] == b'l' && s[p + 3] == b'l' && (p + 4 == len || ends_atom(s[p + 4]))
             };
             if !ok {
-                return false;
+                return None;
             }
-            tape.push((c as u64) << 56);
+            tape[t] = (c as u64) << 56;
+            t += 1;
             i += 1;
         } else if c == b'-' || number::is_digit(c) {
-            let Some((t, v, e)) = number::parse(s, len, p, scratch) else { return false };
+            let Some((tag, v, e)) = number::parse(s, len, p, scratch) else { return None };
             if e < len && !ends_atom(s[e]) {
-                return false;
+                return None;
             }
-            tape.push(t);
-            tape.push(v);
+            tape[t] = tag;
+            tape[t + 1] = v;
+            t += 2;
             i += 1;
         } else {
-            return false;
+            return None;
         }
         state = AFTER;
     }
