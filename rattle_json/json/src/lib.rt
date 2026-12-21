@@ -153,11 +153,24 @@ fn unescape(s: &[u8], from: usize, to: usize, out: &mut [u8], at: usize) -> Opti
 {
     let mut i = from;
     let mut o = at;
+    // The backslashes of s[w..w + 64], a bit a byte. While the next one lies in that window it is found by
+    // a shift of these bits, which keeps the load and compare off the chain from one escape to the next.
+    let mut w = from;
+    let mut m: u64 = 0;
     'bytes: while i < to {
         // Copy up to the next backslash, 64 bytes at a time; the bytes past it are overwritten later.
         let v = u8x64::from_slice(s.split_at(i).1);
         v.copy_to_slice(out.split_at_mut(o).1);
-        let mut n = v.simd_eq(u8x64::splat(b'\\')).to_bitmask().trailing_zeros() as usize;
+        let mut ahead: u64 = 0;
+        if i >= w && i - w < 64 {
+            ahead = m >> (i - w);
+        }
+        if ahead == 0 {
+            w = i;
+            m = v.simd_eq(u8x64::splat(b'\\')).to_bitmask();
+            ahead = m;
+        }
+        let mut n = ahead.trailing_zeros() as usize;
         if n > to - i {
             n = to - i;
         }
