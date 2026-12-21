@@ -1,0 +1,191 @@
+-- The reference body of `index8` meets its contract.
+from RattleGenerated.Prelude use ThisTarget
+mod Index8 ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use bit_and, bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.json.crate.needs use
+    classify-index8-lanes-init-goal, classify-index8-lanes-preserved-goal, classify-index8-returns-clause-word-goal,
+    classify-index8-returns-goal, classify-index8-tops-init-goal, classify-index8-tops-preserved-goal,
+    classify-prefix_xor64-returns-goal, classify-prefix_xor8-returns-goal
+from Rattle.json.crate.proofs.Classify use with_bits-top
+from Rattle.json.specs use
+    breaks_or_quotes, flips, follows, follows_in, in_string, index8_word, mark, mask_of, neg64, parity, prefix_xor64,
+    prefix_xor8, scalar_ends, scalar_starts, xor_shift
+from RattleAssembly.Proofs.Filling use is_tabulated
+from RattleAssembly.Proofs.Masks use with_bits-lt
+from RattleAssembly.Vector use with_bits
+from RattleAssembly.Wide use has_bit
+from native.Bits use bit_and-one, test_bit_def, two-pow-lt-two-pow
+from native.Bool use eqb, leb, ltb
+from native.List use get_elem?, get_elem?-eq-get_or, set, get_or, get_or-set-ne, get_or-set_same, length, length-set
+from native.Nat use mod-eq_of_lt, pow-add
+from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.List use List
+from std.Logic use inl, inr
+from std.Option use some
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+pub classify-prefix_xor64-returns {𝓁} : classify-prefix_xor64-returns-goal {𝓁}
+unfolding prefix_xor64 xor_shift
+classify-prefix_xor64-returns known =
+    rw (known.x-5.is, known.x-4.is, known.x-3.is, known.x-2.is, known.x.is) refl
+
+pub classify-prefix_xor8-returns {𝓁} : classify-prefix_xor8-returns-goal {𝓁}
+unfolding prefix_xor8 xor_shift
+classify-prefix_xor8-returns known = rw (known.x-2.is, known.x.is) refl
+
+-- An element read from a list.
+element : (l : List ℕ) (n v : ℕ) → n < length l → get_elem? l n ≡ some v → get_or l n 0 ≡ v
+element l n v h e = grind (get_elem?-eq-get_or {A = ℕ} l 0 h, e)
+
+-- One more bit of a mask built a bit at a time.
+grow : (n m m' : ℕ) (f : ℕ → Bool) → m ≡ with_bits n f → m < 2 ^ n → n < 64
+    → m' ≡ cond (f n) (m + (1 * 2 ^ n) % 2 ^ 64) m
+    → (m' ≡ with_bits (n + 1) f) × (m' < 2 ^ (n + 1))
+grow n m m' f is small fits e =
+    let top = with_bits-top n f in
+    let twice : 2 ^ (n + 1) ≡ 2 ^ n * 2 = pow-add 2 n 1 in
+    let one : 1 * 2 ^ n ≡ 2 ^ n = omega in
+    let low : (1 * 2 ^ n) % 2 ^ 64 ≡ 2 ^ n = rw one (mod-eq_of_lt (two-pow-lt-two-pow n 64 fits)) in
+    (grind (top, low, is, e), grind (twice, low, small, e))
+
+-- `(m >> k) & 1 == 1` is bit k of m.
+and_one : (m k : ℕ) → has_bit m k ≡ eqb (bit_and (m / 2 ^ k) 1) 1
+and_one m k = grind (bit_and-one (m / 2 ^ k), test_bit_def (m / 2 ^ k) 0)
+
+-- A list with element i set.
+updated : (l : List ℕ) (i v t : ℕ) → i < length l → get_or (set l i v) t 0 ≡ cond (eqb t i) v (get_or l t 0)
+updated l i v t h = go (eqb t i) refl
+  where
+    go : (b : Bool) → eqb t i ≡ b → get_or (set l i v) t 0 ≡ cond b v (get_or l t 0)
+    go true e = let same : t ≡ i = grind e in rw same (get_or-set_same l i v 0 h)
+    go false e = get_or-set-ne l i t v 0 (λ p. absurd (grind (p, e)))
+
+pub classify-index8-tops-init {𝓁} : classify-index8-tops-init-goal {𝓁}
+unfolding with_bits
+classify-index8-tops-init known = (omega, known.requires, refl, omega, refl, omega)
+
+pub classify-index8-tops-preserved {𝓁} : classify-index8-tops-preserved-goal {𝓁}
+classify-index8-tops-preserved known =
+    let now = known.tops.invariant in
+    let k = known.tops.k in
+    let masks = known.args.masks.now in
+    let h = known.args.h in
+    let size = known.ranges.masks-length in
+    let test = known.tops-test.is in
+    let q = element masks _ _ (omega (size, now.1, test)) known.element-masks.is in
+    let o = element masks _ _ (omega (size, now.1, test)) known.element-masks-2.is in
+    let w = element masks _ _ (omega (size, now.1, test)) known.element-masks-3.is in
+    let px = known.prefix_xor64.ensures.value in
+    let parity_step : known.if-prefix_xor64.parity
+        ≡ cond (leb (2 ^ 63) (prefix_xor64 (mask_of masks h 1 k))) (known.tops.parity + (1 * 2 ^ k) % 2 ^ 64)
+            known.tops.parity =
+      elim known.if-prefix_xor64.branch [
+        inl way ↦ grind (way.parity-is, way.parity.is, way.if-prefix_xor64.is, px, q)
+      | inr way ↦ grind (way.parity-is, way.if-prefix_xor64.is, px, q)
+      ] in
+    let ends_step : known.if-masks.ends
+        ≡ cond (leb (2 ^ 63) (breaks_or_quotes masks h known.args.carry k)) (known.tops.ends + (1 * 2 ^ k) % 2 ^ 64)
+            known.tops.ends =
+      elim known.if-masks.branch [
+        inl way ↦ grind (way.ends-is, way.ends.is, way.if-masks.is, q, o, w)
+      | inr way ↦ grind (way.ends-is, way.if-masks.is, q, o, w)
+      ] in
+    let p = grow k _ _ _ now.2 now.3 (omega test) parity_step in
+    let e = grow k _ _ _ now.4 now.5 (omega test) ends_step in
+    let next = known.k.is in
+    (omega (next, test), now.1, rw next p.0, rw next p.1, rw next e.0, rw next e.1)
+
+pub classify-index8-lanes-init {𝓁} : classify-index8-lanes-init-goal {𝓁}
+unfolding with_bits parity flips scalar_ends follows_in
+classify-index8-lanes-init known =
+    let now = known.tops.invariant in
+    let masks = known.args.masks.now in
+    let h = known.args.h in
+    let carry = known.args.carry in
+    let eight : known.tops.k ≡ 8 = omega (now.0, known.tops-test.is) in
+    let par : known.tops.parity ≡ parity masks h carry = now.2 ∙ ap (λ n. with_bits n (λ t. leb (2 ^ 63) (prefix_xor64 (mask_of masks h 1 t)))) eight in
+    let ends : known.tops.ends ≡ with_bits 8 (λ t. leb (2 ^ 63) (breaks_or_quotes masks h carry t)) =
+      now.4 ∙ ap (λ n. with_bits n (λ t. leb (2 ^ 63) (breaks_or_quotes masks h carry t))) eight in
+    let before : known.prefix_xor8-before.result ≡ prefix_xor8 (parity masks h carry) =
+      known.prefix_xor8-before.ensures.value ∙ ap prefix_xor8 par in
+    let c0 : known.wrapping_sub-c0.result ≡ neg64 (bit_and carry 1) = known.wrapping_sub-c0.ensures.value in
+    let scalar : known.scalar_ends.result ≡ scalar_ends masks h carry = rw (known.scalar_ends.is, ends) refl in
+    (omega, now.1, known.ranges.out-length, (λ t ht. grind_qf), before, c0,
+      rw (known.flips.is, before, c0) refl, scalar, rw (known.follows_in.is, scalar) refl,
+      refl, omega, refl, omega, refl, omega)
+
+pub classify-index8-lanes-preserved {𝓁} : classify-index8-lanes-preserved-goal {𝓁}
+unfolding in_string mark follows scalar_starts
+classify-index8-lanes-preserved known =
+    let now = known.lanes.invariant in
+    let k = known.lanes.k in
+    let masks = known.args.masks.now in
+    let h = known.args.h in
+    let carry = known.args.carry in
+    let size = known.ranges.masks-length in
+    let test = known.lanes-test.is in
+    let q = element masks _ _ (omega (size, now.1, test)) known.element-masks.is in
+    let o = element masks _ _ (omega (size, now.1, test)) known.element-masks-2.is in
+    let w = element masks _ _ (omega (size, now.1, test)) known.element-masks-3.is in
+    let c = element masks _ _ (omega (size, now.1, test)) known.element-masks-4.is in
+    let b = element masks _ _ (omega (size, now.1, test)) known.element-masks-5.is in
+    let hi = element masks _ _ (omega (size, now.1, test)) known.element-masks-6.is in
+    let px = known.prefix_xor64-2.ensures.value in
+    let flip : known.if-flips-eq1.value ≡ cond (has_bit (flips masks h carry) k) (2 ^ 64 - 1) 0 =
+      elim known.if-flips-eq1.branch [
+        inl way ↦ grind (way.value-is, way.if-flips-eq1.is, and_one known.flips.result k, now.6)
+      | inr way ↦ grind (way.value-is, way.if-flips-eq1.is, and_one known.flips.result k, now.6)
+      ] in
+    let first : known.if-follows_in-eq1.first
+        ≡ cond (has_bit (follows_in masks h carry) k) (2 ^ 64 - 1) 0 / 2 ^ 63 =
+      elim known.if-follows_in-eq1.branch [
+        inl way ↦ grind (way.first-is, way.if-follows_in-eq1.is, and_one known.follows_in.result k, now.8)
+      | inr way ↦ grind (way.first-is, way.if-follows_in-eq1.is, and_one known.follows_in.result k, now.8)
+      ] in
+    let instr : known.in_string.result ≡ in_string masks h carry k = grind (known.in_string.is, px, flip, q) in
+    let value = bit_or (bit_and (18446744073709551615 - bit_xor known.in_string.result known.element-masks.value)
+        (bit_or known.scalar_starts.result known.element-masks-2.value)) known.element-masks.value in
+    let value_is : value ≡ mark masks h carry k =
+      grind (instr, q, o, w, known.scalar_starts.is, known.follows.is, known.breaks.is, first) in
+    let out_size = known.ranges.out-length in
+    let errors_step : known.if-masks-ne0.errors
+        ≡ cond (not (eqb (bit_and (mask_of masks h 4 k) (in_string masks h carry k)) 0))
+            (known.lanes.errors + (1 * 2 ^ k) % 2 ^ 64) known.lanes.errors =
+      elim known.if-masks-ne0.branch [
+        inl way ↦ grind (way.errors-is, way.errors.is, way.if-masks-ne0.is, c, instr)
+      | inr way ↦ grind (way.errors-is, way.if-masks-ne0.is, c, instr)
+      ] in
+    let backslashes_step : known.if-masks-ne0-2.backslashes
+        ≡ cond (not (eqb (mask_of masks h 0 k) 0)) (known.lanes.backslashes + (1 * 2 ^ k) % 2 ^ 64)
+            known.lanes.backslashes =
+      elim known.if-masks-ne0-2.branch [
+        inl way ↦ grind (way.backslashes-is, way.backslashes.is, way.if-masks-ne0-2.is, b)
+      | inr way ↦ grind (way.backslashes-is, way.if-masks-ne0-2.is, b)
+      ] in
+    let high_step : known.if-masks-ne0-3.high
+        ≡ cond (not (eqb (mask_of masks h 5 k) 0)) (known.lanes.high + (1 * 2 ^ k) % 2 ^ 64) known.lanes.high =
+      elim known.if-masks-ne0-3.branch [
+        inl way ↦ grind (way.high-is, way.high.is, way.if-masks-ne0-3.is, hi)
+      | inr way ↦ grind (way.high-is, way.if-masks-ne0-3.is, hi)
+      ] in
+    let e = grow k _ _ _ now.9 now.10 (omega test) errors_step in
+    let bs = grow k _ _ _ now.11 now.12 (omega test) backslashes_step in
+    let hs = grow k _ _ _ now.13 now.14 (omega test) high_step in
+    let next = known.k.is in
+    (omega (next, test), now.1, length-set known.lanes.out (h + k) value ∙ now.2,
+      (λ t ht. grind (updated known.lanes.out (h + k) value t (omega (out_size, now.1, test)), now.3 t ht, value_is, next)),
+      now.4, now.5, now.6, now.7, now.8,
+      rw next e.0, rw next e.1, rw next bs.0, rw next bs.1, rw next hs.0, rw next hs.1)
+
+pub classify-index8-returns {𝓁} : classify-index8-returns-goal {𝓁}
+classify-index8-returns known =
+    let now = known.lanes.invariant in
+    let eight : known.lanes.k ≡ 8 = omega (now.0, known.lanes-test.is) in
+    known.end-out ∙ is_tabulated 16 _ known.lanes.out now.2 (λ t ht. rw (← eight) (now.3 t ht))
+
+pub classify-index8-returns-clause-word {𝓁} : classify-index8-returns-clause-word-goal {𝓁}
+unfolding index8_word
+classify-index8-returns-clause-word known =
+    let now = known.lanes.invariant in
+    let eight : known.lanes.k ≡ 8 = omega (now.0, known.lanes-test.is) in
+    rw (now.4, now.5, now.7, now.9, now.11, now.13, eight) refl

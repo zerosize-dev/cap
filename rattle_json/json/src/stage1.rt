@@ -57,39 +57,6 @@ pub fn escaped(backslash: u64, next_is_escaped: u64) -> (u64, u64) {
     (esc, escape >> 63)
 }
 
-/// `prefix_xor` in each of eight lanes.
-#[inline(always)]
-#[total]
-fn prefix_xor8(x: u64x8) -> u64x8 {
-    let x = x ^ (x << 1);
-    let x = x ^ (x << 2);
-    let x = x ^ (x << 4);
-    let x = x ^ (x << 8);
-    let x = x ^ (x << 16);
-    x ^ (x << 32)
-}
-
-/// Lane k is 1 if bit k of `bits` is set, else 0.
-#[inline(always)]
-#[total]
-fn lane_bits(bits: u64) -> u64x8 {
-    (u64x8::splat(bits) >> u64x8::from_array([0, 1, 2, 3, 4, 5, 6, 7])) & u64x8::splat(1)
-}
-
-/// Bit k is set if lane k is not zero.
-#[inline(always)]
-#[total]
-fn nonzero(x: u64x8) -> u64 {
-    x.simd_ne(u64x8::splat(0)).to_bitmask()
-}
-
-/// Bit k is the top bit of lane k.
-#[inline(always)]
-#[total]
-fn top_bits(x: u64x8) -> u64 {
-    x.simd_ge(u64x8::splat(1u64 << 63)).to_bitmask()
-}
-
 /// One block of a group from its class masks (mask j of block k at masks[16 j + k]): the mask of its
 /// structural positions, and of its closing quotes whose string holds a backslash.
 #[inline(always)]
@@ -285,10 +252,12 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
         // Eight blocks at a time, one a lane; a block's carries come from the lane before, by bit masks.
         let mut h = 0;
         'halves: while h < 16 {
-            let high = u64x8::from_slice(masks.split_at(80 + h).1);
-            any_high |= nonzero(high);
-            let backslash = u64x8::from_slice(masks.split_at(h).1);
-            if (nonzero(backslash) | c.next_is_escaped | c.escape_carry) != 0 {
+            // The eight blocks' marks, carries and flags, by the proved AVX-512 kernel: bit 0 of r is the
+            // in-string carry out, bit 1 the scalar carry out, bits 8, 16 and 24 on the blocks with a
+            // backslash, a byte of 0x80 or more, or a control character in a string.
+            let r = crate::classify::index8(&masks, h, (c.prev_in_string & 1) | (c.prev_scalar << 1), &mut marks);
+            any_high |= (r >> 16) & 0xFF;
+            if (((r >> 8) & 0xFF) | c.next_is_escaped | c.escape_carry) != 0 {
                 // Escapes run on from block to block: one block at a time.
                 let mut k = h;
                 'block: while k < h + 8 {
@@ -298,31 +267,10 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
                     k += 1;
                 }
             } else {
-                let quotes = u64x8::from_slice(masks.split_at(16 + h).1);
-                let op = u64x8::from_slice(masks.split_at(32 + h).1);
-                let ws = u64x8::from_slice(masks.split_at(48 + h).1);
-                let ctrl = u64x8::from_slice(masks.split_at(64 + h).1);
-                // In-string: each lane's prefix XOR, flipped where an odd number of quotes comes before.
-                let px = prefix_xor8(quotes);
-                let odd = top_bits(px);
-                let mut before = odd ^ (odd << 1);
-                before ^= before << 2;
-                before ^= before << 4;
-                let carry = c.prev_in_string & 1;
-                let flips = ((before << 1) ^ (0u64.wrapping_sub(carry))) & 0xFF;
-                let in_string = px ^ (u64x8::splat(0) - lane_bits(flips));
-                c.prev_in_string = 0u64.wrapping_sub(carry ^ ((before >> 7) & 1));
-                let scalar = !(op | ws);
-                let nonquote_scalar = scalar & !quotes;
-                let tops = top_bits(nonquote_scalar);
-                let follows = (nonquote_scalar << 1) | lane_bits(((tops << 1) | c.prev_scalar) & 0xFF);
-                c.prev_scalar = (tops >> 7) & 1;
-                let scalar_start = scalar & !follows;
-                let string_tail = in_string ^ quotes;
-                let m = ((op | scalar_start) & !string_tail) | quotes;
-                m.copy_to_slice(marks.split_at_mut(h).1);
+                c.prev_in_string = 0u64.wrapping_sub(r & 1);
+                c.prev_scalar = (r >> 1) & 1;
                 u64x8::splat(0).copy_to_slice(escapes.split_at_mut(start / 64 + h).1);
-                c.error |= nonzero(ctrl & in_string);
+                c.error |= (r >> 24) & 0xFF;
             }
             h += 8;
         }

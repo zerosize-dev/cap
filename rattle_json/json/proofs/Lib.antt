@@ -5,6 +5,8 @@ pub mod Classify
 pub mod ClassifyCode
 pub mod ClassifyUtf8
 pub mod Flatten
+pub mod Index8
+pub mod Index8Code
 pub mod FlattenCode
 pub mod Utf8Code
 pub from Rattle.json.crate.proofs.Classify use
@@ -13,6 +15,10 @@ pub from Rattle.json.crate.proofs.Classify use
 pub from Rattle.json.crate.proofs.ClassifyUtf8 use
     classify-classify_utf8-bits-init, classify-classify_utf8-bits-preserved,
     classify-classify_utf8-masks-preserved, classify-classify_utf8-returns
+pub from Rattle.json.crate.proofs.Index8 use
+    classify-index8-lanes-init, classify-index8-lanes-preserved, classify-index8-returns,
+    classify-index8-returns-clause-word, classify-index8-tops-init, classify-index8-tops-preserved,
+    classify-prefix_xor64-returns, classify-prefix_xor8-returns
 pub from Rattle.json.crate.proofs.Flatten use
     positions-flatten16-blocks-init, positions-flatten16-blocks-preserved, positions-flatten16-bits-init,
     positions-flatten16-bits-preserved, positions-flatten16-clear-preserved, positions-flatten16-returns
@@ -32,3 +38,7 @@ positions-flatten16-asm-by_hand _ table marks base idx count valid inside =
 pub classify-classify_utf8-asm-by_hand {𝓁} : assembly.classify-classify_utf8 {𝓁}
 classify-classify_utf8-asm-by_hand _ input from out valid inside =
     Utf8Code.implements {𝓁} input.now from out.old inside valid
+
+pub classify-index8-asm-by_hand {𝓁} : assembly.classify-index8 {𝓁}
+classify-index8-asm-by_hand _ masks h carry out valid inside =
+    Index8Code.implements {𝓁} masks.now h carry out.old inside valid

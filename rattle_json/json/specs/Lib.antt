@@ -1,6 +1,6 @@
 -- What stage 1's AVX-512 kernel computes: for each 64-byte block, six masks of byte classes.
 
-from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
+from Prim.Native.Nat use bit_and, bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
 from native.Bool use eqb, leb, ltb
 from native.List use get_or, length
 from std.Bool use Bool, cond, not, ◌&&◌, ◌||◌
@@ -91,3 +91,108 @@ laid table marks idx base count (suc b) i =
 -- `idx` once all sixteen marks are laid out.
 abbrev pub positions : (table marks idx : List ℕ) (base count : ℕ) → List ℕ
 positions table marks idx base count = tabulated (length idx) (laid table marks idx base count 16)
+
+-- ## Stage 1's string and structure masks, eight blocks a call
+
+-- Mask j of lane k, which is block h + k of a group laid out as `classify` leaves it.
+abbrev pub mask_of : (masks : List ℕ) (h j k : ℕ) → ℕ
+mask_of masks h j k = get_or masks (16 * j + h + k) 0
+
+-- Shifts and complements in 64 bits.
+abbrev pub sh64 : (x c : ℕ) → ℕ
+sh64 x c = x * 2 ^ c % 2 ^ 64
+
+abbrev pub not64 : ℕ → ℕ
+not64 x = 2 ^ 64 - 1 - x
+
+abbrev pub neg64 : ℕ → ℕ
+neg64 x = (2 ^ 64 - x) % 2 ^ 64
+
+-- One step of a prefix XOR.
+unfoldable pub xor_shift : (x c : ℕ) → ℕ
+xor_shift x c = bit_xor x (sh64 x c)
+
+-- Bit i is the XOR of bits 0 to i of x, for x below 2 ^ 64.
+unfoldable pub prefix_xor64 : ℕ → ℕ
+prefix_xor64 x = xor_shift (xor_shift (xor_shift (xor_shift (xor_shift (xor_shift x 1) 2) 4) 8) 16) 32
+
+-- The same over eight bits: bit k is the XOR of bits 0 to k of m (higher bits are not used).
+unfoldable pub prefix_xor8 : ℕ → ℕ
+prefix_xor8 m = xor_shift (xor_shift (xor_shift m 1) 2) 4
+
+-- Bit k is the top bit of f k.
+abbrev pub tops8 : (ℕ → ℕ) → ℕ
+tops8 f = with_bits 8 λ k. leb (2 ^ 63) (f k)
+
+-- Bit k is set when f k is not zero.
+abbrev pub nonzero8 : (ℕ → ℕ) → ℕ
+nonzero8 f = with_bits 8 λ k. not (eqb (f k) 0)
+
+-- All ones where bit k of m is set, else zero.
+abbrev pub spread8 : (m k : ℕ) → ℕ
+spread8 m k = cond (has_bit m k) (2 ^ 64 - 1) 0
+
+mod _ (masks : List ℕ) (h carry : ℕ) where
+  -- Lane k holds block h + k: its backslashes, quotes, operators, whitespace, control characters and
+  -- bytes of 0x80 or more. No backslash is taken to escape anything.
+  abbrev pub quotes : ℕ → ℕ
+  quotes k = mask_of masks h 1 k
+
+  abbrev pub ops : ℕ → ℕ
+  ops k = mask_of masks h 2 k
+
+  -- Operators or whitespace, and those or quotes.
+  abbrev pub breaks : ℕ → ℕ
+  breaks k = bit_or (ops k) (mask_of masks h 3 k)
+
+  abbrev pub breaks_or_quotes : ℕ → ℕ
+  breaks_or_quotes k = bit_or (breaks k) (quotes k)
+
+  -- In each lane, the quotes so far by parity; bit k of `parity` is lane k's parity at its end.
+  unfoldable pub parity : ℕ
+  parity = tops8 λ k. prefix_xor64 (quotes k)
+
+  -- Bit k: the parity of the quotes of the lanes before lane k, with the carry's bit 0 from before.
+  unfoldable pub flips : ℕ
+  flips = bit_and (bit_xor (sh64 (prefix_xor8 parity) 1) (neg64 (bit_and carry 1))) 255
+
+  -- The bytes inside strings, with their opening quotes.
+  unfoldable pub in_string : ℕ → ℕ
+  in_string k = bit_xor (prefix_xor64 (quotes k)) (spread8 flips k)
+
+  -- Bit k: lane k's last byte is a scalar byte (not a quote, operator or whitespace).
+  unfoldable pub scalar_ends : ℕ
+  scalar_ends = bit_xor (tops8 breaks_or_quotes) 255
+
+  -- Bit k: lane k's first byte follows a scalar byte; carry bit 1 for lane 0.
+  unfoldable pub follows_in : ℕ
+  follows_in = bit_and (bit_or (sh64 scalar_ends 1) (bit_and (carry / 2) 1)) 255
+
+  -- The bytes that follow a scalar byte, and the first bytes of scalars.
+  unfoldable pub follows : ℕ → ℕ
+  follows k = bit_or (sh64 (not64 (breaks_or_quotes k)) 1) (spread8 follows_in k / 2 ^ 63)
+
+  unfoldable pub scalar_starts : ℕ → ℕ
+  scalar_starts k = not64 (bit_or (follows k) (breaks k))
+
+  -- The structural positions of block h + k: quotes, and operators and scalar starts outside strings.
+  unfoldable pub mark : ℕ → ℕ
+  mark k = bit_or (bit_and (not64 (bit_xor (in_string k) (quotes k))) (bit_or (scalar_starts k) (ops k))) (quotes k)
+
+  -- Bit 0: whether the bytes after the last lane are in a string. Bit 1: whether its last byte is a
+  -- scalar byte. Bits 8 to 15: the lanes with a backslash; 16 to 23: those with a byte of 0x80 or
+  -- more; 24 to 31: those with a control character in a string.
+  unfoldable pub index8_word : ℕ
+  index8_word =
+      bit_or
+        (bit_or
+          (bit_or
+            (bit_or (bit_and (bit_xor (prefix_xor8 parity / 2 ^ 7) (neg64 (bit_and carry 1))) 1)
+              (sh64 (bit_and (scalar_ends / 2 ^ 7) 1) 1))
+            (sh64 (nonzero8 λ k. bit_and (mask_of masks h 4 k) (in_string k)) 24))
+          (sh64 (nonzero8 λ k. mask_of masks h 0 k) 8))
+        (sh64 (nonzero8 λ k. mask_of masks h 5 k) 16)
+
+  -- `out` with the marks of the eight blocks at h to h + 7.
+  abbrev pub index8_out : (out : List ℕ) → List ℕ
+  index8_out out = tabulated 16 λ i. cond (leb h i && ltb i (h + 8)) (mark (i - h)) (get_or out i 0)
