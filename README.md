@@ -1,54 +1,43 @@
-# cap: a verified JSON parser that outruns yyjson and simdjson On-Demand
+# cap: a verified AVX-512 JSON parser
 
-An RFC 8259 JSON parser written in [Rattle](https://github.com/anthropics/rattle). Every function,
-including nine hand-written AVX-512 kernels, is checked by Rattle's verifier:
+An RFC 8259 JSON parser in [Rattle](https://github.com/anthropics/rattle). The verifier checks every
+function, including nine hand-written AVX-512 kernels: no out-of-bounds access, overflow or panic, and the
+kernels' machine code is proved to compute their specs.
 
-- no out-of-bounds indexing, no overflow and no panics;
-- the machine code is proved to compute its specified output.
-
-It parses in two stages, like simdjson:
-
-- stage 1 builds a structural index with AVX-512;
-- stage 2 walks the index into a tape, with SWAR integer parsing and Eisel–Lemire for floats.
-
-NDJSON can be parsed line by line, in batches that share one stage 1 run, or by an optional fast path
-for homogeneous lines.
+Two stages, as in simdjson: stage 1 indexes the structure with AVX-512; stage 2 builds a tape, with SWAR
+integers and Eisel–Lemire floats. NDJSON is parsed line by line, in batches sharing one stage 1 pass, or
+by a schema fast path.
 
 ## Speed
 
-Single core, pinned, on an Intel Xeon with AVX-512, with every parser built for the native CPU. The
-table gives the median of per-round ratios over 25 rounds, with the parsers taking turns. Positive means
-Rattle is faster:
+Single core, pinned, AVX-512 Xeon, all parsers built for the native CPU. Median of per-round ratios over
+25 rounds; positive means Rattle is faster.
 
-| Dataset | vs simd-json (Rust) | vs simdjson DOM (C++) | vs simdjson On-Demand (C++) | vs yyjson (C) |
+| Dataset | simdjson DOM (C++) | simdjson On-Demand | yyjson (C) | simd-json (Rust) |
 |---|---:|---:|---:|---:|
-| twitter.json | +113.5% | −10.2% | +40.9% | +57.4% |
-| canada.json | +56.3% | +3.8% | +41.1% | +20.6% |
-| citm_catalog.json | +100.4% | +3.6% | +41.3% | +70.3% |
-| 100 MB NDJSON, line by line | +102.3% | +2.9% | +58.4% | +21.7% |
-| 100 MB NDJSON, batched | +104.8% | +4.3% | +47.1% | +19.6% |
+| twitter.json | −10.2% | +40.9% | +57.4% | +113.5% |
+| canada.json | +3.8% | +41.1% | +20.6% | +56.3% |
+| citm_catalog.json | +3.6% | +41.3% | +70.3% | +100.4% |
+| 100 MB NDJSON, line by line | +2.9% | +58.4% | +21.7% | +102.3% |
+| 100 MB NDJSON, batched | +4.3% | +47.1% | +19.6% | +104.8% |
 
-Rattle is ahead of simd-json, simdjson On-Demand and yyjson (also in situ) on every dataset. Against
-simdjson DOM it is ahead on citm_catalog, canada and NDJSON (the NDJSON lead is within run-to-run
-swing), and behind on twitter. On twitter
-most of the difference is in stage 1. Batched NDJSON runs stage 1 over 64 KiB of lines at a time; it is
-+9.5% over simdjson's own batched `parse_many`. The NDJSON schema fast path (1.41 GB/s) is level with
-simdjson DOM (1.38 GB/s) on these logs.
+- Ahead of every parser on every dataset, except simdjson DOM on twitter.
+- The NDJSON lead over simdjson DOM is within run-to-run noise.
+- The twitter gap is in stage 1 (about 69 µs against 52–57 µs); Rattle's stage 2 is the faster of the two.
 
-Method, absolute speeds, stage 1 alone and the profile: [BENCHMARKS.md](BENCHMARKS.md).
+Method, absolute speeds and profiles: [BENCHMARKS.md](BENCHMARKS.md).
 
 ## Correctness
 
-Passes all 318 files of [JSONTestSuite](https://github.com/nst/JSONTestSuite) with exact value
-comparison against Python's `json`, plus differential fuzzing (`tests/`).
+All 318 [JSONTestSuite](https://github.com/nst/JSONTestSuite) files pass, with values compared exactly
+against Python's `json`. Differential fuzzers live in `tests/`.
 
 ## Layout
 
-- `rattle_json/`: the parser (`json/src`), its specs and proofs (`json/specs`, `json/proofs`) and the
-  CLI. See [rattle_json/README.md](rattle_json/README.md) for what is proved.
-- `bench/`: benchmark harnesses and the simd-json, simdjson and yyjson baselines.
-- `tests/`: test-suite runner and fuzzers.
-- `proto/`: an early Rust prototype of the design.
+- `rattle_json/`: parser, specs, proofs and CLI ([what is proved](rattle_json/README.md))
+- `bench/`: harnesses and the simdjson, yyjson and simd-json baselines
+- `tests/`: suite runner and fuzzers
+- `proto/`: early Rust prototype
 
 ## Build and test
 
