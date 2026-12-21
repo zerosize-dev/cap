@@ -245,8 +245,10 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
     let mut masks = [0u64; 96];
     let mut marks = [0u64; 16];
     let mut umasks = [0u64; 96];
+    let tables = &crate::classify::TABLES;
+    let utf8_tables = &crate::classify::UTF8_TABLES;
     'groups: while full - pos >= 1024 {
-        crate::classify::classify(input, pos, &mut masks);
+        crate::classify::classify(input, pos, &mut masks, tables);
         let start = pos;
         let mut any_high = 0u64;
         // Eight blocks at a time, one a lane; a block's carries come from the lane before, by bit masks.
@@ -293,7 +295,7 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
         if (any_high | c.utf8_required) != 0 {
             // Five range masks and one of the special leads per block, by the proved AVX-512 kernel; the
             // same arithmetic as `utf8_block`.
-            crate::classify::classify_utf8(input, start, &mut umasks);
+            crate::classify::classify_utf8(input, start, &mut umasks, utf8_tables);
             // Eight blocks at a time by the proved AVX-512 kernel; a half with a lead that limits the byte
             // after it (0xE0, 0xED, 0xF0, 0xF4), or after one, one block at a time.
             let mut u = 0;

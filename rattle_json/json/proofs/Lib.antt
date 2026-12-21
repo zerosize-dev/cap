@@ -39,16 +39,16 @@ from Rattle.core.specs.Lemmas.Auto use auto, with_elements, with_lists, with_pow
 pub ruleset default_tactic = (auto, with_elements, with_lists, with_powers)
 
 pub classify-classify-asm-by_hand {𝓁} : assembly.classify-classify {𝓁}
-classify-classify-asm-by_hand _ input from out valid inside =
-    ClassifyCode.implements {𝓁} input.now from out.old inside valid
+classify-classify-asm-by_hand _ input from out tables valid inside =
+    ClassifyCode.implements {𝓁} input.now from out.old tables.now inside valid
 
 pub positions-flatten16-asm-by_hand {𝓁} : assembly.positions-flatten16 {𝓁}
 positions-flatten16-asm-by_hand _ table marks base idx count valid inside =
     FlattenCode.implements {𝓁} table.now marks.now base idx.old count inside valid
 
 pub classify-classify_utf8-asm-by_hand {𝓁} : assembly.classify-classify_utf8 {𝓁}
-classify-classify_utf8-asm-by_hand _ input from out valid inside =
-    Utf8Code.implements {𝓁} input.now from out.old inside valid
+classify-classify_utf8-asm-by_hand _ input from out tables valid inside =
+    Utf8Code.implements {𝓁} input.now from out.old tables.now inside valid
 
 pub classify-index8-asm-by_hand {𝓁} : assembly.classify-index8 {𝓁}
 classify-index8-asm-by_hand _ masks h carry out eout valid inside =

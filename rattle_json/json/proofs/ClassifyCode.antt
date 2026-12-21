@@ -4,8 +4,9 @@ mod ClassifyCode {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.json.crate.assembly as assembly
 from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.json.specs use class_mask, classify, in_class, turn
+from Rattle.json.types use classify-TABLES
 from RattleAssembly.Body use
-    AreValid, Argument, Body, Implements, array, by_value, passed, shared_slice, unique, unsigned
+    AreValid, Argument, Body, Implements, array, by_value, passed, shared, shared_slice, unique, unsigned
 from RattleAssembly.Calls use Entry, registers_at, saved
 from RattleAssembly.Proofs.Bits use with_bits-cong
 from RattleAssembly.Proofs.Filling use IsFilled, fills, get_or-tabulated, length-tabulated, unfilled
@@ -16,9 +17,9 @@ from RattleAssembly.State use Registers, joined, lane, r9, rax, rcx, rdi, size64
 from RattleAssembly.Vector use with_bits
 from RattleAssembly.Wide use before, has_bit, is_in_order, not_before, same
 from native.Bits use eq_of_test_bit-eq, test_bit, test_bit-bit_or, test_bit_def, test_bit_of_lt-two-pow
-from native.Bool use eqb, leb, ltb
+from native.Bool use eqb, eqb-eq-true_iff, leb, ltb
 from native.List use get_or, length
-from native.Nat use eq-zero-or-pos, mod-eq_of_lt
+from native.Nat use eq-zero-or-pos, mod-eq_of_lt, mod-lt
 from std.Bool use Bool, beq, cond, false, false≢true, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
@@ -118,10 +119,10 @@ body = assembly.classify-classify-body {𝓁}
 abbrev Spread : (v n : ℕ) → Type 0
 Spread v n = (k : ℕ) → k < 64 → lane size8 k v ≡ n
 
-mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) where
+mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) (tables : List ℕ) where
   abbrev pub arguments : List Argument
   arguments = [ shared_slice (unsigned size8) input, by_value (unsigned size64) from,
-      unique (array (unsigned size64) 96) out ]
+      unique (array (unsigned size64) 96) out, shared (array (unsigned size8) 320) tables ]
 
   abbrev pub target : ℕ → ℕ
   target i = class_mask input (from + 64 * (i % 16)) (i / 16)
@@ -237,7 +238,7 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) where
         × (s.general rax ≡ 64 * b)
         × (s.general r9 ≡ b)
     constants : Spread (s.vector 16) 92 × Spread (s.vector 17) 34 × Spread (s.vector 24) 32
-    tables : Table (s.vector 18) ws_table × Table (s.vector 19) op_table
+    luts : Table (s.vector 18) ws_table × Table (s.vector 19) op_table
     has_input : (j : ℕ) → j < length input → c 0 j % 256 ≡ get_or input j 0
     filled : Cols b 0 (c 1)
 
@@ -254,7 +255,7 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) where
       let bytes : Bytes (joined size8 64 λ k. c 0 (from + 64 * b + k)) (from + 64 * b) =
         λ k h. lane-joined size8 k 64 _ h ∙ now.has_input _ omega in
       let (q16, q17, q24) = now.constants in
-      let (t18, t19) = now.tables in
+      let (t18, t19) = now.luts in
       let f0 = writes now.filled omega (closes b 0 b _ omega omega (class0 bytes q16)) in
       let f1 = writes f0 omega (closes b 1 (16 + b) _ omega omega (class1 bytes q17)) in
       let f2 = writes f1 omega
@@ -276,17 +277,32 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) where
                         kept = now.kept;
                         registers = omega;
                         constants = now.constants;
-                        tables = now.tables;
+                        luts = now.luts;
                         has_input = now.has_input;
                         filled = filled;
                       }),
                         λ is_done. (now.kept, tt,
                           (λ j h. filled.done j h (inl grind_qf) ∙ sym (get_or-tabulated 96 target j h), tt))))))))))
 
+  -- A row of 64 bytes of the constants, checked by computation.
+  row : tables ≡ classify-TABLES → (off : ℕ) (f : ℕ → ℕ)
+      → all_upto 64 (λ k. eqb (get_or classify-TABLES (off + k) 0) (f k)) ≡ true
+      → (k : ℕ) → k < 64 → get_or tables (off + k) 0 ≡ f k
+  row are off f ok k h = rw are ((eqb-eq-true_iff _ _).0 (all_upto-holds 64 _ ok k h))
+
+  -- The lanes of a row as `vmovdqu8` loads it.
+  loaded : tables ≡ classify-TABLES → (off : ℕ) (f : ℕ → ℕ)
+      → all_upto 64 (λ k. eqb (get_or classify-TABLES (off + k) 0) (f k)) ≡ true
+      → ((k : ℕ) → k < 64 → f k < 256)
+      → (k : ℕ) → k < 64 → lane size8 k (joined size8 64 λ i. get_or tables (off + i) 0) ≡ f k
+  loaded are off f ok small k h =
+      lane-joined size8 k 64 _ h ∙ ap (λ x. x % 256) (row are off f ok k h) ∙ mod-eq_of_lt (small k h)
+
   pub implements :
-      from + 1024 ≤ length input
+      (from + 1024 ≤ length input) × (tables ≡ classify-TABLES)
       → AreValid arguments
       → Implements body arguments none λ _ left. left.0 ≡ classify input from
+  unfolding all_upto
   implements inside valid = record {
     result = tt;
     left = (classify input from, tt);
@@ -296,26 +312,21 @@ mod _ (input : List ℕ) (from : ℕ) (out : List ℕ) where
     is_only = λ _ _ _ alike. (refl, λ i. (alike i, tt));
     computes = begin omega λ entry known.
         let passes = known.passes in
+        let size = inside.0 in
+        let are = inside.1 in
+        within 2 0 omega (
+          within 2 64 omega (
+            within 2 128 omega (
+              within 2 192 omega (
+                within 2 256 omega (
         by_blocks entry omega 16 0 _ _ omega (record {
           kept = refl;
           registers = omega;
-          constants =
-              (λ k h. simp lane-joined omega, λ k h. simp lane-joined omega, λ k h. simp lane-joined omega);
-          tables =
-              (blended 32 ws2
-                (blended 13 ws1 (blended 10 (λ _. 9) (λ k h. simp lane-joined omega) (λ k h. simp lane-joined omega))
-                  (λ k h. simp lane-joined omega))
-                (λ k h. simp lane-joined omega),
-                blended 125 op4
-                  (blended 123 op3
-                    (blended 58 op2
-                      (blended 93 op1
-                        (blended 91 (λ _. 44) (λ k h. simp lane-joined omega) (λ k h. simp lane-joined omega))
-                        (λ k h. simp lane-joined omega))
-                      (λ k h. simp lane-joined omega))
-                    (λ k h. simp lane-joined omega))
-                  (λ k h. simp lane-joined omega));
+          constants = (loaded are 0 (λ _. 92) refl (λ _ _. omega), loaded are 64 (λ _. 34) refl (λ _ _. omega),
+              loaded are 256 (λ _. 32) refl (λ _ _. omega));
+          luts = (loaded are 128 ws_table refl (λ k _. mod-lt _ omega),
+              loaded are 192 op_table refl (λ k _. mod-lt _ omega));
           has_input = λ j h. mod-eq_of_lt (valid.0.1 j h);
           filled = started;
-        });
+        }))))));
   }

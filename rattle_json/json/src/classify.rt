@@ -38,69 +38,41 @@ fn in_class(j: usize, b: u8) -> bool
     }
 }
 
+/// `classify`'s constants, a row of 64 bytes each: `\` and `"` in every byte, the whitespace and the operator
+/// tables by the low six bits of a byte, and a space in every byte.
+pub const TABLES: [u8; 320] = [
+    92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92,
+    92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92,
+    34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34,
+    34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34,
+    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 10, 9, 9, 13, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
+    32, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
+    44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 91, 44, 93, 44, 44,
+    44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 58, 123, 44, 125, 44, 44,
+    32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32,
+    32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32,
+];
+
 /// The masks of the sixteen blocks at input[from..from + 1024]: mask j of block i is out[16 * j + i].
 #[total]
-pub asm fn classify(input: &[u8], from: usize, out: &mut [u64; 96])
-    requires { from + 1024 ≤ length input.now }
+pub asm fn classify(input: &[u8], from: usize, out: &mut [u64; 96], tables: &[u8; 320])
+    requires { (from + 1024 ≤ length input.now) × (tables.now ≡ types.classify-TABLES) }
     ensures { out.new ≡ specs.classify input.now from }
     for "x86-64-v4+vbmi2+vnni+vpopcntdq" {
         machine_code [
-            -- `input` is at rdi with its length in rsi, `from` is in rdx and `out` at rcx.
-            -- zmm16, zmm17 and zmm24 hold `\`, `"` and space in every byte.
-            mov rax (imm 0x5C),
-            vpbroadcastb zmm16 eax,
-            mov rax (imm 0x22),
-            vpbroadcastb zmm17 eax,
-            mov rax (imm 0x20),
-            vpbroadcastb zmm24 eax,
-            -- Two tables by the low six bits of a byte: the whitespace byte with those bits, else 0x09
-            -- (zmm18), and the operator with those bits, else `,` (zmm19). The ten bytes have distinct
-            -- low six bits, so a byte is whitespace (or an operator) exactly when its entry equals it.
-            mov rax (imm 0x09),
-            vpbroadcastb zmm18 eax,
-            mov rax (imm 0x0A),
-            vpbroadcastb zmm20 eax,
-            mov rax (imm 0x400),
-            kmovq k1 rax,
-            vpblendmb zmm18 k1 zmm18 zmm20,
-            mov rax (imm 0x0D),
-            vpbroadcastb zmm20 eax,
-            mov rax (imm 0x2000),
-            kmovq k1 rax,
-            vpblendmb zmm18 k1 zmm18 zmm20,
-            mov rax (imm 0x100000000),
-            kmovq k1 rax,
-            vpblendmb zmm18 k1 zmm18 zmm24,
-            mov rax (imm 0x2C),
-            vpbroadcastb zmm19 eax,
-            mov rax (imm 0x5B),
-            vpbroadcastb zmm20 eax,
-            mov rax (imm 0x8000000),
-            kmovq k1 rax,
-            vpblendmb zmm19 k1 zmm19 zmm20,
-            mov rax (imm 0x5D),
-            vpbroadcastb zmm20 eax,
-            mov rax (imm 0x20000000),
-            kmovq k1 rax,
-            vpblendmb zmm19 k1 zmm19 zmm20,
-            mov rax (imm 0x3A),
-            vpbroadcastb zmm20 eax,
-            mov rax (imm 0x400000000000000),
-            kmovq k1 rax,
-            vpblendmb zmm19 k1 zmm19 zmm20,
-            mov rax (imm 0x7B),
-            vpbroadcastb zmm20 eax,
-            mov rax (imm 0x800000000000000),
-            kmovq k1 rax,
-            vpblendmb zmm19 k1 zmm19 zmm20,
-            mov rax (imm 0x7D),
-            vpbroadcastb zmm20 eax,
-            mov rax (imm 0x2000000000000000),
-            kmovq k1 rax,
-            vpblendmb zmm19 k1 zmm19 zmm20,
+            -- `input` is at rdi with its length in rsi, `from` is in rdx, `out` at rcx and `tables` at r8.
+            -- zmm16, zmm17 and zmm24 hold `\`, `"` and space in every byte; zmm18 and zmm19 the tables by the
+            -- low six bits of a byte: the whitespace byte with those bits, else 0x09, and the operator with
+            -- those bits, else `,`. The ten bytes have distinct low six bits, so a byte is whitespace (or an
+            -- operator) exactly when its entry equals it.
+            mov rax (imm 0),
+            vmovdqu8 zmm16 (indexed r8 rax 1 0),
+            vmovdqu8 zmm17 (indexed r8 rax 1 64),
+            vmovdqu8 zmm18 (indexed r8 rax 1 128),
+            vmovdqu8 zmm19 (indexed r8 rax 1 192),
+            vmovdqu8 zmm24 (indexed r8 rax 1 256),
             -- rax is the offset of the block, and r9 its index; its mask j goes to out[16 * j + r9].
             add rdi rdx,
-            mov rax (imm 0),
             mov r9 (imm 0),
 
           label turn,
@@ -171,45 +143,42 @@ fn utf8_class(j: usize, b: u8) -> bool
     }
 }
 
+/// `classify_utf8`'s constants, a row of 64 bytes each: 0xC0, 0xC2, 0xE0, 0xF0 and 0xF5 in every byte, and the
+/// table of special leads by the low six bits of a byte: E0, ED, F0 or F4 with those bits, else E0.
+pub const UTF8_TABLES: [u8; 384] = [
+    192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192,
+    192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192, 192,
+    194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194,
+    194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194, 194,
+    224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224,
+    224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224,
+    240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240,
+    240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240,
+    245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245,
+    245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245, 245,
+    224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224,
+    224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 237, 224, 224, 240, 224, 224, 224, 244, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224, 224,
+];
+
 /// The UTF-8 masks of the sixteen blocks at input[from..from + 1024]: mask j of block i is out[16 * j + i].
 /// Stage 1 calls it only for groups with a byte of 0x80 or more.
 #[total]
-pub asm fn classify_utf8(input: &[u8], from: usize, out: &mut [u64; 96])
-    requires { from + 1024 ≤ length input.now }
+pub asm fn classify_utf8(input: &[u8], from: usize, out: &mut [u64; 96], tables: &[u8; 384])
+    requires { (from + 1024 ≤ length input.now) × (tables.now ≡ types.classify-UTF8_TABLES) }
     ensures { out.new ≡ specs.utf8_classify input.now from }
     for "x86-64-v4+vbmi2+vnni+vpopcntdq" {
         machine_code [
-            -- `input` is at rdi with its length in rsi, `from` is in rdx and `out` at rcx.
-            -- zmm16 to zmm20 hold 0xC0, 0xC2, 0xE0, 0xF0 and 0xF5 in every byte.
-            mov rax (imm 0xC0),
-            vpbroadcastb zmm16 eax,
-            mov rax (imm 0xC2),
-            vpbroadcastb zmm17 eax,
-            mov rax (imm 0xE0),
-            vpbroadcastb zmm18 eax,
-            mov rax (imm 0xF0),
-            vpbroadcastb zmm19 eax,
-            mov rax (imm 0xF5),
-            vpbroadcastb zmm20 eax,
-            -- A table by the low six bits of a byte: E0, ED, F0 or F4 with those bits, else E0 (zmm21).
-            -- The four have distinct low six bits, so a byte is one of them exactly when its entry equals it.
-            mov rax (imm 0xE0),
-            vpbroadcastb zmm21 eax,
-            mov rax (imm 0xED),
-            vpbroadcastb zmm22 eax,
-            mov rax (imm 0x200000000000),
-            kmovq k1 rax,
-            vpblendmb zmm21 k1 zmm21 zmm22,
-            mov rax (imm 0xF0),
-            vpbroadcastb zmm22 eax,
-            mov rax (imm 0x1000000000000),
-            kmovq k1 rax,
-            vpblendmb zmm21 k1 zmm21 zmm22,
-            mov rax (imm 0xF4),
-            vpbroadcastb zmm22 eax,
-            mov rax (imm 0x10000000000000),
-            kmovq k1 rax,
-            vpblendmb zmm21 k1 zmm21 zmm22,
+            -- `input` is at rdi with its length in rsi, `from` is in rdx, `out` at rcx and `tables` at r8.
+            -- zmm16 to zmm20 hold 0xC0, 0xC2, 0xE0, 0xF0 and 0xF5 in every byte, and zmm21 the table by the low
+            -- six bits of a byte: E0, ED, F0 or F4 with those bits, else E0. The four have distinct low six
+            -- bits, so a byte is one of them exactly when its entry equals it.
+            mov rax (imm 0),
+            vmovdqu8 zmm16 (indexed r8 rax 1 0),
+            vmovdqu8 zmm17 (indexed r8 rax 1 64),
+            vmovdqu8 zmm18 (indexed r8 rax 1 128),
+            vmovdqu8 zmm19 (indexed r8 rax 1 192),
+            vmovdqu8 zmm20 (indexed r8 rax 1 256),
+            vmovdqu8 zmm21 (indexed r8 rax 1 320),
             add rdi rdx,
             mov rax (imm 0),
             mov r9 (imm 0),
