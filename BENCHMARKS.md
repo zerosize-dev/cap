@@ -11,11 +11,11 @@ cycles (2.30 GHz) per input byte, from the medians.
 
 | Dataset | simd-json tape | **Rattle tape** | cycles/byte (simd-json / Rattle) | Rattle vs simd-json tape (median / best) |
 |---|---:|---:|---:|---:|
-| twitter.json (631 KB) | 1.762 GB/s | **1.897 GB/s** | 1.31 / 1.21 | **+7.7%** / +7.8% |
-| canada.json (2.25 MB) | 0.705 GB/s | **0.825 GB/s** | 3.26 / 2.79 | **+17.0%** / +15.5% |
-| citm_catalog.json (1.73 MB) | 2.010 GB/s | **2.301 GB/s** | 1.14 / 1.00 | **+14.5%** / +14.4% |
-| logs.ndjson (100 MB), general parser | 0.751 GB/s | **0.830 GB/s** | 3.06 / 2.77 | **+10.5%** / +13.9% |
-| logs.ndjson (100 MB), schema fast path | 0.746 GB/s | **1.565 GB/s** | 3.08 / 1.47 | **+109.8%** / +105.9% |
+| twitter.json (631 KB) | 1.851 GB/s | **2.106 GB/s** | 1.24 / 1.09 | **+13.8%** / +14.0% |
+| canada.json (2.25 MB) | 0.716 GB/s | **0.830 GB/s** | 3.21 / 2.77 | **+15.9%** / +15.8% |
+| citm_catalog.json (1.73 MB) | 1.991 GB/s | **2.313 GB/s** | 1.16 / 0.99 | **+16.2%** / +15.7% |
+| logs.ndjson (100 MB), general parser | 0.773 GB/s | **0.876 GB/s** | 2.98 / 2.63 | **+13.3%** / +14.0% |
+| logs.ndjson (100 MB), schema fast path | 0.762 GB/s | **1.599 GB/s** | 3.02 / 1.44 | **+109.8%** / +108.3% |
 
 Rattle is ahead of simd-json's tape API on all four datasets, including NDJSON through the general
 parser, and canada.json, which is almost all floats. It is ahead of simd-json's DOM API on all four by
@@ -24,7 +24,7 @@ parser, and canada.json, which is almost all floats. It is ahead of simd-json's 
 Notes on the table:
 
 - **These figures come from a slower day than the earlier ones.** On this host both parsers ran
-  about 15% below the speeds in earlier versions of this file (simd-json canada 0.705 GB/s here, 0.843
+  about 15% below the speeds in earlier versions of this file (simd-json canada 0.716 GB/s here, 0.843
   then). Taking turns makes the ratio fair; compare ratios across days, not absolute speeds.
 - **The schema fast path is specific to these logs.** It doubles NDJSON speed. The general-parser row
   shows the gain without it.
@@ -35,7 +35,8 @@ Notes on the table:
 ## Full table
 
 From `bench/run_bench.py --rounds 7` (`bench/results.md`, `bench/results.json`), on the same day as the
-table above. This includes the DOM API. Each parser's rounds ran back to back, and a slow spell of the
+table above but with the build before the UTF-8 change (commit `a8669979`), so twitter is about 5% below
+the current build here. This includes the DOM API. Each parser's rounds ran back to back, and a slow spell of the
 host fell on both parsers' twitter rounds (Rattle 1.26–2.01 GB/s), so use the table above to compare the
 tape APIs.
 
@@ -137,9 +138,10 @@ rounds each side):
 | First integer chunk sets w without a multiply | +1.3% | +0.5% | +0.6% |
 | Digit chunks XOR '0' once: 4-op digit test, no fill or mask | +0.6% | +7.8% | +2.4% |
 | No clamp to the input's end in each digit chunk (one repair after) | −1.2% | +6.3% | 0% |
+| Leaner UTF-8 validation (any byte ≥ 0xC0 a lead; E0/ED/F0/F4 checks only when present) | +5.5% | 0% | +1.5% |
 
-Together these took canada.json from −3.1% against simd-json's tape API to +17%, and citm from +6% to
-+14.5% (the table at the top). The two digit-chunk steps cut instructions from every 8-byte chunk of
+Together these took canada.json from −3.1% against simd-json's tape API to +16%, citm from +6% to
++16%, and twitter from +9% to +14% (the table at the top). The two digit-chunk steps cut instructions from every 8-byte chunk of
 digits; canada's floats have three chunks each.
 
 Also tried without gain:
@@ -148,7 +150,9 @@ Also tried without gain:
 - a loop that reads an all-number array without a stack entry (canada −1%);
 - moving the exponent and slow paths of the number parser into a separate function (it was inlined
   back, with more stack traffic; canada −1%);
-- pushing a number's two tape words with one `extend_from_slice` (no change).
+- pushing a number's two tape words with one `extend_from_slice` (no change);
+- indexing stage 1's group of 16 blocks by a block counter instead of `b / 6` (stage 1 −3% to −7%: the
+  loop is at the edge of the register budget, and its carries already spill).
 
 ## Setup and fairness
 
@@ -158,7 +162,7 @@ Also tried without gain:
   `.cargo/config.toml`), with `lto = "fat"` and `codegen-units = 1`, on rustc 1.97.0.
   - Tape: `fill_tape_padded` with reused `Buffers`.
   - DOM: `to_borrowed_value_with_buffers`.
-- **Rattle** at commit `a8669979`: `bazel build //cli:json_cli`, which is proved, O3 and whole-program,
+- **Rattle** at commit `4d992906`: `bazel build //cli:json_cli`, which is proved, O3 and whole-program,
   for `x86-64-v4+vbmi2+vnni+vpopcntdq`.
 - **Same work on both sides:**
   - The input is in memory.
