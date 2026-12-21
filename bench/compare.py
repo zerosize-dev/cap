@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Interleaved comparison of Rattle with simd-json, simdjson and yyjson: each round runs every parser once,
 in turn, so that a slow spell of the host hits all alike. Prints each parser's median GB/s and the median
-of its per-round ratio to Rattle. Usage: compare.py RATTLE_BINARY [ROUNDS] [--core N]
+of its per-round ratio to Rattle. On NDJSON a second ratio is to Rattle's batched mode, which runs stage 1
+over a window of lines at a time. Usage: compare.py RATTLE_BINARY [ROUNDS] [--core N] [--only DATASET]
 Build the C/C++ baselines first with cbaseline/build.sh."""
 import json, os, statistics, subprocess, sys
 
@@ -30,18 +31,24 @@ def main():
     rattle = os.path.abspath(sys.argv[1])
     rounds = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 11
     core = sys.argv[sys.argv.index("--core") + 1] if "--core" in sys.argv else "0"
-    print("| Dataset | Parser | GB/s (median) | GB/s (best) | Rattle vs this parser (paired) |")
-    print("|---|---|---:|---:|---:|")
+    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
+    print("| Dataset | Parser | GB/s (median) | GB/s (best) | Rattle vs this parser (paired) | Rattle batched vs this parser (paired) |")
+    print("|---|---|---:|---:|---:|---:|")
     for name, path, nd, iters in DATA:
+        if only and not name.startswith(only):
+            continue
         ps = parsers(rattle, nd)
         res = {k: [] for k in ps}
         for _ in range(rounds):
             for k, cmd in ps.items():
                 res[k].append(run(cmd(path, iters), core))
         ours = res["Rattle tape"]
+        batched = res.get("Rattle tape, batched")
         for k, v in res.items():
             paired = statistics.median(o / t for o, t in zip(ours, v))
-            print(f"| {name} | {k} | {statistics.median(v):.3f} | {max(v):.3f} | {100 * (paired - 1):+.1f}% |", flush=True)
+            second = f"{100 * (statistics.median(o / t for o, t in zip(batched, v)) - 1):+.1f}%" if batched else "–"
+            print(f"| {name} | {k} | {statistics.median(v):.3f} | {max(v):.3f} | {100 * (paired - 1):+.1f}% | {second} |",
+                  flush=True)
 
 if __name__ == "__main__":
     main()
