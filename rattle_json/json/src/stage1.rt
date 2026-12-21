@@ -321,7 +321,7 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
                 // out, bits 8, 16 and 24 on the blocks with a backslash, a byte of 0x80 or more, or a control
                 // character in a string.
                 let r = crate::classify::index8p(&masks, h, (c.prev_in_string & 1) | (c.prev_scalar << 1), &mut marks);
-                any_high |= (r >> 16) & 0xFF;
+                any_high |= ((r >> 16) & 0xFF) << h;
                 if (((r >> 8) & 0xFF) | c.next_is_escaped | c.escape_carry) == 0 {
                     c.prev_in_string = 0u64.wrapping_sub(r & 1);
                     c.prev_scalar = (r >> 1) & 1;
@@ -363,6 +363,11 @@ pub fn index(input: &[u8], len: usize, idx: &mut [u32], escapes: &mut [u64]) -> 
                 // FF), or after a limiting lead, one block at a time from its bytes.
                 let mut u = 0;
                 'utf8_halves: while u < 16 {
+                    // A half with no byte of 0x80 or more and no sequence running into it is valid.
+                    if (((any_high >> u) & 0xFF) | c.utf8_required | c.utf8_special) == 0 {
+                        u += 8;
+                        continue;
+                    }
                     let r = crate::classify::utf8_8(&umasks, &masks, u, c.utf8_required);
                     if (((r >> 16) & 0xFF) | c.utf8_special) == 0 {
                         c.utf8_required = r & 7;
