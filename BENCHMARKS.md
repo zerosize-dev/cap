@@ -12,27 +12,32 @@ is faster**.
 
 | Dataset | simd-json tape (Rust) | simdjson DOM (C++) | simdjson On-Demand (C++) | yyjson (C) | yyjson in situ (C) |
 |---|---:|---:|---:|---:|---:|
-| twitter.json (631 KB) | **+99.8%** | −14.5% | **+35.0%** | **+46.2%** | **+31.9%** |
-| canada.json (2.25 MB) | **+43.5%** | −7.4% | **+26.4%** | **+10.4%** | **+1.5%** |
-| citm_catalog.json (1.73 MB) | **+88.1%** | **+0.6%** | **+30.2%** | **+58.4%** | **+37.8%** |
-| logs.ndjson (100 MB), general parser | **+81.0%** | −9.8% | **+31.0%** | **+6.1%** | – |
+| twitter.json (631 KB) | **+99.8%** | −12.2% | **+35.9%** | **+50.1%** | **+34.8%** |
+| canada.json (2.25 MB) | **+45.1%** | −3.1% | **+24.5%** | **+10.0%** | **+2.9%** |
+| citm_catalog.json (1.73 MB) | **+94.4%** | **+1.1%** | **+28.0%** | **+53.2%** | **+27.3%** |
+| logs.ndjson (100 MB), line by line | **+74.8%** | −8.7% | **+35.4%** | **+11.3%** | – |
+| logs.ndjson (100 MB), batched | **+78.7%** | −4.6% | **+39.5%** | **+15.1%** | – |
 
 - **Rattle beats every parser here on every dataset except simdjson DOM.**
-  - Against simdjson DOM it is level on citm_catalog.
-  - It is behind on twitter, canada and NDJSON.
-- On NDJSON, simdjson's batched `parse_many` (`simdjson-dom-many`) was slower than parsing line by line:
-  Rattle is **+6.2%** against it.
-- **Rattle's NDJSON schema fast path** writes the same tape for these logs. It ran at 1.462 GB/s median
-  (best 1.633), against simdjson DOM's 1.398 (best 1.545). That is +4.6% by the medians.
+  - Against simdjson DOM it is ahead on citm_catalog and close on canada (−3.1%).
+  - It is behind on twitter (−12.2%) and on NDJSON (−4.6% batched).
+- **Batched NDJSON** (`bench --ndjson --batch`) runs stage 1 over a 64 KiB window of lines at a time,
+  then stage 2 line by line. It is +5.8% over Rattle's line-by-line mode, and +8.3% over simdjson's own
+  batched `parse_many` (`simdjson-dom-many`).
+- **Rattle's NDJSON schema fast path** writes the same tape for these logs. It ran at 1.331 GB/s median
+  (best 1.483), level with simdjson DOM's 1.306 (best 1.512).
 
 Absolute speeds from the same run, GB/s, median round / best round:
 
 | Dataset | **Rattle tape** | simd-json tape | simdjson DOM | simdjson On-Demand | yyjson | yyjson in situ |
 |---|---:|---:|---:|---:|---:|---:|
-| twitter.json | **3.303 / 3.727** | 1.631 / 1.783 | 3.925 / 4.345 | 2.433 / 2.748 | 2.240 / 2.543 | 2.560 / 2.753 |
-| canada.json | **0.980 / 1.034** | 0.684 / 0.709 | 1.059 / 1.107 | 0.771 / 0.807 | 0.886 / 0.932 | 0.967 / 0.999 |
-| citm_catalog.json | **3.099 / 3.863** | 1.758 / 1.973 | 3.242 / 3.939 | 2.351 / 2.845 | 2.154 / 2.452 | 2.188 / 2.909 |
-| logs.ndjson | **1.284 / 1.429** | 0.717 / 0.794 | 1.398 / 1.545 | 0.970 / 1.052 | 1.232 / 1.320 | – |
+| twitter.json | **3.625 / 3.779** | 1.783 / 1.875 | 4.110 / 4.375 | 2.656 / 2.749 | 2.382 / 2.511 | 2.667 / 2.772 |
+| canada.json | **0.995 / 1.040** | 0.637 / 0.725 | 0.985 / 1.110 | 0.673 / 0.806 | 0.850 / 0.922 | 0.809 / 1.009 |
+| citm_catalog.json | **3.566 / 3.828** | 1.842 / 1.962 | 3.600 / 3.884 | 2.771 / 2.920 | 2.307 / 2.506 | 2.803 / 3.015 |
+| logs.ndjson | **1.193 / 1.415** | 0.691 / 0.791 | 1.306 / 1.512 | 0.871 / 1.048 | 1.055 / 1.257 | – |
+| logs.ndjson, batched | **1.223 / 1.448** | | | | | |
+
+On NDJSON, simdjson's `parse_many` ran at 1.124 / 1.309.
 
 How each parser is measured:
 
@@ -53,10 +58,11 @@ rounds for the three files and of 7 for NDJSON. Each run reports the median of i
 
 | Dataset | Before | Now | Gain |
 |---|---:|---:|---:|
-| twitter.json | 2.384 | 3.780 | +59% |
-| canada.json | 0.885 | 1.033 | +17% |
-| citm_catalog.json | 2.527 | 3.787 | +50% |
-| logs.ndjson, general parser | 0.799 | 1.339 | +68% |
+| twitter.json | 2.384 | 3.773 | +58% |
+| canada.json | 0.898 | 1.031 | +15% |
+| citm_catalog.json | 2.571 | 3.830 | +49% |
+| logs.ndjson, line by line | 0.797 | 1.374 | +72% |
+| logs.ndjson, batched | – | 1.575 | +98% |
 
 Before this round, Rattle was 21–47% behind simdjson DOM on every dataset. It was also behind yyjson on
 three of them.
@@ -69,19 +75,22 @@ does the same work. The two took turns for 9 rounds. GB/s, best round / median r
 
 | Dataset | Rattle stage 1 | simdjson stage 1 |
 |---|---:|---:|
-| twitter.json | 8.08 / 8.05 | 12.16 / 12.09 |
-| canada.json | 10.65 / 10.25 | 12.04 / 10.52 |
-| citm_catalog.json | 11.09 / 10.76 | 12.37 / 11.68 |
+| twitter.json | 8.87 / 8.82 | 12.14 / 11.02 |
+| canada.json | 10.67 / 10.47 | 11.95 / 10.39 |
+| citm_catalog.json | 11.00 / 10.62 | 12.05 / 11.49 |
 
-On twitter, nearly all of the gap to simdjson DOM is in stage 1. Per parse, simdjson's stage 1 is about
-26 µs faster (52 µs against 78 µs, by the medians). simdjson DOM is 24–30 µs faster overall (by the best
-or the median round of the table above). So the two stage 2s take about the same time.
+On twitter, most of the gap to simdjson DOM is in stage 1. Per parse, simdjson's stage 1 is 14–20 µs
+faster (52 against 71 µs by the best rounds, 57 against 72 by the medians). simdjson DOM is 21–23 µs
+faster overall. So the two stage 2s are within a few µs of each other.
 
 What makes Rattle's stage 1 slower on twitter:
 
 - Most of twitter's 1 KiB groups have a byte of 0x80 or more: 65% of groups, though only 23% of blocks.
-  Rattle validates UTF-8 a group at a time, so it checks the whole group.
+  Rattle validates UTF-8 a group at a time, so it checks the whole group. This cost about 20 µs a parse;
+  the three-mask `classify_utf8` (steps 18 and 19 below) brought it to about 13.
 - Rattle's x86 model has no carry-less multiply, so the in-string mask is a prefix XOR built from shifts.
+- `classify` is at its floor for six masks a block: seven port-5 compares and lookups, and seven port-0
+  mask moves (six `kmovq` to general registers and one `vpmovb2m`). The model has no `kmovq` to memory.
 
 ## Where the time goes
 
@@ -91,19 +100,20 @@ stands in for it:
 - it interrupts the process about every 200 µs and records the instruction pointer;
 - samples are mapped to symbols with `nm`.
 
-Share of samples by function in the current proved build. Inlined code is counted in its caller: number
+Share of samples by function in the proved build. Inlined code is counted in its caller: number
 parsing is part of `stage2`, and the per-block mask code is part of `stage1::index`. `asm` marks a proved
-AVX-512 kernel.
+AVX-512 kernel. The twitter column is from the current build; the others are from before steps 15–19,
+which changed little there.
 
 | Function | twitter | canada | citm_catalog | logs.ndjson |
 |---|---:|---:|---:|---:|
-| `stage2` (tape, grammar, numbers) | 44.8% | 88.8% | 58.8% | 38% |
-| `unescape` | 8.2% | – | – | 3% |
-| `classify` / `classify4` (asm) | 10.9% | 4.9% | 19.8% | 15.5% |
-| `index8p` + `index8` (asm) | 11.2% | 3.0% | 8.8% | – |
-| `flatten16` / `flatten4` (asm) | 7.8% | 2.1% | 8.1% | 7.8% |
-| `classify_utf8` + `utf8_8` (asm) | 7.9% | – | 0.6% | – |
-| `stage1::index` (carries, glue, per-block masks) | 7.9% | 0.9% | 3.2% | 16% |
+| `stage2` (tape, grammar, numbers) | 46.9% | 88.8% | 58.8% | 38% |
+| `unescape` | 7.5% | – | – | 3% |
+| `classify` / `classify4` (asm) | 13.5% | 4.9% | 19.8% | 15.5% |
+| `index8p` + `index8` (asm) | 11.3% | 3.0% | 8.8% | – |
+| `flatten16` / `flatten4` (asm) | 7.6% | 2.1% | 8.1% | 7.8% |
+| `classify_utf8` + `utf8_8` (asm) | 5.6% | – | 0.6% | – |
+| `stage1::index` (carries, glue, per-block masks) | 6.6% | 0.9% | 3.2% | 16% |
 
 Notes on the profile:
 
@@ -130,8 +140,8 @@ as `asm fn` machine code for `x86-64-v4+vbmi2`. Each one has:
 | `classify1` | the same for 1 block | the last blocks of an input |
 | `index8p` | eight blocks' structural marks and string and scalar carries, one block a lane, for halves with no backslash | groups |
 | `index8` | the same, following escapes, with the escaped closes | halves with a backslash |
-| `classify_utf8` | five UTF-8 range masks and a special-lead mask per block, for 16 blocks | groups with a byte of 0x80 or more |
-| `utf8_8` | UTF-8 errors and carries of eight blocks from those masks | the same |
+| `classify_utf8` | three masks per block for 16 blocks: bytes of 0xC0 or more, of 0xE0 or more, and the rare bytes checked another way (C0, C1, E0, ED, F0 to FF) by one `vpermb` table | groups with a byte of 0x80 or more |
+| `utf8_8` | UTF-8 errors and carries of eight blocks from those masks; a half with a rare byte goes block by block | the same |
 | `flatten16` | positions of the marks of 16 blocks, by `vpcompressb`, widened to 32 bits plus the base | groups |
 | `flatten4` | the same for 4 blocks | NDJSON lines and tails |
 
@@ -158,6 +168,22 @@ A/B run showed a gain:
 12. **`classify1` for blocks under a group,** and the last block read in place: NDJSON +15%.
 13. **`flatten4`** lays out the positions of an input under a group four blocks at a time: NDJSON +25%.
 14. **`classify4`** classifies four blocks a call under a group: NDJSON +3%.
+15. **NDJSON in batches.** `index_only` runs stage 1 over a 64 KiB window of lines, and `parse_indexed`
+    runs stage 2 per line from its part of the index. Stage 2 stops at the line's end and reports how many
+    positions it read, so the driver never walks the index. A window that stage 1 refuses is parsed line
+    by line, so the results always match line-by-line parsing. `json_cli check-ndjson` compares the two,
+    and `tests/ndjson_batch_fuzz.py` fuzzes them against each other. +5.8% over line by line.
+16. **The second half of Eisel–Lemire's product out of line.** The short path computes the second
+    128-bit product only when the first one's low bits leave the rounding open: canada +3 to +4%.
+17. **`unescape` keeps the backslash mask of its current 64-byte window,** and finds the next backslash
+    by a shift while it lies in that window: a small gain on twitter.
+18. **`classify_utf8` with four masks instead of six.** The bytes that are never leads (C0, C1, F5 to FF)
+    join the special leads (E0, ED, F0, F4) in the one `vpermb` table, so the `≥ 0xC2` and `≥ 0xF5`
+    compares go. A half with any of these bytes is checked block by block. twitter stage 1 +4.3%, the
+    whole parse about +2.5%.
+19. **Three masks.** The leads of four bytes (F0 to F4) join that table too, and `utf8_8` counts every
+    other lead as one of two or three bytes. In twitter only 6 of the 800 halves that need UTF-8 have one.
+    twitter stage 1 another +4%.
 
 Tried in this round and dropped:
 
@@ -175,7 +201,19 @@ Tried in this round and dropped:
   - `unescape` finding each next backslash in the mask of the current 64-byte window instead of with a
     new load and compare: 8.2 → 6.1 µs per parse of twitter, about 1% of the whole parse;
 - padding to shift the alignment of `stage2`. The code's offset modulo 64 moves speed by 2–4%, and the
-  unpadded build was the best of five offsets.
+  unpadded build was the best of five offsets;
+- a per-block UTF-8 kernel run only on blocks with a byte of 0x80 or more: stage 1 +3.5% on twitter, but
+  the whole parse was not faster;
+- in batched NDJSON, touching the next window ahead (+1.2% by the medians, within the noise), and windows
+  of 16 or 256 KiB (16 KiB level with 64, 256 KiB slower);
+- a rewrite of `leading_digits` by one shift (no gain), and testing `k ≤ 4` before the low product word in
+  the short Eisel–Lemire path (no change);
+- three more ideas measured as C models first:
+  - a UTF-8 check on bytes, from loads at offsets −1, −2 and −3 with saturating subtracts and
+    `vpternlogq`: 19.2 µs per twitter parse against 15.4 for the four-mask kernel;
+  - widening `flatten16`'s compressed bytes with one `vpermt2b` instead of two `vpmovzx`: slower (44.6
+    against 42.0 µs over citm's blocks);
+  - skipping UTF-8 by half group: only 22% of twitter's halves in high groups are pure ASCII.
 
 ## Setup and fairness
 

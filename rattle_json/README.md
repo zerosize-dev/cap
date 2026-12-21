@@ -10,7 +10,11 @@ in two stages, like simdjson, and every function carries proofs that Rattle's ve
     `vpermb` lookups;
   - `index8p` and `index8` turn eight blocks' masks into structural marks and carry the in-string and
     scalar state from block to block. `index8` handles halves with a backslash and follows escapes;
-  - `classify_utf8` and `utf8_8` validate UTF-8 in groups that hold a byte of 0x80 or more;
+  - `classify_utf8` and `utf8_8` validate UTF-8 in groups that hold a byte of 0x80 or more.
+    `classify_utf8` makes three masks a block: bytes of 0xC0 or more, of 0xE0 or more, and the rare bytes
+    checked another way (C0, C1, E0, ED and F0 to FF), all by one `vpermb` table. `utf8_8` checks eight
+    blocks at once from the first two; a half with a byte in the third goes block by block in plain
+    Rattle;
   - `flatten16` and `flatten4` write the positions of the marks with `vpcompressb`.
 
   Inputs of 1 KiB or more go 16 blocks at a time. Shorter inputs, such as NDJSON lines, and the tail of
@@ -21,7 +25,12 @@ in two stages, like simdjson, and every function carries proofs that Rattle's ve
   big-number fallback for exact rounding.
 - `json/src/schema.rt`: a speculative fast path for homogeneous NDJSON. It writes the same tape that
   `parse` would, or gives up and lets `parse` run.
-- `cli/src/main.rt`: the test and benchmark driver (`check`, `bench`, `stage1` modes).
+- `cli/src/main.rt`: the test and benchmark driver (`check`, `check-ndjson`, `bench`, `stage1` modes).
+  `bench --ndjson --batch` parses NDJSON in batches: `Parser::index_only` runs stage 1 once over a 64 KiB
+  window of lines, then `Parser::parse_indexed` runs stage 2 for each line from its part of the index.
+  Stage 2 stops at the line's end and returns how many positions it used. If stage 1 refuses a window,
+  its lines are parsed one at a time, so the results are always those of parsing each line alone.
+  `check-ndjson` prints both and compares them.
 
 ## What is proved
 
@@ -121,6 +130,13 @@ python3 tests/pad_digits.py rattle_json/bazel-bin/cli/json_cli
 ```
 
 The last checks numbers that end at the very end of the input, with digits in the padding after it.
+
+```bash
+python3 tests/ndjson_batch_fuzz.py rattle_json/bazel-bin/cli/json_cli
+```
+
+This one checks batched NDJSON against line-by-line parsing on mutated lines, with windows of 4 KiB and
+64 KiB.
 
 (from the repository root, after `git submodule update --init`).
 
