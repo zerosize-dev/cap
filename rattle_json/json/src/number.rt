@@ -134,6 +134,46 @@ pub fn eisel_lemire(q: i64, w: u64) -> (u64, bool) {
     (mantissa | ((power2 as u64) << 52), decided)
 }
 
+/// Eisel-Lemire for w × 10^-k with w ≠ 0 and k ≤ 19: the bits of the nearest double. With q = -k inside
+/// [-27, 55], the 128-bit product always decides the rounding, and the value is a normal double.
+#[total]
+fn eisel_lemire_short(k: u64, w: u64) -> u64
+    requires { (k ≤ 19) × (w ≢ 0) }
+{
+    let q = 0 - k as i64;
+    let lz = w.leading_zeros();
+    let w = w << lz;
+    let index = (342 - k) as usize;
+    let hi5 = POW5[2 * index];
+    let lo5 = POW5[2 * index + 1];
+    let (mut lo, mut hi) = w.carrying_mul(hi5, 0);
+    let mask: u64 = 0x1FF;
+    if hi & mask == mask {
+        let (_, second_hi) = w.carrying_mul(lo5, 0);
+        lo = lo.wrapping_add(second_hi);
+        if second_hi > lo {
+            hi = hi.wrapping_add(1);
+        }
+    }
+    let upperbit = (hi >> 63) as i64;
+    let mut mantissa = hi >> ((upperbit + 9) as u32);
+    let power = ((q * 217706) >> 16) + 63;
+    let mut power2 = power + upperbit - lz as i64 + 1023;
+    if lo <= 1 && q >= -4 && mantissa & 3 == 1 {
+        if (mantissa << ((upperbit + 9) as u32)) == hi {
+            mantissa &= !1;
+        }
+    }
+    mantissa += mantissa & 1;
+    mantissa >>= 1;
+    if mantissa >= (2u64 << 52) {
+        mantissa = 1u64 << 52;
+        power2 += 1;
+    }
+    mantissa &= !(1u64 << 52);
+    (mantissa | (((power2 as u64) & 0x7FF) << 52))
+}
+
 /// A natural number of at most LIMBS 32-bit limbs; operations that would overflow saturate the length.
 #[derive(Copy, Clone, Drop)]
 struct Big {
@@ -409,6 +449,10 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(u
     // At most 19 digits in all: the significand, leading zeros included, is exact in a u64.
     let frac_digits = frac_end - frac_start;
     if int_digits + frac_digits <= 19 {
+        if exp == 0 && w != 0 {
+            let sign: u64 = if neg { 1u64 << 63 } else { 0 };
+            return Some((crate::T_F64 << 56, eisel_lemire_short(frac_digits as u64, w) | sign, j));
+        }
         let (bits, decided) = eisel_lemire(exp.wrapping_sub(frac_digits as i64), w);
         if decided {
             let sign: u64 = if neg { 1u64 << 63 } else { 0 };
