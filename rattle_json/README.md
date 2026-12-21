@@ -4,10 +4,17 @@ An RFC 8259 JSON parser written in [Rattle](https://github.com/anthropics/rattle
 in two stages, like simdjson, and every function carries proofs that Rattle's verifier checks:
 
 - `json/src/stage1.rt`, `json/src/classify.rt` and `json/src/positions.rt`: **stage 1** turns the input
-  into 64-bit masks and finds the structural positions. Two AVX-512 kernels, written as machine code, work
-  on 1 KiB at a time: `classify` makes the byte-class masks, and `flatten16` writes the positions of the
-  structural bits with `vpcompressb`. Between them, masks mark strings, escapes, scalars and control
-  characters, and UTF-8 is validated.
+  into 64-bit masks and finds the structural positions. Nine AVX-512 kernels, written as machine code, do
+  the vector work:
+  - `classify`, `classify4` and `classify1` make the six byte-class masks of 16, 4 or 1 blocks with
+    `vpermb` lookups;
+  - `index8p` and `index8` turn eight blocks' masks into structural marks and carry the in-string and
+    scalar state from block to block. `index8` handles halves with a backslash and follows escapes;
+  - `classify_utf8` and `utf8_8` validate UTF-8 in groups that hold a byte of 0x80 or more;
+  - `flatten16` and `flatten4` write the positions of the marks with `vpcompressb`.
+
+  Inputs of 1 KiB or more go 16 blocks at a time. Shorter inputs, such as NDJSON lines, and the tail of
+  an input go four at a time.
 - `json/src/lib.rt`: **stage 2** walks the structural index into the tape, checks the grammar, and
   unescapes strings into a side buffer. Plain strings point into the input with no copy.
 - `json/src/number.rt`: integers read with SWAR, eight digits at a time; floats use Eisel–Lemire with a
@@ -23,19 +30,27 @@ The crate builds with `proved = True`, so the build fails unless every proof che
 - **Every function but `Parser::new` is `#[total]`.** It is proved to terminate, and to have no
   out-of-bounds index, no arithmetic overflow and no panic. Indexing compiles without runtime bounds
   checks. Loop invariants are in `json/proofs/Invariants.antt`.
-- **The machine code is proved.** `classify` and `flatten16` are `asm fn` machine code for
-  `x86-64-v4+vbmi2+vnni+vpopcntdq`. Each contract states the exact output (`json/specs/Lib.antt`), and two
-  proofs cover each kernel: one that the instructions compute it, one that the reference body meets it.
-  - `classify`: `out.new ≡ specs.classify input.now from`, six byte-class masks for each of 16 blocks.
-    `json/proofs/ClassifyCode.antt` runs the code symbolically block by block, and its lemmas show that
-    `vpcmpeqb`/`korq` trees and unsigned compares give the specified masks. `json/proofs/Classify.antt`
-    proves the reference body.
-  - `flatten16`: `idx.new ≡ specs.positions …` and `result ≡ count + entries marks 16`. Each of 16 marks
-    writes 16 entries (if it has at most 16 set bits) or 64, from where the last one's set bits end: the
-    picked bytes of the table, then zeros, each plus the block's base. `json/proofs/FlattenCode.antt` shows that `vpcompressb` gives the picked
-    bytes (`specs.picked`), that the `vpmovzx`/`vextracti64x4` steps and `vpaddd` put byte j plus the base
-    in entry j, and that `popcnt` counts the set bits. `json/proofs/Flatten.antt` proves the reference body,
-    a plain bit loop.
+- **The machine code is proved.** Every kernel is an `asm fn` in machine code for
+  `x86-64-v4+vbmi2+vnni+vpopcntdq`. Each contract states the exact output (`json/specs/Lib.antt`). Two
+  proofs cover each kernel: one that the instructions compute that output, one that a plain Rattle
+  reference body meets it.
+  - `classify`, `classify4`, `classify1`: `out.new ≡ specs.classify input.now from`, and likewise
+    `specs.classify4` and `specs.classify1`: six byte-class masks for each block. `json/proofs/ClassifyCode.antt` runs the code
+    symbolically block by block. Its lemmas show that `vpcmpeqb`/`korq` trees and unsigned compares
+    give the specified masks. `json/proofs/Classify.antt` proves the reference bodies.
+  - `index8p`, `index8`: the marks, the closes of escapes and the returned carry word are each stated
+    by a spec over the masks (`specs.plain_index8_out`, `specs.index8_out`, `specs.index8_closes`,
+    `specs.index8_word`). The proofs are in `Index8PCode.antt`, `Index8Code.antt`, `Index8P.antt` and
+    `Index8.antt`.
+  - `classify_utf8`, `utf8_8`: `specs.utf8_classify` and `specs.utf8_8_word`. The proofs are in
+    `Utf8Code.antt`, `Utf8LanesCode.antt`, `ClassifyUtf8.antt` and `Utf8Lanes.antt`.
+  - `flatten16`, `flatten4`: `idx.new ≡ specs.positions …` (`positions4`) and the new count. Each mark
+    writes 16 entries (if it has at most 16 set bits) or 64, from where the last one's set bits end:
+    the picked bytes of the table, then zeros, each plus the block's base.
+    `json/proofs/FlattenCode.antt` shows that `vpcompressb` gives the picked bytes (`specs.picked`),
+    that the `vpmovzx`/`vextracti64x4` steps and `vpaddd` put byte j plus the base in entry j, and that
+    `popcnt` counts the set bits. `json/proofs/Flatten.antt` proves the reference bodies, plain bit
+    loops.
 
   Rattle runs the machine code only in a proved build, so the benchmark numbers below come from verified
   code.
@@ -64,10 +79,9 @@ holds the right values. Testing covers that:
 
 - **No VPCLMULQDQ.** Rattle's x86 model has no carry-less multiply, so the in-string mask is a prefix
   XOR by six shifts (`stage1::prefix_xor`) rather than `vpclmulqdq`.
-- **Two hand-written kernels.** Rattle's optimizer emits AVX2 for portable `u8x64` code. Only `classify`
-  and `flatten16` are hand-written AVX-512. The rest of stage 1 is `u64` mask arithmetic, and UTF-8 validation
-  still uses `u8x64` compares, only for blocks with a byte ≥ 0x80. There is no AVX2 fallback kernel; the
-  crate targets `x86-64-v4+vbmi2`.
+- **Hand-written kernels for AVX-512 only.** Rattle's optimizer emits AVX2 for portable `u8x64` code, so
+  the hot loops of stage 1 are hand-written machine code. The rest of stage 1 is `u64` mask arithmetic.
+  There is no AVX2 fallback kernel: the crate targets `x86-64-v4+vbmi2`.
 - **Runtime size checks in stage 2.** Some sizes in stage 2 (tape offsets, string buffer room, depth)
   are checked at run time and fail the parse, rather than proved from stage 1's output.
 - **A hard-coded schema.** The NDJSON schema (`schema_logs.rt`) is generated by `tools/gen_schema.py`

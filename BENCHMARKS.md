@@ -1,146 +1,222 @@
-# Benchmarks: verified Rattle JSON parser vs simd-json
+# Benchmarks: verified Rattle JSON parser vs simdjson, yyjson and simd-json
 
 ## Result
 
 All Rattle numbers come from the **proved** build. Rattle runs `asm fn` machine code only when its proof
-checks, so the two AVX-512 kernels measured here (`classify` and `flatten16`) are the verified ones.
+checks, so the nine AVX-512 kernels measured here are the verified ones.
 
-Median of 25 rounds, simd-json tape and Rattle taking turns (`bench/interleave.py`). "Paired" is the
-median of the per-round ratios, which is the least sensitive to the host's slow spells; the last column
-also gives the change by the median and by each side's best round. Cycles are TSC cycles (2.10 GHz) per
-input byte, from the medians.
+`bench/compare.py` runs every parser once per round, in turn, for 25 rounds, all pinned to core 0. A
+slow spell of the host therefore hits every parser alike. Each run reports the median of its iterations.
+The column is the median of the per-round ratios, Rattle over the other parser: **positive means Rattle
+is faster**.
 
-| Dataset | simd-json tape | **Rattle tape** | cycles/byte (simd-json / Rattle) | Rattle vs simd-json tape: **paired** (median / best) |
-|---|---:|---:|---:|---:|
-| twitter.json (631 KB) | 1.776 GB/s | **2.335 GB/s** | 1.18 / 0.90 | **+31.6%** (+31.5% / +44.0%) |
-| canada.json (2.25 MB) | 0.725 GB/s | **0.875 GB/s** | 2.90 / 2.40 | **+20.7%** (+20.7% / +9.1%) |
-| citm_catalog.json (1.73 MB) | 1.823 GB/s | **2.374 GB/s** | 1.15 / 0.88 | **+24.4%** (+30.2% / +29.0%) |
-| logs.ndjson (100 MB), general parser | 0.728 GB/s | **0.766 GB/s** | 2.88 / 2.74 | **+5.7%** (+5.2% / +5.1%) |
-| logs.ndjson (100 MB), schema fast path | 0.748 GB/s | **1.590 GB/s** | 2.81 / 1.32 | **+110.2%** (+112.6% / +97.6%) |
-
-Rattle is ahead of simd-json's tape API on all four datasets, including NDJSON through the general
-parser, and canada.json, which is almost all floats. It is ahead of simd-json's DOM API on all four by
-2–4× (full table below). **It is not ahead of simdjson (C++) or yyjson**: see the next section.
-
-Notes on the table:
-
-- **The schema fast path is specific to these logs.** It doubles NDJSON speed. The general-parser row
-  shows the gain without it.
-- **The host is noisy.** The VM sometimes slows down for tens of seconds, which can cost a parser a
-  third of its speed for a round. Taking turns spreads those spells over both parsers. A run of
-  `bench/run_bench.py`, which runs each parser's rounds back to back, can put a whole spell on one side.
-
-## Against simdjson (C++) and yyjson
-
-simd-json is a Rust port of simdjson. The C++ original and yyjson are faster than the port, and faster
-than Rattle on most datasets. `bench/compare.py` runs every parser once per round, in turn, for 15
-rounds; `bench/cbaseline/build.sh` builds simdjson 5.5.0 (its `icelake` kernel is selected) and yyjson
-0.13.0 with `-O3 -march=native`. The column is the median of the per-round ratios, Rattle over the other
-parser: negative means the other parser is faster.
-
-| Dataset | simd-json tape | simdjson DOM | simdjson On-Demand | yyjson | yyjson in situ |
+| Dataset | simd-json tape (Rust) | simdjson DOM (C++) | simdjson On-Demand (C++) | yyjson (C) | yyjson in situ (C) |
 |---|---:|---:|---:|---:|---:|
-| twitter.json | **+21.4%** | −43.8% | −19.7% | −2.5% | −9.5% |
-| canada.json | **+18.2%** | −20.9% | **+7.7%** | −7.9% | −13.8% |
-| citm_catalog.json | **+15.3%** | −33.4% | −10.1% | **+9.7%** | −11.9% |
-| logs.ndjson, general parser | **+6.0%** | −46.8% | −16.3% | −39.4% | – |
+| twitter.json (631 KB) | **+99.8%** | −14.5% | **+35.0%** | **+46.2%** | **+31.9%** |
+| canada.json (2.25 MB) | **+43.5%** | −7.4% | **+26.4%** | **+10.4%** | **+1.5%** |
+| citm_catalog.json (1.73 MB) | **+88.1%** | **+0.6%** | **+30.2%** | **+58.4%** | **+37.8%** |
+| logs.ndjson (100 MB), general parser | **+81.0%** | −9.8% | **+31.0%** | **+6.1%** | – |
 
-- **simdjson DOM** builds a tape much like Rattle's and is the fastest parser here on every dataset. On
-  NDJSON its batched `parse_many` was not faster than parsing line by line (−46.0%).
-- **simdjson On-Demand** is measured with a full traversal that reads every value, since that is the
-  work a full parse does. It is faster when only some fields are read.
-- **yyjson** builds a DOM of 16-byte values. In situ, it unescapes strings into the input (copied before
-  each iteration, outside the timed region).
-- Rattle's NDJSON schema fast path (1.505 GB/s median in this run) is about level with simdjson DOM
-  (1.397 GB/s) on these logs.
-- This run caught a noisy stretch of the host: Rattle's twitter median was 1.49 GB/s against a best of
-  2.84. Each round runs all parsers back to back, so the ratios hold better than the absolute speeds.
+- **Rattle beats every parser here on every dataset except simdjson DOM.**
+  - Against simdjson DOM it is level on citm_catalog.
+  - It is behind on twitter, canada and NDJSON.
+- On NDJSON, simdjson's batched `parse_many` (`simdjson-dom-many`) was slower than parsing line by line:
+  Rattle is **+6.2%** against it.
+- **Rattle's NDJSON schema fast path** writes the same tape for these logs. It ran at 1.462 GB/s median
+  (best 1.633), against simdjson DOM's 1.398 (best 1.545). That is +4.6% by the medians.
 
-## Full table
+Absolute speeds from the same run, GB/s, median round / best round:
 
-From `bench/run_bench.py --rounds 7` (`bench/results.md`, `bench/results.json`), with the same build as
-the table above. This includes simd-json's DOM API. Each parser's rounds ran back to back, so the table
-above is the better comparison of the tape APIs: here a slow spell of the host fell on Rattle's citm
-rounds.
+| Dataset | **Rattle tape** | simd-json tape | simdjson DOM | simdjson On-Demand | yyjson | yyjson in situ |
+|---|---:|---:|---:|---:|---:|---:|
+| twitter.json | **3.303 / 3.727** | 1.631 / 1.783 | 3.925 / 4.345 | 2.433 / 2.748 | 2.240 / 2.543 | 2.560 / 2.753 |
+| canada.json | **0.980 / 1.034** | 0.684 / 0.709 | 1.059 / 1.107 | 0.771 / 0.807 | 0.886 / 0.932 | 0.967 / 0.999 |
+| citm_catalog.json | **3.099 / 3.863** | 1.758 / 1.973 | 3.242 / 3.939 | 2.351 / 2.845 | 2.154 / 2.452 | 2.188 / 2.909 |
+| logs.ndjson | **1.284 / 1.429** | 0.717 / 0.794 | 1.398 / 1.545 | 0.970 / 1.052 | 1.232 / 1.320 | – |
 
-| Dataset | Parser | GB/s | TSC cycles/byte | vs simd-json tape | vs simd-json DOM |
-|---|---|---:|---:|---:|---:|
-| twitter.json | simd-json DOM | 0.664 | 3.16 | -64.0% | +0.0% |
-| twitter.json | simd-json tape | 1.845 | 1.14 | +0.0% | +177.9% |
-| twitter.json | Rattle tape | 2.421 | 0.87 | +31.2% | +264.6% |
-| canada.json | simd-json DOM | 0.282 | 7.44 | -61.2% | +0.0% |
-| canada.json | simd-json tape | 0.726 | 2.89 | +0.0% | +157.4% |
-| canada.json | Rattle tape | 0.887 | 2.37 | +22.2% | +214.5% |
-| citm_catalog.json | simd-json DOM | 0.586 | 3.58 | -69.7% | +0.0% |
-| citm_catalog.json | simd-json tape | 1.933 | 1.09 | +0.0% | +229.9% |
-| citm_catalog.json | Rattle tape | 1.742 | 1.21 | -9.9% | +197.3% |
-| logs.ndjson (100 MB) | simd-json DOM | 0.384 | 5.47 | -50.6% | +0.0% |
-| logs.ndjson (100 MB) | simd-json tape | 0.777 | 2.70 | +0.0% | +102.3% |
-| logs.ndjson (100 MB) | Rattle tape | 0.800 | 2.62 | +3.0% | +108.3% |
-| logs.ndjson (100 MB) | Rattle tape + schema | 1.555 | 1.35 | +100.1% | +304.9% |
+How each parser is measured:
+
+- **simdjson DOM** builds a tape much like Rattle's, so it is the closest comparison.
+- **simdjson On-Demand** is measured with a full traversal that reads every value, since that is the work
+  a full parse does. It is faster when a program reads only some fields.
+- **yyjson** builds a DOM of 16-byte values. In situ, it unescapes strings into the input. The input is
+  copied before each iteration, outside the timed region.
+- **simd-json** is the Rust port of simdjson. It is measured through its tape API (`fill_tape_padded`).
+
+**The host is noisy.** The VM sometimes slows down for tens of seconds, which can cost a parser a third of
+its speed for a while. The paired ratios hold better than the absolute speeds.
+
+## Before and after the last round of tuning
+
+The build before this round (`50024d3`) against the current one, taking turns. GB/s, the best of 11
+rounds for the three files and of 7 for NDJSON. Each run reports the median of its iterations.
+
+| Dataset | Before | Now | Gain |
+|---|---:|---:|---:|
+| twitter.json | 2.384 | 3.780 | +59% |
+| canada.json | 0.885 | 1.033 | +17% |
+| citm_catalog.json | 2.527 | 3.787 | +50% |
+| logs.ndjson, general parser | 0.799 | 1.339 | +68% |
+
+Before this round, Rattle was 21–47% behind simdjson DOM on every dataset. It was also behind yyjson on
+three of them.
 
 ## Stage 1 alone
 
-`json_cli stage1 FILE 300` runs only the structural index: classification, string/escape masks, UTF-8
-validation and the index of positions. Median of 7 rounds, the build before `flatten16` and the build that
-added it taking turns (on the machine used before this one):
+`json_cli stage1 FILE 300` runs only Rattle's structural index: classification, string and escape
+masks, UTF-8 validation and the positions. `cbaseline simdjson-stage1` runs simdjson's stage 1, which
+does the same work. The two took turns for 9 rounds. GB/s, best round / median round:
 
-| Dataset | Before `flatten16` | With `flatten16` | Gain |
-|---|---:|---:|---:|
-| twitter.json | 4.07 GB/s | 4.29 GB/s | +5.6% |
-| canada.json | 4.45 GB/s | 5.16 GB/s | +16.0% |
-| citm_catalog.json | 5.47 GB/s | 5.51 GB/s | +0.8% |
+| Dataset | Rattle stage 1 | simdjson stage 1 |
+|---|---:|---:|
+| twitter.json | 8.08 / 8.05 | 12.16 / 12.09 |
+| canada.json | 10.65 / 10.25 | 12.04 / 10.52 |
+| citm_catalog.json | 11.09 / 10.76 | 12.37 / 11.68 |
 
-This **misses the plan's target of 8 GB/s for stage 1 on twitter**. Before the AVX-512 kernels, stage 1
-ran at 3.07 / 3.23 / 3.52 GB/s. Two hand-written kernels now do most of the vector work:
+On twitter, nearly all of the gap to simdjson DOM is in stage 1. Per parse, simdjson's stage 1 is about
+26 µs faster (52 µs against 78 µs, by the medians). simdjson DOM is 24–30 µs faster overall (by the best
+or the median round of the table above). So the two stage 2s take about the same time.
 
-- `classify` makes the six byte-class masks of 16 blocks. It added 32–50%.
-- `flatten16` writes the positions of the structural bits of 16 blocks. It uses `vpcompressb` of the
-  bytes 0 to 63 by each mark, then widens them to 32 bits and adds the block's base. It replaced a scalar
-  `tzcnt`/`blsr` loop. Its gain is largest where structurals are dense, as in canada.
-  A block with at most 16 structurals, the usual case, now gets one widen and one 64-byte store; only
-  denser blocks get all 64 entries. The proof covers both paths: entries past a block's count are
-  filled with the block's base, up to 16 or 64 (`width` in `specs/Lib.antt`). Against the version that
-  always stored 64 entries, stage 1 alone gained +15.5% on twitter, +20.4% on canada and +28.6% on
-  citm (median of 15 interleaved rounds).
+What makes Rattle's stage 1 slower on twitter:
 
-The rest of stage 1 is:
-
-- UTF-8 validation of non-ASCII blocks with `u8x64` compares (Rattle's optimizer emits AVX2 for these);
-- the mask arithmetic, including a prefix XOR by shifts instead of VPCLMULQDQ (absent from Rattle's x86
-  model).
+- Most of twitter's 1 KiB groups have a byte of 0x80 or more: 65% of groups, though only 23% of blocks.
+  Rattle validates UTF-8 a group at a time, so it checks the whole group.
+- Rattle's x86 model has no carry-less multiply, so the in-string mask is a prefix XOR built from shifts.
 
 ## Where the time goes
 
-`perf` could not be used: the VM exposes no hardware performance counters, and no `perf` binary could be
-installed. These replaced `perf stat` / `perf record`:
+`perf` could not be used: the VM exposes no hardware performance counters. A small `ptrace` sampler
+stands in for it:
 
-- **Cycles:** TSC cycles per byte, measured with `rdtsc` around each iteration (the table above).
-- **Profile:** a small `ptrace` sampler that interrupts the process about every 100 µs and records the
-  instruction pointer. Samples are mapped to symbols with `nm`, and hot instructions are read with
-  `objdump -d`.
+- it interrupts the process about every 200 µs and records the instruction pointer;
+- samples are mapped to symbols with `nm`.
 
-Share of samples by function in the proved binary at commit `4695fda` (before `flatten16` stored 16 entries per block). Inlined code is counted
-in its caller: number parsing, including Eisel–Lemire for numbers without an exponent, is part of
-`stage2`, and `masked` is part of `stage1::index`.
+Share of samples by function in the current proved build. Inlined code is counted in its caller: number
+parsing is part of `stage2`, and the per-block mask code is part of `stage1::index`. `asm` marks a proved
+AVX-512 kernel.
 
-| Function | twitter | canada | citm_catalog |
-|---|---:|---:|---:|
-| `stage1::index` (masks, UTF-8, the last blocks' positions) | 33.6% | 7.4% | 22.4% |
-| `classify` (verified AVX-512 machine code) | 11.2% | 5.9% | 16.4% |
-| `flatten16` (verified AVX-512 machine code) | 13.2% | 5.9% | 17.2% |
-| `stage2` (tape, grammar, numbers) | 36.2% | 80.7% | 43.8% |
-| `unescape` | 5.4% | – | – |
+| Function | twitter | canada | citm_catalog | logs.ndjson |
+|---|---:|---:|---:|---:|
+| `stage2` (tape, grammar, numbers) | 44.8% | 88.8% | 58.8% | 38% |
+| `unescape` | 8.2% | – | – | 3% |
+| `classify` / `classify4` (asm) | 10.9% | 4.9% | 19.8% | 15.5% |
+| `index8p` + `index8` (asm) | 11.2% | 3.0% | 8.8% | – |
+| `flatten16` / `flatten4` (asm) | 7.8% | 2.1% | 8.1% | 7.8% |
+| `classify_utf8` + `utf8_8` (asm) | 7.9% | – | 0.6% | – |
+| `stage1::index` (carries, glue, per-block masks) | 7.9% | 0.9% | 3.2% | 16% |
 
-On canada, most of the time goes to numbers inside `stage2`: three 8-byte SWAR digit chunks per float,
-then Eisel–Lemire's 64×64-bit multiply. The digit chunks are now about 15 instructions each (load, XOR
-'0', a 4-op digit test, shift, three multiply steps). Two changes were measured and dropped because they
-gave no gain:
+Notes on the profile:
 
-- loading the first 16 fraction bytes as two independent chunks;
-- inlining the general `eisel_lemire`.
+- **canada.json is almost all floats.** Nearly all of its time goes to the number parser inside
+  `stage2`. That parser reads digits eight at a time with SWAR, then uses Eisel–Lemire. A short form
+  reads 5^-k and the binary power from a table.
+- **NDJSON lines are 128 to 255 bytes long.** Each line is too short for the 1 KiB group path, so stage
+  1 takes four 64-byte blocks a call (`classify4`, `flatten4`). Most of `classify4`'s share is the first
+  load of each line from memory: 100 MB does not fit in cache.
 
-## What each optimization gave
+## The kernels
+
+Rattle's optimizer emits AVX2 for portable `u8x64` code. The hot loops of stage 1 are therefore written
+as `asm fn` machine code for `x86-64-v4+vbmi2`. Each one has:
+
+- a contract stating its exact output;
+- a proof that the instructions compute that output;
+- a proof that a plain Rattle reference body meets the same contract.
+
+| Kernel | Work | Used for |
+|---|---|---|
+| `classify` | six byte-class masks of 16 blocks, by two `vpermb` table lookups | inputs of 1 KiB or more |
+| `classify4` | the same for 4 blocks | NDJSON lines and the tail of an input |
+| `classify1` | the same for 1 block | the last blocks of an input |
+| `index8p` | eight blocks' structural marks and string and scalar carries, one block a lane, for halves with no backslash | groups |
+| `index8` | the same, following escapes, with the escaped closes | halves with a backslash |
+| `classify_utf8` | five UTF-8 range masks and a special-lead mask per block, for 16 blocks | groups with a byte of 0x80 or more |
+| `utf8_8` | UTF-8 errors and carries of eight blocks from those masks | the same |
+| `flatten16` | positions of the marks of 16 blocks, by `vpcompressb`, widened to 32 bits plus the base | groups |
+| `flatten4` | the same for 4 blocks | NDJSON lines and tails |
+
+## Steps of the last round
+
+Each step was proved, checked against JSONTestSuite and the fuzzers, and kept only if an interleaved
+A/B run showed a gain:
+
+1. **`classify` by two `vpermb` tables.** Carries are kept in locals, and UTF-8 is validated in a second
+   pass per group.
+2. **Skipping the escape logic** in blocks with no backslash and no carry in.
+3. **`classify_utf8`**, a kernel for the UTF-8 range masks.
+4. **Class-major masks, eight blocks a lane vector.** Stage 2 writes the tape by index into a
+   preallocated buffer.
+5. **Keys parsed in place** after `{` and `,`. The container kind is kept in a local.
+6. **`index8p`**: eight blocks' marks and carries per call.
+7. **`index8`**: halves with backslashes, following escapes across the eight blocks.
+8. **`utf8_8`**: UTF-8 of eight blocks at a time.
+9. **Escapes by a table.** The benches also report their best iteration, and `cbaseline` gains
+   simdjson's stage 1 alone.
+10. **Short Eisel–Lemire** reads 5^-k and the binary power from a table of twenty rows.
+11. **Kernel constants loaded from tables.** `classify` and `classify_utf8` take their constants from
+    memory, which leaves port 5 to the blocks.
+12. **`classify1` for blocks under a group,** and the last block read in place: NDJSON +15%.
+13. **`flatten4`** lays out the positions of an input under a group four blocks at a time: NDJSON +25%.
+14. **`classify4`** classifies four blocks a call under a group: NDJSON +3%.
+
+Tried in this round and dropped:
+
+- running the UTF-8 pass per quarter or half group instead of per group;
+- a separate tail path for the last group;
+- `index8p` on lane-copied masks for NDJSON lines;
+- a larger index buffer;
+- touching the input ahead of the parse;
+- `#[inline(never)]` on the short Eisel–Lemire path (canada −4%);
+- moving the scalar rest of stage 1 into its own function;
+- padding to shift the alignment of `stage2`. The code's offset modulo 64 moves speed by 2–4%, and the
+  unpadded build was the best of five offsets.
+
+## Setup and fairness
+
+- **CPU:** Intel Xeon @ 2.10 GHz, Sapphire/Emerald Rapids class (cloud VM, 4 vCPUs), with AVX-512
+  F/BW/VL/DQ/CD/VBMI/VBMI2/VNNI/VPOPCNTDQ. Every run is pinned to one core with `taskset -c 0`.
+- **simdjson 5.5.0 and yyjson 0.13.0:** built by `bench/cbaseline/build.sh` with `-O3 -march=native`.
+  simdjson selects its `icelake` (AVX-512) kernel.
+- **simd-json 0.19.0:** `cargo build --release` with `-C target-cpu=native`, `lto = "fat"` and
+  `codegen-units = 1`, on rustc 1.97.0.
+- **Rattle** at the commit that carries this file: `bazel build //cli:json_cli`, which is proved, O3 and
+  whole-program, for `x86-64-v4+vbmi2+vnni+vpopcntdq`.
+- **Same work on every side:**
+  - The input is in memory.
+  - Each iteration parses the whole file.
+  - In NDJSON mode every parser parses each line as its own document, except `simdjson-dom-many`, which
+    takes the whole file.
+  - Parsers that write to their input get a fresh copy each iteration, outside the timed region. Rattle
+    never writes to its input.
+  - Rattle and simd-json produce a tape with unescaped strings and parsed numbers. simdjson DOM produces
+    its tape, yyjson its DOM. On-Demand reads every value.
+- **Timing:** each run does `ITERS + 2` iterations, drops the first two, and reports the median and the
+  best iteration. `compare.py` uses the median.
+- **NDJSON input:** generated by `bench/scripts/gen_ndjson.py`: about 100 MB of homogeneous 10-field log
+  objects, 128 to 255 bytes a line. It has escaped quotes in some strings (one line in five), integers,
+  floats and timestamps, and is all ASCII.
+
+To reproduce (build the C/C++ baselines first with `bench/cbaseline/build.sh`, and simd-json's with
+`cargo build --release` in `bench/simdjson-baseline`):
+
+```bash
+python3 bench/compare.py rattle_json/bazel-bin/cli/json_cli 25
+```
+
+```bash
+taskset -c 0 rattle_json/bazel-bin/cli/json_cli stage1 bench/data/twitter.json 300
+```
+
+```bash
+taskset -c 0 bench/cbaseline/cbaseline simdjson-stage1 bench/data/twitter.json --iters 300
+```
+
+`bench/interleave.py` (Rattle against simd-json only) and `bench/run_bench.py` (each parser's rounds back
+to back) are older harnesses. They are kept for the early Rust prototype (`--proto`).
+
+## Earlier steps
+
+The steps before the last round, when simd-json was the only baseline.
 
 Full parse, GB/s, measured on the same machine as each change landed:
 
@@ -170,7 +246,7 @@ rounds each side):
 | `flatten16` stores 16 entries for a block with at most 16 structurals, 64 otherwise | +8.2% | +3.2% | +7.1% |
 
 Together these took canada.json from −3.1% against simd-json's tape API to +16%, citm from +6% to
-+16%, and twitter from +9% to +14%. With the last step they are +21%, +24% and +32% (the table at the top). The two digit-chunk steps cut instructions from every 8-byte chunk of
++16%, and twitter from +9% to +14%. With the last step they were +21%, +24% and +32%. The two digit-chunk steps cut instructions from every 8-byte chunk of
 digits; canada's floats have three chunks each.
 
 Also tried without gain:
@@ -183,40 +259,3 @@ Also tried without gain:
 - indexing stage 1's group of 16 blocks by a block counter instead of `b / 6` (stage 1 −3% to −7%: the
   loop is at the edge of the register budget, and its carries already spill).
 
-## Setup and fairness
-
-- **CPU:** Intel Xeon @ 2.10 GHz, Emerald Rapids (cloud VM, 4 vCPUs; the step tables below the top
-  ones were measured as each change landed, partly on an earlier 2.30 GHz Xeon), with AVX-512 F/BW/VL/DQ/CD/VBMI2/VNNI/VPOPCNTDQ.
-  Every run is pinned to one core with `taskset -c 0`.
-- **simd-json 0.19.0:** built with `cargo build --release` and `-C target-cpu=native` (from
-  `.cargo/config.toml`), with `lto = "fat"` and `codegen-units = 1`, on rustc 1.97.0.
-  - Tape: `fill_tape_padded` with reused `Buffers`.
-  - DOM: `to_borrowed_value_with_buffers`.
-- **Rattle** at commit `63a2c85` (the parser code is unchanged since): `bazel build //cli:json_cli`, which is proved, O3 and whole-program,
-  for `x86-64-v4+vbmi2+vnni+vpopcntdq`.
-- **Same work on both sides:**
-  - The input is in memory.
-  - Each iteration parses the whole file. In NDJSON mode it parses each line as its own document, in
-    place, with the following bytes as padding.
-  - simd-json gets a fresh copy of the input each iteration (outside the timed region), since it parses
-    in place.
-  - Rattle never writes to its input.
-  - Both produce a tape with unescaped strings and parsed numbers.
-- **Timing:** each run does `ITERS + 2` iterations, drops the first two, and reports the median.
-  `run_bench.py` reports the median of 7 such runs. `interleave.py` takes rounds in turns and prints both
-  the best and the median round of each side and the median of per-round ratios (the table at the top uses 25 rounds).
-- **NDJSON input:** generated by `bench/scripts/gen_ndjson.py`, about 100 MB of homogeneous 10-field log
-  objects. It includes escapes, non-ASCII text, integers, floats, booleans and nulls.
-
-To reproduce:
-
-```bash
-python3 bench/interleave.py rattle_json/bazel-bin/cli/json_cli 25
-```
-
-```bash
-cd bench && python3 run_bench.py --rounds 7 --rattle ../rattle_json/bazel-bin/cli/json_cli
-```
-
-`--proto ../proto/target/release/jsonproto` adds the early Rust prototype of the same design, which has
-none of the later tuning.
