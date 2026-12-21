@@ -382,7 +382,7 @@ fn fold(s: &[u8], from: usize, to: usize, w: u64) -> u64
 #[inline(always)]
 pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(u64, u64, usize)>
     requires within { p < len }
-    requires padded { len + 8 ≤ length s.now }
+    requires padded { len + 32 ≤ length s.now }
     ensures ends { (t v : _) (e : ℕ) → result ≡ Some (t, v, e) → (p < e) × (e ≤ len) }
 {
     let neg = s[p] == b'-';
@@ -391,6 +391,37 @@ pub fn parse(s: &[u8], len: usize, p: usize, scratch: &mut Vec<u8>) -> Option<(u
         return None;
     }
     let int_start = j;
+    // The common shape first: 1 to 7 integer digits (no leading zero unless the only one), a point, 1 to 15
+    // fraction digits, at most 19 digits in all, then a byte that is not a digit nor e or E, all before len.
+    // At most three loads and no loop; anything else takes the general way below, with the same result.
+    let x0 = load8(s, j) ^ 0x3030_3030_3030_3030;
+    let n0 = digit_run(x0);
+    if n0 >= 1 && n0 <= 7 && ((x0 >> (8 * n0 as u32)) & 0xFF) == 0x1E && ((x0 & 0xFF) != 0 || n0 == 1) {
+        let f = j + n0 as usize + 1;
+        let x1 = load8(s, f) ^ 0x3030_3030_3030_3030;
+        let n1 = digit_run(x1);
+        let mut k: u64 = 0;
+        let mut e = 0;
+        let mut w: u64 = 0;
+        if n1 >= 1 && n1 < 8 {
+            k = n1;
+            e = f + n1 as usize;
+            w = leading_digits(x0, n0).wrapping_mul(POW10_8[n1 as usize]).wrapping_add(leading_digits(x1, n1));
+        } else if n1 == 8 {
+            let x2 = load8(s, f + 8) ^ 0x3030_3030_3030_3030;
+            let n2 = digit_run(x2);
+            if n2 >= 1 && n2 < 8 && n0 + n2 <= 11 {
+                k = 8 + n2;
+                e = f + 8 + n2 as usize;
+                let hi = leading_digits(x0, n0).wrapping_mul(100_000_000).wrapping_add(value8(x1));
+                w = hi.wrapping_mul(POW10_8[n2 as usize]).wrapping_add(leading_digits(x2, n2));
+            }
+        }
+        if k != 0 && e <= len && (e == len || (s[e] | 0x20) != b'e') && w != 0 {
+            let sign: u64 = if neg { 1u64 << 63 } else { 0 };
+            return Some((crate::T_F64 << 56, eisel_lemire_short(k, w) | sign, e));
+        }
+    }
     let mut w: u64 = 0;
     if s[j] == b'0' {
         j += 1;
